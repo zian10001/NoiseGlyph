@@ -5,11 +5,14 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
 
-const js=readFileSync(new URL('./index.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0]
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8')
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
+assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
+const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -101,21 +104,133 @@ async function run(tmp,options,size=100,dir=1){
   if(s.poses&&s.period===20&&s.style==='classic')await checkFaults(s,t)
 }
 
+// Exercise the same timeline, masks and noise codec as the offline UI.
+// FFmpeg provides independent RGBA frames in place of the browser decoders.
+function fixture(file,playback='loop'){
+  const bytes=readFileSync(new URL(file,import.meta.url)),gif=file.endsWith('.gif')
+  const movie=gif?gifClock(bytes):readMovie(new Uint8Array(bytes).buffer,true)
+  const starts=gif?movie.starts:movie.view.map(q=>q.pts)
+  if(gif){
+    assert.equal(starts.length,36)
+    assert.deepEqual(starts.slice(0,4).map(v=>Math.round(100*v)),[0,4,11,16])
+    assert.throws(()=>gifClock(bytes.subarray(0,110)))
+  }else{
+    assert.equal(movie.count,72)
+    assert.throws(()=>readMovie(new Uint8Array(bytes).buffer),/横版/)
+  }
+  const {w,h}=clipSize(movie.w||movie.width,movie.h||movie.height)
+  const pixels=ff(['-i','pipe:0','-vf','scale='+w+':'+h+':flags=area','-fps_mode','passthrough',
+    '-f','rawvideo','-pix_fmt','rgba','pipe:1'],bytes)
+  const stride=w*h*4
+  assert.equal(pixels.length,stride*starts.length)
+  const source=starts.map((_,k)=>pixels.subarray(k*stride,(k+1)*stride))
+  const plan=clipTimes(0,movie.duration,playback)
+  const frames=sourceIndices(starts,plan.times).map(i=>source[i])
+  const src=prepareClip(frames,w,h)
+  assert.equal(src.auto,gif?'alpha':'color')
+  const planes=frames.map(f=>cutClipFrame(src,f,src.auto,gif?128:44,'tidy'))
+  const clip=composeClip(planes,w,h,plan.order)
+  assert.equal(clip.missing,0,clip.error)
+  assert.equal(clip.masks.length,240)
+  assert.ok(clip.masks.some(m=>similarity(m,clip.masks[0])<.75),'Lost subject motion')
+  const blank=new Uint8Array(w*h),drop=planes.slice()
+  drop[1]=blank
+  assert.equal(composeClip(drop,w,h,plan.order).missing,1)
+  drop[2]=drop[3]=blank
+  assert.ok(composeClip(drop,w,h,plan.order).error)
+  return clip
+}
+function checkTimeline(){
+  const ids=clipTimes(1,1,'bounce')
+  assert.deepEqual(ids.order.slice(28,32),[28,29,28,27])
+  assert.equal(clipTimes(0,1,'loop').order[30],0)
+  assert.equal(clipTimes(.5,2,'stretch').times.length,240)
+  assert.deepEqual(sourceIndices([0,.05,.2],[0,.05,.17,.2,.23]),[0,1,1,2,2])
+  // A moving square over a static, multicolored background.
+  const frames=Array.from({length:15},(_,j)=>{
+    const buf=new Uint8Array(80*60*4)
+    for(let y=0;y<60;y++)for(let x=0;x<80;x++){
+      const v=x>=4*j+2&&x<4*j+14&&y>=12&&y<32
+      buf.set(v?[255,255,255,255]:[x*2,y*3,42,255],4*(y*80+x))
+    }
+    return buf
+  })
+  const src=prepareClip(frames,80,60)
+  assert.equal(src.auto,'moving')
+  for(const frame of frames){
+    const m=cutClipFrame(src,frame,src.auto,32,'largest')
+    assert.equal(m.reduce((a,b)=>a+b),236)
+  }
+}
+async function checkAnimation(tmp,clip,style,dir=1,coarse=false){
+  const {scene:s,error}=buildArtwork(100,12345,dir,probe,{kind:'clip',clip,style,coarse})
+  assert.ok(!error,error)
+  const bytes=await encodeMovie(s,()=>{},()=>false)
+  const raw=readClip(bytes),received=compress(bytes,tmp)
+  const masks=s.poses.map((_,k)=>binaryMask(s,k))
+  const estimates=[]
+  for(const t of [raw,received]){
+    assert.ok(Math.abs(t.movie.mbps-1.5)<.09)
+    assert.ok(t.motion.clip&&!t.motion.exact)
+    assert.ok(sequenceDice(t.motion.fields,masks)>.88)
+    const blind=await measure(t)
+    assert.ok(blind.pick.uncertain)
+    estimates.push(blind.suspect.length)
+    assert.equal(blind.rows.length,240)
+    if(t===raw){
+      for(let k=0;k<240;k++){
+        const expected=raster(s,k)
+        assert.ok(t.frames[k].every((v,i)=>v===expected[i]*255))
+      }
+    }
+    t.motion=inspectMotion(t.frames,[s])
+    assert.ok(t.motion.exact&&t.motion.sim>.88)
+    t.baseline=strideBaseline(t.frames,t.motion)
+    assert.equal((await measure(t)).suspect.length,0)
+  }
+  const checked=await measure(received,raw)
+  assert.ok(!checked.pick.uncertain&&checked.retention>90)
+  if(style==='classic'){
+    assert.throws(()=>inspectMotion(received.frames.slice(0,239)),/240/)
+    const frames=received.frames.slice(),j=114
+    frames[j]=frames[j].map((p,i)=>masks[j][i]?255:p)
+    const leak=await measure({...received,frames,motion:inspectMotion(frames,[s])})
+    assert.deepEqual(leak.suspect,[j])
+  }
+  console.log('PASS clip',style,'estimated flags',estimates.join('/'),s.block*4+'px',received.movie.mbps.toFixed(3)+' Mbps',
+    checked.retention.toFixed(2)+'%', 'Dice',received.motion.sim.toFixed(3),'peak',checked.rows[checked.worst].risk.toFixed(2))
+}
+async function runClips(tmp){
+  checkTimeline()
+  const fish=fixture('./koi.gif'),rocket=fixture('./flight.mp4','bounce')
+  await checkAnimation(tmp,fish,'classic')
+  await checkAnimation(tmp,rocket,'counter',-1,true)
+  if(process.argv.includes('--full')){
+    await checkAnimation(tmp,fish,'sparse')
+    await checkAnimation(tmp,rocket,'cross')
+    await checkAnimation(tmp,fish,'lateral',-1)
+    await checkAnimation(tmp,rocket,'pixel')
+  }
+}
+
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
-  for(const n of [16,20,24])for(let k=0;k<n;k++){
-    const pose=gallop(k/n,1.05)
-    assert.ok(pose.every((v,i)=>!v||i>=320&&i<57600-320&&i%320>0&&i%320<319),'Pose hits an edge')
+  await runClips(tmp)
+  if(!process.argv.includes('--clips-only')){
+    for(const n of [16,20,24])for(let k=0;k<n;k++){
+      const pose=gallop(k/n,1.05)
+      assert.ok(pose.every((v,i)=>!v||i>=320&&i<57600-320&&i%320>0&&i%320<319),'Pose hits an edge')
+    }
+    const bitmap=mark('alpha')
+    assert.deepEqual(bitmap,mark('dark'))
+    assert.deepEqual(bitmap,mark('light'))
+    assert.ok(buildArtwork(100,12345,1,probe,{kind:'paint',bitmap:new Uint8Array(57600),style:'classic'}).error)
+    await run(tmp,{})
+    await run(tmp,{kind:'image',bitmap,smooth:1})
+    await run(tmp,{style:'counter',period:24,flip:true,coarse:true},93,-1)
+    await run(tmp,{style:'lateral',period:16,flip:true},101,-1)
+    await run(tmp,{style:'pixel'},105)
+    await run(tmp,{style:'cross'})
+    await run(tmp,{style:'sparse'})
   }
-  const bitmap=mark('alpha')
-  assert.deepEqual(bitmap,mark('dark'))
-  assert.deepEqual(bitmap,mark('light'))
-  assert.ok(buildArtwork(100,12345,1,probe,{kind:'paint',bitmap:new Uint8Array(57600),style:'classic'}).error)
-  await run(tmp,{})
-  await run(tmp,{kind:'image',bitmap,smooth:1})
-  await run(tmp,{style:'counter',period:24,flip:true,coarse:true},93,-1)
-  await run(tmp,{style:'lateral',period:16,flip:true},101,-1)
-  await run(tmp,{style:'pixel'},105)
-  await run(tmp,{style:'cross'})
-  await run(tmp,{style:'sparse'})
 }finally{rmSync(tmp,{recursive:true,force:true})}

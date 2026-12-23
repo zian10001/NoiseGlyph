@@ -260,6 +260,31 @@ select:focus{outline:2px solid #afbdff}
 @media(max-width:919px){.settings[data-mode=horse] .proof,.settings[data-mode=paint] .proof,.settings[data-mode=image] .proof{max-height:180px}.settingsTop{height:auto}}
 @media(max-width:510px){#pad{padding:14px}.padTools{font-size:13px}.padTools .seg button{padding:5px 8px}.padTools label{width:100%}.padTools label input{flex:1}}
 @media(min-width:920px) and (max-height:850px){.settings{padding:16px 19px}.settings[data-mode=horse] .proof,.settings[data-mode=paint] .proof{aspect-ratio:2.15;margin-block:10px}.settings[data-mode=image] .proof{aspect-ratio:3}.modePane{margin-top:10px}.settings .fontLine{margin-top:7px}}
+#kindBar{grid-template-columns:repeat(5,minmax(0,1fr))}
+.settings[data-mode=clip] .proof{aspect-ratio:1.9;max-height:175px;margin:12px 0}
+#clipTools{margin-top:9px;font-size:13px}#editClip,#clipReplace{color:var(--blue)}#forgetClip{color:var(--muted)}
+#clipDialog{width:min(824px,95vw);max-width:95vw;font-size:14px}
+#clipDialog .clipFileLine{font-size:13px;color:var(--muted);margin:6px 0 19px}
+#clipSource{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#clipReplace{flex:none}
+.clipPair,.clipGrid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.clipPair canvas{display:block;width:100%;margin-top:9px;border-radius:10px;aspect-ratio:16/9}
+#clipOriginal{background:repeating-conic-gradient(#ebedf3 0 25%,white 0 50%) 50%/18px 18px}
+#clipMatte{background:#3355ed}
+#clipDialog output{color:#4461ce;font:13px var(--mono)}
+.clipBar{display:flex;align-items:center;gap:14px;color:var(--muted);margin:14px 0 18px;font:13px var(--mono)}
+#clipPlay{width:34px;height:34px}#clipPlay svg{width:16px;height:16px}
+#clipOptions{border-top:1px solid var(--hair)}
+.clipGrid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.clipGrid label{display:block;color:#52607a;font-size:13px;min-width:0}
+.clipGrid input[type=number]{width:100%;border:1px solid var(--hair);border-radius:8px;padding:0 10px;height:37px;color:var(--ink);font:14px var(--mono)}
+.clipGrid input,.clipGrid select{display:block;margin-top:6px}
+#clipLevel{margin-top:11px}#clipVal{float:right}
+#clipMessage{margin-top:16px;font-size:13px;color:#4c5d7b;line-height:1.55}
+#clipMessage.alert{color:#a24b14}#clipProgress{width:100%;accent-color:var(--blue);height:7px}
+#clipDialog .tuneActions span{font-size:13px;color:var(--muted);margin-right:auto}
+#clipApply{width:auto;color:white}#clipDialog button:disabled{opacity:.45;cursor:default}
+@media(max-width:560px){#clipDialog{padding:16px}.clipGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.clipGrid label:last-child{grid-column:1/-1}.clipPair{gap:8px;font-size:12px}#clipDialog output{font-size:11px}.clipPair .row{flex-wrap:wrap;gap:3px}#clipDialog .tuneActions span{display:none}}
+
 </style></head>
 <body>
 <header><nav class="wrap">
@@ -297,7 +322,14 @@ select:focus{outline:2px solid #afbdff}
   <button data-kind="image" aria-pressed="false">图像</button>
   <button data-kind="paint" aria-pressed="false">手绘</button>
   <button data-kind="horse" aria-pressed="true">奔马</button>
+  <button data-kind="clip" aria-pressed="false">动画</button>
 </div>
+<div id="clipPane" class="modePane" hidden>
+  <button class="artPick" id="clipPick"><svg><use href="#film"/></svg><span><b id="clipName">导入 GIF 或视频</b><small id="clipFacts">拖入动图、MP4、MOV 或 WebM</small></span></button>
+  <div class="row" id="clipTools" hidden><button id="editClip">调整轮廓与选段</button><button id="forgetClip">移除</button></div>
+  <input type="file" id="clipFile" accept="image/gif,video/*,.gif,.webm,.mp4,.mov,.m4v" hidden>
+</div>
+
 <div id="horsePane" class="modePane">
   <div class="row subject"><b>奔马</b><span id="strideLabel">12 个步态周期</span></div>
   <div class="fontLine"><select id="pace" aria-label="步频">
@@ -364,7 +396,7 @@ select:focus{outline:2px solid #afbdff}
     <div class="tiny">横版 MP4 / MOV · H.264 或 H.265 · 最多 1,800 帧 / 256 MB</div>
   </div>
   <div class="instructions">
-    <div><svg><use href="#inspectIcon"/></svg><div><b>只需压缩视频</b><p>从微信聊天里保存收到的视频。工具会尝试还原轮廓，自动识别完整的奔马动画。</p></div></div>
+    <div><svg><use href="#inspectIcon"/></svg><div><b>只需压缩视频</b><p>从微信聊天里保存收到的视频。工具会尝试还原轮廓，自动识别完整的奔马和自定义动画。</p></div></div>
     <div><svg><use href="#compareIcon"/></svg><div><b>可选原片对照</b><p>添加发送前的同一段视频，可对照实测的运动反差。没有原片时，按理想噪点估算。</p></div></div>
   </div>
 </section>
@@ -417,6 +449,7 @@ select:focus{outline:2px solid #afbdff}
 </div>
 <details class="methods">
   <summary>检测方法与局限</summary>
+  <p>自定义动画用两层噪点的差异逐帧估计轮廓。优先匹配本机上次导出的动作或当前编辑区，未匹配时请人工复核。导入接收端的完整 240 帧文件，确认来源显示「自定义动画」。</p>
   <p>完整的 240 帧奔马动画会按步态周期分组，识别朝向、比例和步频，对每一帧使用对应轮廓。识别失败或有裁剪、丢帧时请勿套用静态结果。成功匹配时可在运动差分中逐帧查看重建效果。</p>
   <p>仅适用于本工具生成、画面完整的横版噪点视频。自动模式从全片中寻找静止区域或区分两种运动方向，推断前景位置。可查看「运动差分」确认轮廓。若还原有误，请添加同一段原片，或在视频制作页恢复相同的静态内容和大小后按编辑区复核。</p>
   <p>按照视频帧表和显示时间戳解码，每帧按原始 320 × 180 噪点网格取平均亮度。比较前景与背景的亮度、黑白反差、纹理、轮廓边缘、边界反差及局部差异。风险值为各项差异相对经验阈值的最大倍数。达到 1 倍记为疑似，达到 2 倍记为高风险。点击图表或帧号可查看暂停画面。</p>
@@ -481,6 +514,31 @@ select:focus{outline:2px solid #afbdff}
     <p>JSON 只含测试编号、视频规格和测量数据，不含像素、文件名或编辑区内容。报告保存在本地，不会自动上传。</p></details>
   </div>
 </dialog>
+<dialog id="clipDialog" aria-labelledby="clipTitle">
+  <div class="row"><h2 id="clipTitle">提取动画轮廓</h2><button class="icon" id="clipExit" aria-label="关闭动画编辑"><svg><use href="#x"/></svg></button></div>
+  <div class="row clipFileLine"><span id="clipSource"></span><button id="clipReplace">更换素材</button></div>
+  <div class="clipPair">
+    <div><div class="row"><b>原始画面</b><output id="clipAt">—</output></div><canvas id="clipOriginal" width="320" height="180" aria-label="原始素材帧"></canvas></div>
+    <div><div class="row"><b>主体轮廓</b><output id="clipNo">— / 240</output></div><canvas id="clipMatte" width="320" height="180" aria-label="逐帧提取轮廓"></canvas></div>
+  </div>
+  <div class="clipBar"><button id="clipPlay" class="play" aria-label="播放轮廓"><svg><use id="clipIcon" href="#playIcon"/></svg></button><input type="range" min="0" max="239" value="0" id="clipScrub" aria-label="动画帧定位"><span>8 秒</span></div>
+  <div id="clipOptions">
+    <div class="clipGrid">
+      <label>起点（秒）<input id="clipStart" type="number" min="0" step="0.01" value="0"></label>
+      <label>截取时长（秒）<input id="clipSeconds" type="number" min="0.06" max="8" step="0.01" value="8"></label>
+      <label>铺满 8 秒<select id="clipRepeat"><option value="loop">原速循环</option><option value="bounce">往返循环</option><option value="stretch">整段拉伸</option></select></label>
+    </div>
+    <div class="clipGrid">
+      <label>主体提取<select id="clipExtract"><option value="auto">自动判断</option><option value="alpha">透明通道</option><option value="color">背景色差</option><option value="moving">固定机位 · 运动</option><option value="dark">深色主体</option><option value="light">浅色主体</option></select></label>
+      <label>轮廓处理<select id="clipClean"><option value="tidy">去除杂点</option><option value="largest">最大主体</option><option value="keep">保留全部</option></select></label>
+      <label>提取阈值 <output id="clipVal"></output><input type="range" id="clipLevel" min="1" max="254" value="42"></label>
+    </div>
+  </div>
+  <div id="clipMessage" role="status" aria-live="polite"></div>
+  <progress id="clipProgress" max="1" value="0" aria-label="动画处理进度"></progress>
+  <div class="tuneActions"><span>仅在本机处理 · 不导出原声</span><button class="guide" id="clipCancel">取消</button><button class="export" id="clipApply" disabled>使用动画</button></div>
+</dialog>
+
 <dialog id="pad" aria-labelledby="padTitle">
   <div class="row"><h2 id="padTitle">手绘轮廓</h2><button class="icon" id="padExit" aria-label="关闭画板"><svg><use href="#x"/></svg></button></div>
   <div class="row padTools"><div class="seg" role="group" aria-label="绘制方式">
@@ -491,6 +549,8 @@ select:focus{outline:2px solid #afbdff}
   <div class="tuneActions"><button class="guide" id="padCancel">取消</button><button class="export" id="padDone">使用轮廓</button></div>
 </dialog>
 <dialog id="manual"><div class="row"><h2>使用说明</h2><button class="icon" aria-label="关闭" id="close"><svg><use href="#x"/></svg></button></div>
+<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。复杂背景、镜头平移或遮挡可能误选，请调整阈值或选择最大主体。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
+
 <h3>奔马动画</h3><p>蓝底是同步动作参考，只有左侧黑白噪点会写入视频。可选三档步频和两个朝向。打开「压缩检测」导入完整导出的视频，识别成功后可在「运动差分」逐帧查看各个姿势。</p>
 <h3>图片与 Logo</h3><p>选择「图像」后导入本机图片。透明素材优先提取透明通道，实底图可选深色、浅色或边缘。用阈值和平滑去掉杂点。会保留长宽比并居中，请核对蓝底轮廓。</p>
 <h3>手绘轮廓</h3><p>打开画板，用鼠标或触控笔画出轮廓。闭合填充会连接起点和终点。用橡皮擦出留白，完成后点「使用轮廓」。刷新页面会清空自定义素材。</p>
@@ -865,7 +925,229 @@ function fitDrawing(mask,size,smooth=0){
   }
   return out
 }
+// Plan one eight-second, silent output timeline. Timestamps point to the middle
+// of each display interval. A short source may be reused without re-decoding.
+function clipTimes(start,span,playback){
+  const n=playback==='stretch'?240:Math.min(240,Math.max(2,Math.round(span*30)));
+  const times=Array.from({length:n},(_,k)=>start+span*(k+.5)/n);
+  const order=Array.from({length:240},(_,k)=>{
+    if(playback!=='bounce')return k%n;
+    const i=k%(2*n-2);
+    return i<n?i:2*n-2-i
+  });
+  return {times,order}
+}
+function sourceIndices(starts,times){
+  let j=0;
+  return times.map(t=>{
+    while(j+1<starts.length&&starts[j+1]<=t+1e-7)j++;
+    return j
+  })
+}
+// Parse the container only. ImageDecoder handles LZW, palettes, interlace,
+// transparency and compositing against earlier frames (GIF disposal methods).
+function gifClock(b){
+  const word=i=>b[i]+256*b[i+1];
+  const table=f=>f&128?3*(2<<(f&7)):0;
+  const invalid=()=>{throw Error('GIF 帧数据不完整，请换用原始文件。')};
+  if(!/^GIF8[79]a$/.test(String.fromCharCode(...b.subarray(0,6))))invalid();
+  const w=word(6),h=word(8);
+  if(!w||!h||w*h>16777216)throw Error('GIF 尺寸无效或超过 1600 万像素。');
+  let pos=13+table(b[10]),delay=.1,duration=0;
+  const skip=()=>{while(pos<b.length&&b[pos])pos+=1+b[pos];if(pos>=b.length)invalid();pos++};
+  const starts=[];
+  while(pos<b.length){
+    const tag=b[pos++];
+    if(tag===59)break;
+    if(tag===33){
+      if(b[pos++]===249){
+        if(b[pos]!==4)invalid();
+        const cs=word(pos+2);
+        delay=cs<2?.1:cs/100
+      }
+      skip()
+    }else if(tag===44){
+      if(pos+9>b.length)invalid();
+      pos+=10+table(b[pos+8]);skip();
+      starts.push(duration);duration+=delay;delay=.1;
+      if(starts.length>3000)throw Error('GIF 超过 3000 帧，请先截取短片。')
+    }else invalid()
+  }
+  if(starts.length<2)throw Error('这个 GIF 没有连续动作。静态素材请在「图像」中导入。');
+  return {w,h,starts,duration}
+}
+// One fixed analysis canvas per source. No per-frame cropping or recentering.
+function clipSize(width,height){
+  const scale=Math.min(320/width,180/height);
+  const w=Math.round(width*scale),h=Math.round(height*scale);
+  if(!Number.isFinite(scale)||w<8||h<8)throw Error('素材长宽比过大，无法提取主体。');
+  return {w,h}
+}
+function borderModel(f,w,h){
+  const bins=new Map();
+  let total=0,clear=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(y>1&&y<h-2&&x>1&&x<w-2)continue;
+    const p=4*(y*w+x);
+    if(f[p+3]<64)clear++;
+    const id=(f[p]>>5)*64+(f[p+1]>>5)*8+(f[p+2]>>5);
+    if(!bins.has(id))bins.set(id,[0,0,0,0]);
+    const b=bins.get(id);
+    b[0]+=f[p];b[1]+=f[p+1];b[2]+=f[p+2];b[3]++;total++
+  }
+  const b=[...bins.values()].sort((a,b)=>b[3]-a[3])[0];
+  const color=b.slice(0,3).map(v=>v/b[3]);
+  let fit=0;
+  for(const c of bins.values())if(color.every((v,j)=>Math.abs(c[j]/c[3]-v)<40))fit+=c[3];
+  return {color,uniform:fit/total,alpha:clear/total}
+}
+function temporalPlate(frames){
+  const n=Math.min(15,frames.length),plane=new Uint8Array(frames[0].length);
+  const sample=Array.from({length:n},(_,j)=>frames[Math.floor((j+.5)*frames.length/n)]);
+  const row=new Uint8Array(n);
+  for(let p=0;p<plane.length;p++){
+    if(p%4===3)continue;
+    for(let j=0;j<n;j++)row[j]=sample[j][p];
+    row.sort();plane[p]=row[n>>1]
+  }
+  return plane
+}
+function prepareClip(frames,w,h){
+  const unique=[...new Set(frames)],models=new Map(unique.map(f=>[f,borderModel(f,w,h)]));
+  let alpha=0,uniform=0;
+  for(const f of frames){
+    const b=models.get(f);alpha+=b.alpha;uniform+=b.uniform
+  }
+  const auto=alpha/frames.length>.06?'alpha':uniform/frames.length>.68?'color':'moving';
+  return {frames,w,h,models,auto}
+}
+// Remove speckle and retain the subject's holes. Do not assume that all
+// parts of an animated character are connected (hooves, petals, etc.).
+function clipClean(bits,w,h,clean){
+  if(clean==='keep')return bits;
+  const sm=new Uint8Array(bits.length);
+  for(let y=0,p=0;y<h;y++)for(let x=0;x<w;x++,p++){
+    if(!x||x===w-1||!y||y===h-1){sm[p]=bits[p];continue}
+    const n=bits[p-1-w]+bits[p-w]+bits[p+1-w]+bits[p-1]+bits[p]+bits[p+1]+bits[p-1+w]+bits[p+w]+bits[p+1+w];
+    sm[p]=+(n>=5)
+  }
+  const labels=new Uint32Array(bits.length),queue=new Int32Array(bits.length);
+  let id=0,top=0,largest=0;
+  const sizes=[0];
+  for(let p=0;p<sm.length;p++)if(sm[p]&&!labels[p]){
+    queue[0]=p;labels[p]=++id;let n=1;
+    for(let j=0;j<n;j++){
+      const q=queue[j],x=q%w;
+      for(let t=q-w;t<=q+w;t+=w)for(let a=t-(x>0);a<=t+(x<w-1);a++)
+        if(sm[a]&&!labels[a]){labels[a]=id;queue[n++]=a}
+    }
+    sizes.push(n);if(n>top){largest=id;top=n}
+  }
+  const floor=Math.max(7,top*.01);
+  for(let i=0;i<sm.length;i++)sm[i]=+(labels[i]!==0&&(clean==='largest'?labels[i]===largest:sizes[labels[i]]>=floor));
+  return sm
+}
+function cutClipFrame(src,f,mode,level,clean){
+  const {w,h,models}=src,c=models.get(f).color;
+  const bits=new Uint8Array(w*h),limit=level*level;
+  const bg=mode==='moving'?(src.plate??=temporalPlate(src.frames)):null;
+  for(let i=0,p=0;i<bits.length;i++,p+=4){
+    const a=f[p+3];
+    if(mode==='alpha'){bits[i]=+(a>=level);continue}
+    if(a<40)continue;
+    if(mode==='dark'||mode==='light'){
+      const l=.2126*f[p]+.7152*f[p+1]+.0722*f[p+2];
+      bits[i]=+(mode==='dark'?l<=level:l>=level)
+    }else{
+      const r=f[p]-(bg?bg[p]:c[0]),g=f[p+1]-(bg?bg[p+1]:c[1]),b=f[p+2]-(bg?bg[p+2]:c[2]);
+      bits[i]=+((r*r+g*g+b*b)>limit*2)
+    }
+  }
+  return clipClean(bits,w,h,clean)
+}
+// Fit the union, preserving translation, changes of size and timing. Very
+// short detection dropouts use the nearest pose and are reported to the user.
+function composeClip(planes,w,h,order){
+  let x0=w,x1=-1,y0=h,y1=-1,missing=0,run=0,first=-1;
+  const valid=planes.map((a,k)=>{
+    let count=0;
+    for(let i=0;i<a.length;i++)if(a[i])count++;
+    if(count<12||count>.94*w*h){
+      missing++;if(++run>2&&first<0)first=k-2;return false
+    }
+    run=0;
+    for(let i=0;i<a.length;i++)if(a[i]){
+      const x=i%w,y=i/w|0;
+      x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)
+    }
+    return true
+  });
+  if(first>=0||missing>planes.length*.1||x1<0){
+    const index=first>=0?first:valid.indexOf(false);
+    return {error:'第 '+(index+1)+' 个采样画面未找到有效主体。请更换提取方式、调整阈值或截取区间。',index}
+  }
+  const scale=Math.min(282/(x1-x0+1),148/(y1-y0+1));
+  const map=new Int32Array(57600).fill(-1);
+  for(let y=0,i=0;y<180;y++)for(let x=0;x<320;x++,i++){
+    const u=Math.floor((x0+x1+1)/2+(x+.5-160)/scale),v=Math.floor((y0+y1+1)/2+(y+.5-90)/scale);
+    if(u>=0&&u<w&&v>=0&&v<h)map[i]=v*w+u
+  }
+  const cache=new Map();
+  const fit=planes.map((a,k)=>{
+    if(!valid[k]){
+      for(let d=1;d<=2;d++)if(valid[k-d]||valid[k+d]){a=planes[valid[k-d]?k-d:k+d];break}
+    }
+    if(!cache.has(a)){
+      const mask=new Uint8Array(57600);
+      for(let i=0;i<57600;i++)if(map[i]>=0)mask[i]=a[map[i]];
+      cache.set(a,mask)
+    }
+    return cache.get(a)
+  });
+  return {masks:order.map(k=>fit[k]),missing}
+}
+// Separate noise families let the inspector recognize an imported animation
+// after recompression, without embedding the subject or source in the MP4.
+const clipStyles=['classic','counter','cross','sparse','lateral'];
+function clipTexture(seed,dir,style,coarse){
+  if(style==='pixel'){style='classic';coarse=true}
+  const code=0x31470000+clipStyles.indexOf(style)*1000+(coarse?300:0)+(dir<0?100:0)+(seed%16);
+  return makeTexture(new Uint8Array(57600).fill(1),code,dir,style,coarse)
+}
+function buildClip(size,seed,dir,probe,opt){
+  const fail=error=>({scene:makeTexture([],seed,dir),error});
+  if(!opt.clip)return fail('导入 GIF 或视频，提取连续的主体轮廓。');
+  const base=clipTexture(seed,dir,opt.style,opt.coarse),pigment=base.ink;
+  let scale=size;
+  for(let pass=0;pass<7;pass++){
+    const cache=new Map();
+    let min=57600,max=0;
+    const poses=opt.clip.masks.map(m=>{
+      if(cache.has(m))return cache.get(m);
+      const a=scale===100?m:fitDrawing(m,scale);
+      const out=new Uint8Array(57600).fill(2);
+      let n=0;
+      if(base.block===2){
+        for(let y=0;y<180;y+=2)for(let j=y*320;j<(y+1)*320;j+=2){
+          if(a[j]+a[j+1]+a[j+320]+a[j+321]<2)continue;
+          out[j]=out[j+1]=out[j+320]=out[j+321]=pigment[j];n+=4
+        }
+      }else for(let i=0;i<57600;i++)if(a[i]){out[i]=pigment[i];n++}
+      min=Math.min(min,n);max=Math.max(max,n);cache.set(m,out);
+      return out
+    });
+    if(min<50)return fail('部分帧主体太小，请放大轮廓、简化背景或缩短选段。');
+    const scene={...base,style:opt.style,ink:poses[0],poses,period:240,scale,kind:'clip',pigment};
+    const rate=budget(scene,probe,36).min;
+    if(max<=25500&&rate<1.43)return {scene,factor:scale/size};
+    if(scale<=45)break;
+    scale=Math.max(45,Math.floor(scale*Math.min(.92,Math.sqrt(24000/max),Math.max(.68,1.31/rate))))
+  }
+  return fail('这段动作变化过大，请用粗颗粒、简化轮廓或截取运动更平缓的片段。')
+}
+
 function buildArtwork(size,seed,dir,probe,opt){
+  if(opt.kind==='clip')return buildClip(size,seed,dir,probe,opt);
   const horse=opt.kind==='horse';
   const fail=error=>({scene:makeTexture([],seed,dir,'classic'),error});
   if(!horse&&!opt.bitmap)return fail(opt.kind==='image'?'导入图片后预览轮廓。':'点击「打开画板」绘制图形。');
@@ -1171,12 +1453,13 @@ const pixels=new Uint32Array(grid.data.buffer),dots=new Uint8Array(57600),probe=
 const dark=new Uint32Array(new Uint8Array([0,0,0,255]).buffer)[0];
 let seed=0,dir=1,scene=original,playing=false,frame=0,epoch=0,raf=0,job=0,editPending=0;
 let url=null,toastTimer=0,valid=true,exporting=false;
+let lastClipExport=null,clipProject=null;
 let kind='horse',inputPixels=null,artwork=null,handMask=null,imageTicket=0;
 const presets=new Map(),settings=document.querySelector('.settings');
 const kindButtons=[...byId('kindBar').children];
-const artControls=['kindBar','cutMode','cutLevel','cleanArt','chooseArt','openPad','facing','pace'];
+const artControls=['clipPane','kindBar','cutMode','cutLevel','cleanArt','chooseArt','openPad','facing','pace'];
 function projectOptions(){
-  return {kind,bitmap:kind==='paint'?handMask:artwork,smooth:kind==='image'?+byId('cleanArt').value:0,
+  return {kind,clip:clipProject?.result,bitmap:kind==='paint'?handMask:artwork,smooth:kind==='image'?+byId('cleanArt').value:0,
     flip:byId('facing').value==='left',period:+byId('pace').value}
 }
 function switchKind(next,reset=false){
@@ -1199,7 +1482,7 @@ function switchKind(next,reset=false){
     }else if(kind==='horse'){byId('pace').value='20';byId('facing').value='right'}
   }
   byId('sizeLabel').textContent=kind==='text'?'文字大小':'轮廓大小';
-  byId('previewTip').textContent=kind==='horse'?'看马腿的收放和马鬃的起伏。点击画面暂停，对照蓝底轮廓。':'注视画面中央，播放时图形浮现，暂停时隐入噪点。';
+  byId('previewTip').textContent=kind==='clip'?'拖入 GIF 或视频。蓝底轮廓与黑白噪点同步，只有噪点会导出。':kind==='horse'?'看马腿的收放和马鬃的起伏。点击画面暂停，对照蓝底轮廓。':'注视画面中央，播放时图形浮现，暂停时隐入噪点。';
   byId('tuneSubject').textContent=kind==='text'?'实绘字号 · 字重 · 方向':'实绘比例 · 方向';
   dismiss();render();setPlaying(!matchMedia('(prefers-reduced-motion:reduce)').matches&&valid)
 }
@@ -1299,6 +1582,169 @@ byId('cleanArt').onchange=change;
   pad.onclose=()=>setPlaying(resume)
 })();
 
+;(()=>{
+  const $=byId,dialog=$('clipDialog'),pick=$('clipPick'),input=$('clipFile');
+  const start=$('clipStart'),span=$('clipSeconds'),repeat=$('clipRepeat'),mode=$('clipExtract'),level=$('clipLevel'),clean=$('clipClean'),scrub=$('clipScrub');
+  const ctx=$('clipOriginal').getContext('2d'),matte=$('clipMatte').getContext('2d');
+  const img=matte.createImageData(320,180),ink=new Uint32Array(img.data.buffer);
+  const tile=document.createElement('canvas'),g=tile.getContext('2d');
+  const names={alpha:'透明通道',moving:'运动提取',color:'背景色差',dark:'深色主体',light:'浅色主体'};
+  let media=null,task=null,src=null,plan=null,result=null,resume=false,timer,raf=0,at=0,planes=null;
+  const method=()=>mode.value==='auto'?src.auto:mode.value;
+  function message(text,alert=false){
+    $('clipMessage').textContent=text;$('clipMessage').classList.toggle('alert',alert)
+  }
+  function busy(flag,reading=false){
+    $('clipOptions').inert=reading;
+    $('clipApply').disabled=flag||!result?.masks;
+    $('clipProgress').hidden=!flag;
+    $('clipPlay').disabled=scrub.disabled=flag||!planes;
+    if(flag)$('clipProgress').value=0
+  }
+  function stop(){
+    cancelAnimationFrame(raf);raf=0;
+    $('clipIcon').setAttribute('href','#playIcon');$('clipPlay').setAttribute('aria-label','播放轮廓')
+  }
+  function draw(k){
+    if(!planes||!src)return;
+    const idx=plan.order[k],{w,h}=src;
+    at=k;const frame=src.frames[idx];
+    tile.width=w;tile.height=h;g.putImageData(new ImageData(frame,w,h),0,0);
+    const x=Math.floor((320-w)/2),y=Math.floor((180-h)/2);
+    ctx.clearRect(0,0,320,180);ctx.drawImage(tile,x,y);
+    const mask=result?.masks?.[k];
+    ink.fill(0);
+    if(mask){for(let i=0;i<57600;i++)if(mask[i])ink[i]=0xffffffff}
+    else for(let j=0;j<w*h;j++)if(planes[idx][j])ink[(y+Math.floor(j/w))*320+x+j%w]=0xffffffff;
+    matte.putImageData(img,0,0);
+    $('clipAt').textContent=plan.times[idx].toFixed(2)+' s';
+    $('clipNo').textContent=String(k+1).padStart(3,'0')+' / 240';
+    scrub.value=k;progress(scrub)
+  }
+  function play(){
+    if(!planes)return;
+    stop();
+    const epoch=performance.now()-at*1000/30;
+    $('clipIcon').setAttribute('href','#pause');$('clipPlay').setAttribute('aria-label','暂停轮廓');
+    function tick(t){
+      const k=Math.floor(Math.max(0,t-epoch)*.03)%240;
+      if(at!==k)draw(k);
+      raf=requestAnimationFrame(tick)
+    }
+    raf=requestAnimationFrame(tick)
+  }
+  $('clipPlay').onclick=()=>raf?stop():play();
+  scrub.oninput=()=>{stop();draw(+scrub.value)};
+  function cancel(){
+    clearTimeout(timer);stop();task?.abort();task=null
+  }
+  function release(){
+    cancel();media?.close();media=src=result=plan=planes=null
+  }
+  function threshold(){
+    $('clipVal').textContent=level.value;progress(level)
+  }
+  async function process(read,reset=false){
+    cancel();if(!media)return;
+    task=new AbortController();const {signal}=task;
+    planes=result=null;busy(true,read);
+    try{
+      if(read){
+        src=null;at=0;
+        ctx.clearRect(0,0,320,180);matte.clearRect(0,0,320,180);
+        $('clipAt').textContent='—';$('clipNo').textContent='— / 240';
+        const t=+start.value,d=+span.value;
+        if(!start.value||!span.value||t<0||t>=media.duration||d<.06||d>8)
+          throw Error('请设置有效起点和 0.06 至 8 秒的截取时长。');
+        const length=Math.min(d,media.duration-t);
+        if(length<.05999)throw Error('选段太短，请把起点向前移。');
+        span.value=+length.toFixed(5);
+        const p=clipTimes(t,length,repeat.value);
+        const data=await sampleClip(media,p,signal,(n,total)=>{
+          if(signal.aborted)return;
+          $('clipProgress').value=.62*n/total;message('读取素材 · '+n+' / '+total)
+        });
+        aborted(signal);src=data;plan=p
+      }
+      if(!src)throw Error('请重新选择区间。');
+      const key=method();
+      if(reset)level.value=key==='color'?44:key==='moving'?32:128;
+      threshold();const cache=new Map(),a=[];
+      for(const [k,f] of src.frames.entries()){
+        aborted(signal);
+        if(!cache.has(f))cache.set(f,cutClipFrame(src,f,key,+level.value,clean.value));
+        a.push(cache.get(f));
+        if(k%10===0){
+          $('clipProgress').value=.62+.38*(k+1)/src.frames.length;
+          message('提取主体 · '+(k+1)+' / '+src.frames.length);await pauseWork()
+        }
+      }
+      aborted(signal);
+      planes=a;result=composeClip(a,src.w,src.h,plan.order);
+      draw(result.index>=0?result.index:at);
+      if(result.error){message(result.error,true);return}
+      const warning=result.missing?' · 已用相邻姿势补齐 '+result.missing+' 个采样画面':'';
+      const first=result.masks[0];
+      const held=result.masks.every(m=>m===first||similarity(m,first)>.994);
+      message(src.method+' · '+names[key]+' · '+src.frames.length+' 个采样画面 → 240 帧'+warning+
+        (held?'。动作变化很小，请核对轮廓。':key==='moving'?'。运动提取适合固定镜头，请检查静止区域是否缺失。':'。请核对轮廓，必要时调整阈值。'),held||!!warning);
+      if(!matchMedia('(prefers-reduced-motion:reduce)').matches)play()
+    }catch(e){
+      if(!signal.aborted)message(e.message||'提取失败，请改用较短素材。',true)
+    }finally{if(!signal.aborted){task=null;busy(false)}}
+  }
+  async function load(file,opts=null){
+    if(!file||exporting)return;
+    if(!dialog.open){resume=playing;setPlaying(false);dialog.showModal()}
+    release();task=new AbortController();const {signal}=task;
+    ctx.clearRect(0,0,320,180);matte.clearRect(0,0,320,180);
+    $('clipSource').textContent=file.name;$('clipAt').textContent='—';$('clipNo').textContent='— / 240';
+    busy(true,true);message('读取本地素材…');
+    try{
+      const data=await openClip(file,signal);
+      if(signal.aborted){data.close();return}
+      media=data;$('clipSource').textContent=file.name+' · '+media.w+' × '+media.h+' · '+media.duration.toFixed(2)+' 秒';
+      start.max=Math.max(0,media.duration-.06);start.value=opts?.start??0;
+      span.value=opts?.span??Math.min(8,media.duration);
+      repeat.value=opts?.playback||'loop';mode.value=opts?.mode||'auto';clean.value=opts?.clean||'tidy';level.value=opts?.level??128;
+      await process(true,!opts)
+    }catch(e){
+      if(!signal.aborted){message(e.message||'无法解码，请尝试透明 GIF 或 H.264 MP4。',true);busy(false);$('clipOptions').inert=true}
+    }
+  }
+  function queue(read,reset=false){
+    if(!media)return;
+    cancel();busy(true);threshold();
+    if(read)src=null;
+    timer=setTimeout(()=>process(read||!src,reset),120)
+  }
+  start.onchange=span.onchange=repeat.onchange=()=>queue(true);
+  mode.onchange=()=>queue(false,true);level.oninput=clean.onchange=()=>queue(false);
+  $('clipReplace').onclick=pick.onclick=()=>input.click();
+  input.onchange=()=>{const file=input.files[0];input.value='';load(file)};
+  $('editClip').onclick=()=>{if(clipProject)load(clipProject.file,clipProject.options)};
+  $('forgetClip').onclick=()=>{
+    clipProject=lastClipExport=null;setPlaying(false);$('clipTools').hidden=true;
+    $('clipName').textContent='导入 GIF 或视频';$('clipFacts').textContent='拖入动图、MP4、MOV 或 WebM';
+    frame=0;dismiss();render()
+  };
+  for(const type of ['dragenter','dragover','dragleave','drop'])pick.addEventListener(type,e=>{
+    e.preventDefault();pick.classList.toggle('over',type==='dragover'||type==='dragenter');
+    if(type==='drop')load(e.dataTransfer.files[0])
+  });
+  $('clipExit').onclick=$('clipCancel').onclick=()=>dialog.close();
+  dialog.onclose=()=>{release();setPlaying(resume)};
+  $('clipApply').onclick=()=>{
+    if(!result?.masks||task)return;
+    const options={start:+start.value,span:+span.value,playback:repeat.value,mode:mode.value,clean:clean.value,level:+level.value};
+    clipProject={result,file:media.file,options};
+    $('clipName').textContent=media.file.name;
+    $('clipFacts').textContent=names[method()]+' · '+repeat.selectedOptions[0].textContent+' · 240 帧';
+    $('clipTools').hidden=false;
+    frame=0;dismiss();render();resume=valid&&!matchMedia('(prefers-reduced-motion:reduce)').matches;dialog.close()
+  }
+})();
+
 function progress(el){el.style.setProperty('--progress',(100*(+el.value-el.min)/(el.max-el.min))+'%')}
 function formatTime(i){return '00:'+String(Math.floor(i/30)).padStart(2,'0')}
 function drawFrame(n){
@@ -1394,12 +1840,13 @@ async function save(){
   if(exporting){job++;lock(false);toast('导出已取消');return}
   if(editPending)render();if(!valid)return;
   dismiss();const id=++job;lock(true);
-  const filename=({horse:'NoiseGlyph-奔马_',text:'黑白噪点_',paint:'NoiseGlyph-手绘_',image:'NoiseGlyph-图像_'})[kind]+new Date().toTimeString().slice(0,8).replaceAll(':','')+'.mp4';
+  const filename=({clip:'NoiseGlyph-动画_',horse:'NoiseGlyph-奔马_',text:'黑白噪点_',paint:'NoiseGlyph-手绘_',image:'NoiseGlyph-图像_'})[kind]+new Date().toTimeString().slice(0,8).replaceAll(':','')+'.mp4';
   try{
     const data=await encodeMovie(scene,n=>{
       if(job===id)byId('exportText').textContent='取消导出 · '+Math.round(100*n/240)+'%'
     },()=>job!==id);
     if(!data||job!==id)return;
+    if(kind==='clip')lastClipExport=scene;
     if(url)URL.revokeObjectURL(url);
     url=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
     const link=byId('again');link.href=url;link.download=filename;
@@ -1426,14 +1873,14 @@ play.onclick=screen.onclick=()=>setPlaying(!playing);
 byId('prev').onclick=()=>step(-1);byId('next').onclick=()=>step(1);
 seek.onpointerdown=()=>setPlaying(false);seek.oninput=()=>{setPlaying(false);drawFrame(+seek.value)};
 words.oninput=size.oninput=change;
-byId('shuffle').onclick=()=>{seed=(Math.random()*4294967295>>>0)||1;change()};
+byId('shuffle').onclick=()=>{seed=kind==='clip'?(seed+1+Math.floor(Math.random()*15))%16:(Math.random()*4294967295>>>0)||1;change()};
 byId('up').onclick=()=>{dir=-1;change()};byId('down').onclick=()=>{dir=1;change()};
 byId('help').onclick=()=>manual.showModal();byId('close').onclick=()=>manual.close();
 manual.addEventListener('click',e=>{if(e.target!==manual)return;const b=manual.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)manual.close()});
 byId('full').onclick=fullscreen;document.addEventListener('fullscreenchange',fsState);
 byId('dismiss').onclick=dismiss; exportBtn.onclick=save;
 document.addEventListener('keydown',e=>{
-  if(byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
+  if(byId('clipDialog').open||byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
   if(e.code==='Space'&&(!e.target.matches('button')||e.target===play)){e.preventDefault();if(!e.repeat)setPlaying(!playing)}
   else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target!==size){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
   else if(e.key==='Enter'&&e.target===screen){e.preventDefault();setPlaying(!playing)}
@@ -1455,7 +1902,7 @@ function scheduleInspection(){
     for(let n=0;n<240;n++){
       if(ticket!==auditSerial)return;
       const f=raster(s,n).map(x=>x*255);
-      const {mask,part,probe:dirProbe}=profiles[n%profiles.length];
+      const {mask,part,probe:dirProbe}=profiles(n);
       const row=oneFrame(f,previous,mask,part);
       maxDelta=Math.max(maxDelta,row.lum);
       if(row.risk>peak){peak=row.risk;worst=n}
@@ -1480,9 +1927,9 @@ byId('details').onclick=()=>{
   byId('jump').textContent='暂停在第 '+(worst+1)+' 帧';
   const el=byId('difference'),g=el.getContext('2d'),image=g.createImageData(320,180);
   const map=new Uint32Array(image.data.buffer);
-  const reconstructed=scene.poses?{mask:phaseFields(planeFrames(scene),scene.bg,scene.period,scene.block,scene.style==='sparse')[worst%scene.period]}:
+  const reconstructed=scene.kind==='clip'?{mask:clipField(raster(scene,worst).map(v=>v*255),worst,scene)}:scene.poses?{mask:phaseFields(planeFrames(scene),scene.bg,scene.period,scene.block,scene.style==='sparse')[worst%scene.period]}:
     findInk(Array.from({length:60},(_,i)=>raster(scene,i).map(x=>x*255)));
-  byId('diffNote').textContent=scene.poses?'白色是从相同步态的多帧中恢复的峰值帧轮廓。该图不会写入视频。':'白色是从前 60 帧运动中还原的轮廓。该图不会写入视频。';
+  byId('diffNote').textContent=scene.kind==='clip'?'白色是根据两层噪点的差异还原的峰值帧轮廓。此图不会写入视频。':scene.poses?'白色是从相同步态的多帧中恢复的峰值帧轮廓。该图不会写入视频。':'白色是从前 60 帧运动中还原的轮廓。该图不会写入视频。';
   for(let i=0;i<map.length;i++)map[i]=reconstructed.mask[i]?0xffffffff:dark;
   g.putImageData(image,0,0);
   auditDialog.showModal()
@@ -1585,7 +2032,7 @@ async function transcodeTrial(s,signal,onprogress,gop,request=1500000){
   return {frames,mbps:bytes/1e6}
 }
 const trialMovie=()=>({fps:30,view:Array.from({length:240},(_,i)=>({span:1/30,pts:i/30}))});
-function planeFrames(s){return Array.from({length:240},(_,k)=>raster(s,k).map(x=>x*255))}
+
 function knownTrack(s){return {block:s.block||1,directional:!!s.fg,bg:s.bg,fg:s.fg,sparse:s.style==='sparse'}}
 async function evaluateChoice(choice,simulate,signal,notify){
   const s=choice.scene,mask=s.ink.map(x=>+(x!==2)),known=knownTrack(s);
@@ -1606,7 +2053,8 @@ async function evaluateChoice(choice,simulate,signal,notify){
   }
   aborted(signal);
   const recovered=track||findInk(frames);
-  const overlap=track?sequenceDice(track.poses,phaseFields(frames,s.bg,s.period,s.block,known.sparse)):recovered.good?similarity(mask,recovered.mask):0;
+  const overlap=track?.clip?sequenceDice(track.poses,frames.map((f,k)=>clipField(f,k,s))):
+    track?sequenceDice(track.poses,phaseFields(frames,s.bg,s.period,s.block,known.sparse)):recovered.good?similarity(mask,recovered.mask):0;
   if(track)Object.assign(track,{ideal:baseline,sim:overlap});
   const target={movie:trialMovie(),frames,motion:{...recovered,...known}};
   const res=await measureTarget(target,null,mask,true,signal,(k,n)=>notify((simulate?.85:0)+(simulate?.15:1)*k/n));
@@ -1626,6 +2074,11 @@ function tuneChoices(all){
   if(all)for(const name of Object.keys(styles))if(name!==opt.style)cases.push([name,a,opt.weight,37135,dir,!!styles[name].fg]);
   const variants=[];
   for(const [style,scale,weight,r,d,coarse] of cases){
+    // Materialize at most one 240-pose candidate while tuning a custom clip.
+    if(opt.kind==='clip'){
+      variants.push({scale,weight,r,d,style,build:()=>buildClip(scale,r,d,probe,{...opt,style,coarse})});
+      continue
+    }
     const b=buildScene(v,scale,r,d,original,probe,{...opt,weight,style,coarse});
     if(b.error)continue;
     const min=budget(b.scene,probe,14).min;
@@ -1669,7 +2122,14 @@ async function autoTune(){
     if(!choices.length)throw Error('没有符合目标码率的组合，请简化轮廓或改用较粗颗粒。');
     for(let i=0;i<choices.length;i++){
       aborted(signal);
-      const choice=choices[i];
+      let choice=choices[i];
+      if(choice.build){
+        const built=choice.build();
+        if(built.error)continue;
+        const min=budget(built.scene,probe,24).min;
+        if(min>=1.55)continue;
+        choice={...choice,scene:built.scene,min}
+      }
       const notify=x=>{
         meter.value=(i+x)*100/choices.length;
         const stage=simulate?(x<.425?'试编码':x<.85?'解码':'逐帧分析'):'原始帧分析';
@@ -1684,13 +2144,15 @@ async function autoTune(){
         simulate=false;why='浏览器无法完成 H.264 试编码。所有组合统一改用原始帧筛查，未模拟二次压缩。';
         ranked=[];fillTable([]);i=-1;continue
       }
+      if(choice.build)item.scene={block:choice.scene.block,scale:choice.scene.scale};
       ranked.push(item);fillTable(ranked)
     }
     aborted(signal);
+    if(!ranked.length)throw Error('没有符合码率要求的组合，请简化轮廓或改用粗颗粒。');
     ranked.sort((a,b)=>((a.cut>0)-(b.cut>0))||((a.overlap<.72)-(b.overlap<.72))||b.score-a.score);
     fillTable(ranked);
     const best=ranked[0];
-    state.textContent=(why||'已对每组完成本地 H.264 试编码及 240 帧回读。')+' '+(best.cut||best.overlap<.72||best.rate<80||simulate&&Math.abs(best.mbps-1.5)>.3?'最优组仍需复核。':'已按露字风险、轮廓重合度和动态反差排序。')+(simulate&&ranked.some(q=>Math.abs(q.mbps-1.5)>.3)?' 红色码率偏差超过 20%，已重试并降低推荐分。':'');
+    state.textContent=(why||'已对每组完成本地 H.264 试编码及 240 帧回读。')+' '+(best.cut||best.overlap<.72||best.rate<80||simulate&&Math.abs(best.mbps-1.5)>.3?'最优组仍需复核。':'已按静帧风险、轮廓重合度和动态反差排序。')+(simulate&&ranked.some(q=>Math.abs(q.mbps-1.5)>.3)?' 红色码率偏差超过 20%，已重试并降低推荐分。':'');
     byId('applyTune').hidden=false;byId('backTune').hidden=false
   }catch(e){
     state.textContent=signal.aborted?'已取消，保留原参数。':e.message;ranked=[];fillTable([])
@@ -1722,7 +2184,7 @@ switchKind('horse',true);
 
 // Non-fragmented ISO BMFF. Follow sample tables in decoding order, then put
 // B-frames back in presentation order using ctts and the decoder timestamps.
-function readMovie(buf){
+function readMovie(buf,source=false){
   const data=new Uint8Array(buf),dv=new DataView(buf);
   const u32=p=>dv.getUint32(p),s32=p=>dv.getInt32(p),u16=p=>dv.getUint16(p);
   const u64=p=>u32(p)*4294967296+u32(p+4);
@@ -1753,7 +2215,7 @@ function readMovie(buf){
   const entry=boxes({at:sd.at+8,end:sd.end})[0];if(!entry)fail();
   const width=u16(entry.at+24),height=u16(entry.at+26);
   if(!width||!height||width*height>16777216)fail('无法读取有效的视频尺寸。');
-  if(Math.abs(width/height-16/9)>.09)fail('请导入横版 16∶9 噪点视频。画面若已裁切、旋转或加黑边，笔画位置无法准确对齐。');
+  if(!source&&Math.abs(width/height-16/9)>.09)fail('请导入横版 16∶9 噪点视频。画面若已裁切、旋转或加黑边，笔画位置无法准确对齐。');
   const kind=entry.tag;
   const avc=['avc1','avc3'].includes(kind),hevc=['hvc1','hev1'].includes(kind);
   if(!avc&&!hevc)fail('请使用 H.264 或 H.265 编码的 MP4 / MOV 视频。');
@@ -1817,7 +2279,9 @@ function readMovie(buf){
   const duration=Math.max(t/ts,view[count-1].pts+view[count-1].step/ts);
   for(let k=0;k<count;k++)view[k].span=(view[k+1]?.pts??duration)-view[k].pts;
   const config={codec,codedWidth:width,codedHeight:height,description:desc,optimizeForLatency:false};
-  return {samples,view,config,data,atTime,width,height,count,duration,fps:count/duration,mbps:samples.reduce((s,a)=>s+a.size,0)*8/duration/1e6,format:avc?'H.264':'H.265'}
+  const tkhd=find(tr,'tkhd'),matrix=tkhd&&tkhd.at+(data[tkhd.at]===1?52:40);
+  const transformed=source&&matrix&&(s32(matrix)!==65536||s32(matrix+16)!==65536);
+  return {samples,view,config,data,atTime,width,height,count,duration,transformed,fps:count/duration,mbps:samples.reduce((s,a)=>s+a.size,0)*8/duration/1e6,format:avc?'H.264':'H.265'}
 }
 const pauseWork=()=>new Promise(done=>setTimeout(done,0));
 function aborted(signal){if(signal.aborted)throw new DOMException('已取消','AbortError')}
@@ -1848,10 +2312,15 @@ function colorSampler(w,h){
   const ctx=c.getContext('2d',{alpha:false,willReadFrequently:true});
   return source=>{ctx.drawImage(source,0,0,w,h);return resampleY(ctx.getImageData(0,0,w,h).data,w,h,w*4,1,4,false)}
 }
-async function decodeIndexed(movie,signal,progress,only=-1,display=null){
+async function decodeIndexed(movie,signal,progress,only=-1,display=null,extract=null){
   const {config,samples,view,atTime,count,width,height,data}=movie;
   if(typeof VideoDecoder==='undefined'||!(await VideoDecoder.isConfigSupported(config)).supported)throw new Error('该浏览器没有提供 '+movie.format+' 逐帧解码器。');
   let first=0,last=count-1;
+  if(extract){
+    const order=Array.from(extract.selected,i=>view[i].order);
+    first=Math.min(...order);last=Math.max(...order);
+    while(first>0&&!samples[first].key)first--
+  }
   if(only>=0){
     last=first=view[only].order;
     while(first>0&&!samples[first].key)first--
@@ -1864,6 +2333,10 @@ async function decodeIndexed(movie,signal,progress,only=-1,display=null){
       const q=atTime.get(v.timestamp);
       if(!q||seen.has(q.index))throw new Error('解码输出的帧时间不匹配。');
       seen.add(q.index);
+      if(extract){
+        if(extract.selected.has(q.index))extract.output(v,q.index);
+        return
+      }
       if(only>=0){
         if(q.index===only){display.getContext('2d').drawImage(v,0,0,display.width,display.height);shown=true}
         return
@@ -1902,7 +2375,7 @@ async function decodeIndexed(movie,signal,progress,only=-1,display=null){
     }
     await deadline(decoder.flush());await Promise.all(pending);aborted(signal);
     if(fault)throw fault;
-    if(only<0&&(done!==count||seen.size!==count))throw new Error('完整帧数校验失败。');
+    if(!extract&&only<0&&(done!==count||seen.size!==count))throw new Error('完整帧数校验失败。');
     if(only>=0&&!shown)throw new Error('未能提取所选帧。');
     return frames
   }finally{if(decoder.state!=='closed')decoder.close()}
@@ -1916,6 +2389,78 @@ function mediaReady(v,event,signal){
     v.addEventListener(event,success,{once:true});v.addEventListener('error',bad,{once:true});signal.addEventListener('abort',bad,{once:true})
   })
 }
+async function openClip(file,signal){
+  if(file.size>256*1024*1024)throw Error('请使用 256 MB 以内的素材。');
+  if(/\.gif$/i.test(file.name)||file.type==='image/gif'){
+    const bytes=new Uint8Array(await file.arrayBuffer()),info=gifClock(bytes);
+    if(typeof ImageDecoder==='undefined'||!await ImageDecoder.isTypeSupported('image/gif'))throw Error('当前浏览器没有 GIF 逐帧解码器，请用新版桌面 Chrome 或 Edge 打开本地 HTML。');
+    return {...info,bytes,file,kind:'GIF',close(){}}
+  }
+  const v=document.createElement('video'),url=URL.createObjectURL(file);
+  const close=()=>{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)};
+  try{
+    v.muted=true;v.playsInline=true;v.preload='auto';
+    const ready=mediaReady(v,'loadeddata',signal);v.src=url;await ready;aborted(signal);
+    if(!Number.isFinite(v.duration)||!v.videoWidth||v.duration<.06)throw Error('请导入有明确时长的短视频。');
+    const w=v.videoWidth,h=v.videoHeight;
+    let movie;
+    if(/\.(mp4|mov|m4v)$/i.test(file.name)&&typeof VideoDecoder!=='undefined'&&file.size<=128*1024*1024){
+      try{
+        const m=readMovie(await file.arrayBuffer(),true);
+        if(w===m.width&&h===m.height&&!m.transformed&&Math.abs(m.duration-v.duration)<.04)movie=m
+      }catch{/* Use browser presentation time for other containers and edit lists. */}
+    }
+    return {w,h,v,movie,kind:'视频',duration:v.duration,file,close}
+  }catch(e){close();throw e}
+}
+async function sampleClip(media,plan,signal,notify){
+  const {times}=plan,{w,h}=clipSize(media.w,media.h);
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingQuality='high';
+  function pixels(source){
+    g.clearRect(0,0,w,h);g.drawImage(source,0,0,w,h);
+    return g.getImageData(0,0,w,h).data
+  }
+  const pack=(frames,method)=>({...prepareClip(frames,w,h),method});
+  if(media.bytes){
+    const decoder=new ImageDecoder({type:'image/gif',data:media.bytes,preferAnimation:true});
+    try{
+      await deadline(decoder.tracks.ready);aborted(signal);
+      const ids=sourceIndices(media.starts,times),cache=new Map();
+      for(const [k,i] of ids.entries()){
+        aborted(signal);
+        if(!cache.has(i)){
+          const {image}=await deadline(decoder.decode({frameIndex:i}));
+          try{cache.set(i,pixels(image))}finally{image.close()}
+        }
+        notify(k+1,times.length);
+        if(k%10===0)await pauseWork()
+      }
+      return pack(ids.map(i=>cache.get(i)),'GIF 帧延时')
+    }finally{decoder.close()}
+  }
+  if(media.movie){
+    try{
+      const m=media.movie,ids=sourceIndices(m.view.map(q=>q.pts),times);
+      const selected=new Set(ids),cache=new Map();
+      await decodeIndexed(m,signal,()=>{},-1,null,{selected,output(v,index){
+        cache.set(index,pixels(v));notify(cache.size,selected.size)
+      }});
+      if(cache.size===selected.size)return pack(ids.map(i=>cache.get(i)),'视频帧表')
+    }catch(e){aborted(signal)}
+  }
+  const v=media.v,frames=[];
+  for(const t of times){
+    aborted(signal);
+    if(Math.abs(t-v.currentTime)>.0001){
+      const ready=mediaReady(v,'seeked',signal);v.currentTime=t;await ready
+    }
+    frames.push(pixels(v));notify(frames.length,times.length)
+  }
+  return pack(frames,'按时间定位')
+}
+
 async function byTimestamp(movie,file,signal,progress){
   const v=document.createElement('video'),url=URL.createObjectURL(file);
   v.muted=true;v.playsInline=true;v.preload='auto';
@@ -2185,9 +2730,107 @@ function sequenceDice(a,b){
   for(let k=0;k<a.length;k++)sum+=similarity(a[k],b[k]);
   return sum/a.length
 }
+function planeFrames(s){return Array.from({length:240},(_,k)=>raster(s,k).map(x=>x*255))}
+// The two noise planes sometimes agree. Only their disagreements provide
+// evidence about the silhouette. Vote within a small window on the cell grid.
+function clipField(y,k,s){
+  const bg=raster({...s,poses:null,ink:emptyInk},k);
+  const fg=raster({...s,poses:null,ink:s.pigment||s.ink},k);
+  const block=s.block,w=320/block,h=180/block,stride=w+1;
+  const integral=new Int32Array(stride*(h+1)),out=new Uint8Array(57600);
+  for(let v=0;v<h;v++){
+    let row=0;
+    for(let u=0;u<w;u++){
+      const i=block*(v*320+u);
+      const l=block===1?y[i]:(y[i]+y[i+1]+y[i+320]+y[i+321])/4;
+      if(bg[i]!==fg[i])row+=(fg[i]?1:-1)*(2*l-255);
+      integral[(v+1)*stride+u+1]=row+integral[v*stride+u+1]
+    }
+  }
+  // Sparse layers agree more often, so gather votes over a wider area.
+  const r=s.style==='sparse'?2:1;
+  for(let v=r;v<h-r;v++)for(let u=r;u<w-r;u++){
+    const a=(v-r)*stride+u-r,b=a+2*r+1,c=(2*r+1)*stride;
+    const sum=integral[b+c]-integral[b]-integral[a+c]+integral[a];
+    if(sum<70)continue;
+    const i=block*(v*320+u);out[i]=1;
+    if(block===2)out[i+1]=out[i+320]=out[i+321]=1
+  }
+  return out
+}
+const emptyInk=new Uint8Array(57600).fill(2);
+// Verify temporal alignment as well as the first frame. The noise bank
+// contains no pixels from the imported file or additional MP4 tracks.
+function clipFamily(frames){
+  const {d:bg}=fieldVelocity(frames);
+  if(!bg)return null;
+  const block=Math.abs(bg)===640||Math.abs(bg)===2?2:1;
+  const sparse=inferGrid(frames[0]).sparse;
+  const list=Math.abs(bg)<320?['lateral']:sparse?['sparse']:['classic','counter','cross'];
+  const dir=Math.sign(bg);
+  for(const style of list)for(let slot=0;slot<16;slot++){
+    const s=clipTexture(slot,dir,style,block===2);
+    const background={...s,ink:emptyInk};
+    if(ngMatch(frames[0],raster(background,0))<.30)continue;
+    let n=0;
+    for(let k=1;k<frames.length;k+=17)if(ngMatch(frames[k],raster(background,k))>.29)n++;
+    if(n>=Math.ceil((frames.length-1)/17)*.8)return s
+  }
+  return null
+}
+function detectClip(frames,templates=[]){
+  if(frames.length<12)return null;
+  const base=clipFamily(frames);
+  if(!base)return null;
+  if(frames.length!==240)throw Error('已识别为自定义动画，但帧数有变化。请用从头开始的完整 240 帧文件复核。');
+  const fields=frames.map((f,k)=>clipField(f,k,base));
+  let matched,poses,sim;
+  for(const s of templates){
+    if(s?.kind!=='clip'||s.seed!==base.seed)continue;
+    const masks=strideTrack(s).poses,score=sequenceDice(masks,fields);
+    if(score>.76&&(!matched||score>sim)){
+      let aligned=0;
+      for(let k=0;k<frames.length;k++)if(ngMatch(frames[k],raster(s,k))>.96)aligned++;
+      if(aligned>=.94*frames.length){matched=s;poses=masks;sim=score}
+    }
+  }
+  if(!matched){
+    for(const m of fields){
+      let area=0;for(const v of m)area+=v;
+      if(area<24||area>32000)throw Error('自定义动画中有无法还原的帧，请保留原有制作参数，再导入完整视频。')
+    }
+    poses=fields
+  }
+  const t={clip:true,seed:base.seed,poses,period:240,mask:poses[0],good:true,fields,sim,
+    bg:base.bg,fg:base.fg,block:base.block,directional:!!base.fg,sparse:base.style==='sparse',exact:!!matched};
+  if(matched)t.ideal=strideBaseline(planeFrames(matched),t);
+  else{
+    const ideal=poses.map((m,k)=>{
+      const ink=m.map((v,i)=>v?base.ink[i]:2);
+      return raster({...base,ink},k).map(v=>v*255)
+    });
+    t.ideal=strideBaseline(ideal,t)
+  }
+  if(!(t.ideal>3))throw Error('动作与背景的反差不足，请简化轮廓或调整速度。');
+  return t
+}
+function clipPick(a,source){
+  const b=source?.motion;
+  const overlap=b?.clip&&b.seed===a.seed?sequenceDice(a.fields,b.fields):0;
+  const use=!!b&&overlap>.84;
+  const label='自定义动画 · '+(a.exact?'本机轮廓':'逐帧估计');
+  const note=b&&!use?'原片与当前动画不匹配，请换用同一段导出文件。':
+    (use?'已对照原片。':'')+(a.exact?'使用与视频匹配的本机逐帧轮廓。':'按两层噪点的差异估计每帧轮廓，细节可能丢失，请复核运动差分。');
+  return {label,note,mask:a.mask,ideal:a.ideal,estimated:!a.exact,baseline:use?source.baseline:null,
+    sim:a.sim??(use?overlap:null),uncertain:!a.exact||!!b&&!use||a.sim<.8}
+}
+
 function strideTrack(s){
-  const poses=s.poses.map((_,k)=>binaryMask(s,k));
-  return {period:s.period,scale:s.scale,flip:s.flip,poses,mask:poses[0],good:true,
+  const known=new Map(),poses=s.poses.map((m,k)=>{
+    if(!known.has(m))known.set(m,binaryMask(s,k));
+    return known.get(m)
+  });
+  return {period:s.period,scale:s.scale,flip:s.flip,poses,mask:poses[0],good:true,clip:s.kind==='clip',exact:true,seed:s.seed,
     bg:s.bg,fg:s.fg,block:s.block,directional:!!s.fg,sparse:s.style==='sparse'}
 }
 function strideReference(track){
@@ -2196,10 +2839,10 @@ function strideReference(track){
 }
 function strideBaseline(frames,t){
   let sum=0;
-  const probes=t.directional?t.poses.map(m=>directionProbe(m,t)):null;
+  const probes=t.directional?frameProfiles(t.poses,t.block,t,true):null;
   for(let k=1;k<frames.length;k++){
     const j=k%t.period;
-    if(probes){sum+=probes[j](frames[k],frames[k-1]);continue}
+    if(probes){sum+=probes(j).probe(frames[k],frames[k-1]);continue}
     const m=t.poses[j],a=frames[k],b=frames[k-1];
     let inner=0,outer=0,n=0;
     for(let i=0;i<57600;i++){
@@ -2258,9 +2901,10 @@ function detectStride(frames){
   winner.ideal=strideBaseline(ref,winner);
   return winner
 }
-function inspectMotion(frames){return detectStride(frames)||findInk(frames)}
+function inspectMotion(frames,templates=[]){return detectClip(frames,templates)||detectStride(frames)||findInk(frames)}
 function stridePick(target,source,manual){
   const a=target.motion,b=source?.motion;
+  if(a.clip)return clipPick(a,manual?null:source);
   const label='奔马 · '+(a.flip?'向左':'向右')+' · '+a.period+' 帧一周期 · '+a.scale+'%';
   if(b&&!manual&&(!b.poses||a.flip!==b.flip||a.period!==b.period||a.scale!==b.scale||a.bg!==b.bg||a.fg!==b.fg||a.sparse!==b.sparse)){
     return {mask:a.mask,label,ideal:a.ideal,sim:a.sim,uncertain:true,note:'原片与当前动画不匹配，请重新选择原片。'}
@@ -2269,8 +2913,17 @@ function stridePick(target,source,manual){
     note:(!manual&&source?'对照发送前原片。':'对照同动作的标准噪点。')+'按步态相位分别检查每帧轮廓。'}
 }
 
-function frameProfiles(poses,block,track){
-  return poses.map(mask=>({mask,part:parts(mask,block),probe:track?directionProbe(mask,track):null}))
+function frameProfiles(poses,block,track,probeOnly=false){
+  // Never retain 240 full sets of boundary maps or direction indices.
+  const cache=new Map(),limit=poses.length>24?4:24;
+  return k=>{
+    const mask=poses[k%poses.length];
+    if(!cache.has(mask)){
+      if(cache.size>=limit)cache.delete(cache.keys().next().value);
+      cache.set(mask,{mask,part:probeOnly?null:parts(mask,block),probe:track?directionProbe(mask,track):null})
+    }
+    return cache.get(mask)
+  }
 }
 function quickBaseline(frames,mask,track){
   if(track?.directional){
@@ -2294,7 +2947,7 @@ function chooseMask(target,source,template,manual){
   if(target.motion.poses)return stridePick(target,source,manual);
   if(source?.motion.poses&&!manual){
     const basic=chooseMask(target,null,template,false);
-    return {...basic,uncertain:true,note:'未能匹配原片的奔马步态，静态结果仅供参考。'}
+    return {...basic,uncertain:true,note:'未能匹配原片的动作，静态结果仅供参考。'}
   }
   const track=target.motion,matchTemplate=template&&track.good?similarity(track.mask,template):null;
   const manualOK=template&&template.some(x=>x);
@@ -2325,7 +2978,7 @@ async function measureTarget(target,source,template,manual,signal,update){
   const suspect=[];
   for(let k=0;k<frames.length;k++){
     aborted(signal);
-    const {mask,part,probe}=profiles[k%profiles.length];
+    const {mask,part,probe}=profiles(k);
     const row=oneFrame(frames[k],k?frames[k-1]:null,mask,part);rows.push(row);
     if(probe)row.motion=k&&!row.flat?probe(frames[k],frames[k-1]):0;
     dynamic+=row.motion;
@@ -2537,7 +3190,7 @@ async function run(file,role,force=false){
     if(file){
       const loaded=await fileFrames(file,signal,(n,total,approx)=>state(approx?'按时间戳定位画面':'逐帧解码',n,total,0,75));
       aborted(signal);state('正在提取运动差分',0,0,76,0);await pauseWork();aborted(signal);
-      loaded.motion=inspectMotion(loaded.frames);
+      loaded.motion=inspectMotion(loaded.frames,[lastClipExport,scene]);
       if(usingRef){
         if(!loaded.motion.good)throw new Error('原片中未找到可靠的轮廓，请添加发送前由本工具导出的完整视频。');
         const baseline=loaded.motion.poses?strideBaseline(loaded.frames,loaded.motion):quickBaseline(loaded.frames,loaded.motion.mask,loaded.motion);
@@ -2545,6 +3198,13 @@ async function run(file,role,force=false){
         s={file,motion:loaded.motion,baseline,precise:loaded.precise,fps:loaded.movie.fps};
       }else t=loaded
     }else if(role==='remove')s=null;
+    // Returning from the editor may supply an exact mask sequence for a
+    // previously estimated clip. Reuse decoded frames and keep the old
+    // report intact if the user cancels.
+    if(role==='update'&&t?.motion.clip&&!t.motion.exact&&scene.kind==='clip'){
+      const motion=detectClip(t.frames,[lastClipExport,scene]);
+      if(motion?.exact)t={...t,motion}
+    }
     const pattern=valid&&!scene.poses?binaryMask(scene):null;
     if(force&&!pattern)throw new Error('请在视频制作页选择对应的静态文字、图片或手绘轮廓。');
     let report=null;
@@ -2554,7 +3214,7 @@ async function run(file,role,force=false){
       report=await measureTarget(t,s,pattern,force,signal,(n,total)=>state('检查静帧暴露',n,total,base,100-base));
       aborted(signal)
     }
-    if(t!==target){
+    if(t?.file!==target?.file){
       player.removeAttribute('src');player.load();
       if(clipURL)URL.revokeObjectURL(clipURL);
       clipURL=URL.createObjectURL(t.file);player.src=clipURL
@@ -2573,7 +3233,7 @@ async function run(file,role,force=false){
   }
 }
 function basisName(pick){
-  return pick.baseline?'原片对照':pick.ideal?'同动作基准':'理想估算'
+  return pick.baseline?'原片对照':pick.estimated?'估计轮廓基准':pick.ideal?'同动作基准':'理想估算'
 }
 function renderReport(){
   const {rows,pick,nHigh,suspect,duplicates,worst,retention,assessment,weak,avgOut,avgIn,hold,sustained}=result;
@@ -2600,7 +3260,7 @@ function renderReport(){
   txt('motionVerdict',uncertainMotion?'需确认轮廓与画面':assessment);
   $('motionVerdict').className='signal '+(uncertainMotion?'review':weak?'danger':assessment==='保留良好'?'safe':'review');
   txt('retain',retention.toFixed(1)+'%');
-  txt('basis',(target.motion.poses?'步态反差 · ':result.directional?'方向反差 · ':'反差保留 · ')+basisName(pick)+(pending?'（参考）':''));
+  txt('basis',(target.motion.clip?'动画反差 · ':target.motion.poses?'步态反差 · ':result.directional?'方向反差 · ':'反差保留 · ')+basisName(pick)+(pending?'（参考）':''));
   $('retainBar').style.width=Math.min(100,retention)+'%';
   $('retainBar').style.background=weak?'#df7050':'';
   txt('motionInfo',(result.directional?'按方向差异评分。':'')+'帧间平均变化  ·  背景 '+pct(avgOut)+'，前景 '+pct(avgIn)+'。共 '+duplicates+' 对近重复帧'+(duplicates?'（'+(100*duplicates/(n-1)).toFixed(1)+'%）':'')+'。'+(target.movie.fps<24?'帧率偏低，播放可能不连贯。':''));
@@ -2704,7 +3364,7 @@ function showMode(next){
   if(next==='motion'){
     if(target.motion.poses){
       imageOf(target.motion.fields[selected%target.motion.period].map(v=>v*255));
-      txt('viewerNote','第 '+(selected+1)+' 帧 · 按步态相位还原，拖动时间条查看动作。');return
+      txt('viewerNote','第 '+(selected+1)+' 帧 · '+(target.motion.clip?'对照噪点还原':'按步态相位还原')+'，拖动时间条查看动作。');return
     }
     const field=target.motion.energy;
     imageOf(field.map(x=>Math.max(0,255-255*x/127.5)));
@@ -2760,7 +3420,7 @@ $('saveRows').onclick=()=>{
   const num=x=>x.toFixed(4);
   rows.forEach((r,k)=>{
     const needs=pick.uncertain||!target.precise||!!(pick.baseline&&source&&!source.precise);
-    lines.push([k+1,m.view[k].pts.toFixed(6),...[r.lum,r.con,r.grad,r.contour,r.bandGap,r.spotY,r.spotC,r.risk].map(num),r.cause,r.risk>=2?'高风险':r.risk>=1?'疑似':'低于阈值',...(k?[num(r.inner),num(r.outer),num(r.motion),r.flat?'是':'否']:['','','','']),target.precise?'逐帧解码':'按时间定位',pick.label,basisName(pick),num(baseline),num(retention),needs&&!target.motion.stationary?'待确认':assessment,needs||r.risk>=1?'是':'否',num(m.fps),num(m.mbps),m.width+'×'+m.height,m.view[k].span.toFixed(6),result.sustained&&k>=result.hold.start&&k<=result.hold.end?'是':'否',pick.sim==null?'':num(100*pick.sim),pick.baseline&&source?(source.precise?'逐帧解码':'按时间定位'):'未使用',target.motion.poses?'步态反差':result.directional?'方向反差':'帧间反差'].join(','))
+    lines.push([k+1,m.view[k].pts.toFixed(6),...[r.lum,r.con,r.grad,r.contour,r.bandGap,r.spotY,r.spotC,r.risk].map(num),r.cause,r.risk>=2?'高风险':r.risk>=1?'疑似':'低于阈值',...(k?[num(r.inner),num(r.outer),num(r.motion),r.flat?'是':'否']:['','','','']),target.precise?'逐帧解码':'按时间定位',pick.label,basisName(pick),num(baseline),num(retention),needs&&!target.motion.stationary?'待确认':assessment,needs||r.risk>=1?'是':'否',num(m.fps),num(m.mbps),m.width+'×'+m.height,m.view[k].span.toFixed(6),result.sustained&&k>=result.hold.start&&k<=result.hold.end?'是':'否',pick.sim==null?'':num(100*pick.sim),pick.baseline&&source?(source.precise?'逐帧解码':'按时间定位'):'未使用',target.motion.clip?'动画反差':target.motion.poses?'步态反差':result.directional?'方向反差':'帧间反差'].join(','))
   });
   const link=document.createElement('a');
   const href=URL.createObjectURL(new Blob(['\ufeff',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));

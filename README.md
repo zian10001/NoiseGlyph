@@ -10,18 +10,42 @@
 
 **先看 MP4。** 动图将模拟压缩片缩到噪点网格大小并重新二值化，展示前两秒，播放速度受看图软件影响。完整的 MP4 仅含黑白噪点。下载 `index.html` 后离线打开，用「压缩检测」导入 MP4，点击「运动差分」，拖动时间条看看马蹄在每一帧的位置。
 
-**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/blob/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
+**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/blob/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
 
 ## 在噪点里藏什么
 
 | 入口 | 适合的素材 | 操作 |
 | --- | --- | --- |
+| 动画 | 透明 GIF、短视频 | 导入本地文件，对照原片检查轮廓，选取片段并调整循环方式 |
 | 奔马 | 循环动画，默认打开 | 选朝向，选舒展、疾驰或冲刺。蓝底预览与噪点逐帧同步 |
 | 图像 | Logo、剪影、线稿 | 拖入 PNG、JPG、WebP、BMP 或 SVG。提取透明通道、深色、浅色或边缘，调节阈值和平滑程度 |
 | 手绘 | 签名、符号、随手画 | 画笔勾线，闭合填充涂面，橡皮挖空。支持撤销和重做 |
 | 文字 | 最多两行的多语种文字 | 输入文字，选择字重并核对字形，可加载本机字体 |
 
-六种噪点风格、自动调参、导出与压缩检测均适用于四种入口。图像和手绘生成静态轮廓。奔马由代码绘制，使用独立的腿部关节轨迹与蹄部接地时序，躯干、头、鬃毛和尾巴随步态摆动。目前动画入口提供这一种动作，暂不导入自定义动图或视频作为动画素材。
+六种噪点风格、自动调参、导出与压缩检测均适用于五种入口。图像和手绘生成静态轮廓。奔马由代码绘制，使用独立的腿部关节轨迹与蹄部接地时序，躯干、头、鬃毛和尾巴随步态摆动。需要其他动作时，用「动画」导入自己的素材。
+
+## 把自己的 GIF 或视频藏进噪点
+
+![左边是透明游鱼 GIF，中间是本地二次压缩的噪点，右边是仅用压缩片还原的轮廓](animation.gif)
+
+左侧是输入素材，中间是二次压缩片缩小到网格后重新二值化的画面，右侧是没有源文件时估计的逐帧轮廓。动图展示第一轮动作。导出的无声 MP4 只写入噪点画面。
+
+1. 下载 [游鱼 GIF](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/koi.gif) 或 [竖屏火箭 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/flight.mp4) 试用。打开离线 HTML，选择 **动画 → 导入 GIF 或视频**。也可把自己的文件拖到导入框。
+2. 选择起点和截取时长，最长 8 秒。短片默认按原速循环，也可以往返播放，或把整个选段拉伸到 8 秒。拖动滑块查看每一帧的原片时间和输出帧号。
+3. 对照两边的画面。透明背景用「透明通道」，纯色背景用「背景色差」，固定机位试「运动」。也可选深色或浅色主体。调低色差阈值能保留更多细节，旁边有杂物可选「最大主体」。轮廓包含多个分离部件时优先选「去除杂点」。
+4. 点 **使用动画**，再点 **微信自动调参**。建议先看有无疑似帧，再比较轮廓重合度、运动反差和实际试编码率。点击 **应用所选方案** 后导出 MP4。点「调整轮廓与选段」可重新编辑。
+5. 微信发送后，在 **压缩检测** 中导入接收端保存的完整视频。保留原来的编辑页面，工具会尝试匹配当前和上次导出的逐帧轮廓。可再添加发送前的原片对照。重新打开 HTML 后仍可从两层噪点的差异估计轮廓，此时结果标为参考，请用「运动差分」检查动作。若未识别为「自定义动画」，请勿套用静态检测结论。
+
+**本地模拟结果**　以下两条均在浏览器中导入素材，使用默认原速循环、经典雪花、4 px 颗粒导出，再用 FFmpeg / libx264 二次压缩。最后将压缩片和导出原片一起导回工具。各视频均为 8 秒、720p、30 fps，转码后视频流为 1.482 Mbps。
+
+| 输入 | 疑似静帧 | 反差保留 | 还原轮廓与制作轮廓的平均 Dice | 风险最高的帧 |
+| --- | --- | --- | --- | --- |
+| 游鱼 · 36 帧变帧延时 GIF | 0 / 240 | 99.62% | 98.92% | 第 121 帧，0.71× |
+| 火箭 · 24 fps 竖屏 MP4 | 0 / 240 | 99.73% | 97.82% | 第 2 帧，0.69× |
+
+**适用范围**　这是离线的像素分割。固定机位的背景由多帧中位数估计。相机移动、主体长时间停在一处、遮挡、低对比度和复杂背景可能造成轮廓不完整或误选。请用蓝底预览核对。重合度衡量压缩后能否还原制作时的轮廓，无法评价制作时是否选对了主体。实际微信链路和人眼观感需另行验证。
+
+**时间轴与格式**　输入上限 256 MB。建议使用新版桌面 Chrome 或 Edge。GIF 读取帧延时并用浏览器 ImageDecoder 合成透明帧，支持至多 3000 帧。普通 H.264 / H.265 MP4、MOV 优先按帧表解码，其他可播放视频（含 WebM）及旋转视频可回退到浏览器时间定位，可能重复或遗漏源帧。按输出时间采样，低帧率会复用姿势，高帧率会下采样。每帧按同一比例、同一位置变换，保留主体的平移。偶发漏检会提示补帧，连续漏检或缺失过多会暂停应用。原文件和编辑状态仅在本机内存中使用。
 
 ## 压完以后，马腿还在吗
 
@@ -116,6 +140,9 @@
 | --- | --- |
 | `artMask`、`makeTexture`、`raster` | 字形栅格化与确定性噪点渲染 |
 | `readShape`、`fitDrawing`、`buildArtwork` | 提取、缩放、平滑图片和手绘轮廓，预估码率 |
+| `gifClock`、`clipTimes`、`sampleClip` | GIF 帧时长、视频解码、裁切和重采样 |
+| `prepareClip`、`cutClipFrame`、`composeClip` | 背景估计、连通区域清理和统一取景 |
+| `buildClip`、`clipField`、`detectClip` | 自定义动画合成、噪点识别、逐帧轮廓估计和模板匹配 |
 | `gallop`、`horseTexture` | 生成姿势，复用同一组前景与背景纹理 |
 | `detectStride`、`phaseFields`、`strideBaseline` | 识别步态、逐姿势重建和动态反差评估 |
 | `noiseCodec`、`encodeMovie`、`packMp4` | 网格专用 AVC 编码与 MP4 封装 |
@@ -130,11 +157,14 @@
 node tests/qa.mjs
 node tests/qa.mjs --full
 node artwork.test.mjs
+node artwork.test.mjs --full
 ```
 
 `tests/qa.mjs --full` 会解码 22 组不同风格、方向和颗粒尺寸的导出视频，逐个噪点对照原始画面。另将其中 11 组以约 1.5 Mbps 重新编码，再检查字形恢复和暂停风险。异常用例覆盖 6 个预置露字帧、局部停顿和整段冻结。测试按临时目录生成并清理文件。
 
 `artwork.test.mjs` 覆盖透明底、深浅底、边缘提取、空画布、最大缩放、六种噪点、三档步频和双向奔马。它核对每个导出网格，再以约 1.5 Mbps 重编码，并在没有编辑器参数的条件下重建轮廓。另加三个反例，分别为只在第 97 帧显露的马、固定不动的马形与朝向错误的原片。
+
+加上 `--full` 还会用仓库自带的游鱼 GIF 和火箭 MP4 对六种自定义动画风格做回归测试。测试从 FFmpeg 独立解码的 RGBA 数据出发，对照每个导出网格，再检查二次转码、无模板还原和已知模板检测。另测试错误帧数、空白帧、固定镜头和单帧暴露。只测新动画可运行 `node artwork.test.mjs --clips-only --full`。测试解码器和浏览器缩放方式不同，数字可能略有差异。
 
 ## 复现实验
 
