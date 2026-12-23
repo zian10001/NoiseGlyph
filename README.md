@@ -1,10 +1,51 @@
 # NoiseGlyph · 隐字工坊
 
-把文字藏进黑白噪点的运动中。播放时观察字形，暂停时检查画面是否还能看出笔画。下载单个 `index.html` 即可离线制作、导出和复核。
+**播放时读字，暂停时看雪花。发出去以后，还能这样吗？**
 
-**English** · A standalone, offline motion typography editor. Open `index.html` in a desktop browser, enter text, choose a typeface and a noise pattern, then export an 8-second silent H.264 MP4. The Chinese-language interface supports multilingual text, local fonts, compression trials and frame-by-frame inspection. No installation, backend or CDN is needed.
+![左侧播放黑白噪点，中间固定在同一段视频的第 30 帧，右侧为从运动中还原的风清气正](motion.gif)
 
-## 快速使用
+左边是标准片的前两秒，中间停在第 30 帧。蓝底白字由前 60 帧的运动还原，仅作对照。动图含快速移动的黑白颗粒。
+
+[获取单文件 HTML](https://github.com/zian10001/NoiseGlyph/blob/main/index.html) · [查看两档压缩的逐帧数据](baseline.json) · [贡献一组实测](CONTRIBUTING.md) · [MIT](LICENSE)
+
+**Try it offline.** Download the raw [index.html](https://github.com/zian10001/NoiseGlyph/blob/main/index.html) and open it in desktop Chrome or Edge. Create motion-only typography, test the same four patterns in one video, then measure what survives a trip through a messaging app. The UI is in Chinese. No account, backend, external font or build step is needed.
+
+**30 秒体验**　打开「回传标定」→「重压样片 · 360p」。先选 B，观察风险峰值帧，再点「运动还原」。切到 D，比较两种颗粒下的橙色风险条。内置样片和指标都能在断网后查看。
+
+## 发一次视频，比较四组参数
+
+试着把一条视频发给自己。用接收端保存的文件来挑选噪点，比猜测平台的转码参数更直接。
+
+1. 下载 HTML，用浏览器打开「回传标定」。点 **生成测试片**，得到一条 8 秒的 NG-1 视频。每段 2 秒，固定显示「风清气正」。不会引用你编辑的文字或字体。
+2. 按平常方式把它作为视频发送。用接收端保存的完整视频回到「回传标定」，点 **选择视频**。不想发送时，点 **本机试压 · 720p** 测试当前浏览器，或点 **重压样片 · 360p** 现场解码内置的 FFmpeg 样片。
+3. 点击每行，对照该段风险最高的静帧与运动还原图。点 **应用推荐** 可把风格、颗粒、方向和噪点序列带回编辑器。自己的文字、字体和字号由你决定。
+4. 导出成片后用「压缩检测」复核。长句、细字和接收设备的显示处理都可能改变观感。
+
+## 为什么要测回传
+
+在同一台机器上跑两次 H.264 转码实验。表内每格为 **疑似露字帧数 / 60 帧** 与 **动态反差保留率**。每档各转码一条片，四段使用同一个字形，A/B 和 C/D 各自共用相同的背景序列。
+
+| 片段 | 运动方式 | 颗粒 | 720p · 1.482 Mbps | 360p · 0.495 Mbps |
+| --- | --- | --- | --- | --- |
+| A · 0–2 秒 | 经典雪花 | 4 px | **0 / 60 · 99.28%** | 36 / 60 · 73.51% |
+| B · 2–4 秒 | 双向对流 | 4 px | 0 / 60 · 99.17% | 47 / 60 · 76.44% |
+| C · 4–6 秒 | 经典雪花 | 8 px | 0 / 60 · 99.96% | 0 / 60 · 92.79% |
+| D · 6–8 秒 | 双向对流 | 8 px | 0 / 60 · 99.98% | **0 / 60 · 94.68%** |
+
+在 720p 这次测试里，四组都通过筛查，A 保留了较细的笔画。压到 360p 后，A 和 B 出现疑似帧，D 在两组粗颗粒中风险峰值更低。**以上均为 FFmpeg 本地实验，尚未验证微信实收文件。** 两档同时改变了分辨率和码率，无法从这组数据单独判断其中一个因素的影响。
+
+<details>
+<summary>NG-1 如何判断样片有效、如何推荐参数</summary>
+
+- 固定种子 12345，源文件 1,504,436 字节，帧号从 1 开始。每段采用 60 个静帧和 59 对相邻帧，跨段切换不计入运动。
+- 检查时长、横屏比例、240 个显示时间戳，再逐帧比较实收亮度与标准帧的噪点排列。每 19 个网格取一个样本，以 127.5 为中心计算余弦相似度。某段少于 54 帧达到 0.45 时拒绝整片。缺帧或变速的成片可改用通用的「压缩检测」。
+- 每组分别测量单帧风险、相对原片的动态反差，以及从运动还原的笔画与标准字形的 Dice 重合系数。含有疑似帧、未对齐帧、近重复帧或停顿，或反差保留低于 80%、字形重合低于 90% 的组均不进入推荐。
+- 在合格组中，反差保留与最高值相差不超过 2 个百分点时优先细颗粒，再比较风险峰值和字形重合度。原样回读、非精确解码、试压离目标码率超过 20% 或无合格组时，保留结果，暂不推荐。
+- 同一视频共享编码器的码率控制，片段顺序和前一段的复杂度可能影响后一段。NG-1 用于筛选候选方案。各组只有两秒，无法替代对最终成片的逐帧复核。
+
+</details>
+
+## 制作自己的视频
 
 1. 在 GitHub 的 `index.html` 文件页选择 **Download raw file**，保存到本机后用 Chrome 或 Edge 打开。仓库文件预览只显示源码。
 2. 输入最多 40 个字符、两行文字。选择文字语言、字重和字体，在蓝色区域核对笔画。可本地导入 TTF、OTF、WOFF 或 WOFF2，刷新后需要重新选择。语言选择影响字形回退和排版方向，不会翻译内容。
@@ -43,6 +84,7 @@
 | `artMask`、`makeTexture`、`raster` | 字形栅格化与确定性噪点渲染 |
 | `noiseCodec`、`encodeMovie`、`packMp4` | 网格专用 AVC 编码与 MP4 封装 |
 | `transcodeTrial`、`evaluateChoice`、`autoTune` | 本地模拟压缩与候选排序 |
+| `ngReel`、`ngEncode`、`ngAssess`、`ngReport` | NG-1 标准片、帧匹配、推荐和公开报告 |
 | `readMovie`、`decodeIndexed` | 帧表、显示顺序与逐帧回读 |
 | `findInk`、`movingInk`、`measureTarget` | 字形恢复、单帧风险和动态指标 |
 
@@ -54,6 +96,25 @@ node tests/qa.mjs --full
 ```
 
 完整测试会解码 22 组不同风格、方向和颗粒尺寸的导出视频，逐个噪点对照原始画面。另将其中 11 组以约 1.5 Mbps 重新编码，再检查字形恢复和暂停风险。异常用例覆盖 6 个预置露字帧、局部停顿和整段冻结。测试按临时目录生成并清理文件。
+
+## 复现实验
+
+需要 Node.js 20+ 和带 libx264 的 FFmpeg。直接运行，无需安装 npm 依赖。以下命令在项目根目录执行。
+
+```sh
+node benchmark.mjs > my-run.json
+node benchmark.mjs --make NG-1.mp4
+node benchmark.mjs --check received.mp4 > received.json
+node benchmark.mjs --sample stress.mp4
+```
+
+第一条命令同时测试生成、错片拒绝、时间轴、静帧泄露、局部重复、非精确解码和码率偏差，再生成两档本地转码报告。第二条命令只生成标准片，避免覆盖同名文件。第三条命令分析你保存的实收测试片。第四条命令提取内置的 360p 样片。[公开基准](baseline.json) 使用 Node.js 24.24.0、FFmpeg 7.1.6、libx264 单线程、GOP 60 和 1 秒 VBV 缓冲区。不同编码器、版本、亮度范围转换和舍入方式可能影响临界帧。
+
+## 贡献与许可
+
+欢迎提交能复现的异常、运动模式和经过检查的 NG-1 结果。[贡献指南](CONTRIBUTING.md) 包含报告模板和测试步骤。最有价值的样本是评分与实际观看不一致的情况。
+
+NoiseGlyph 采用 [MIT 许可](LICENSE)，单文件中也保留完整声明。
 
 ## 致谢
 
