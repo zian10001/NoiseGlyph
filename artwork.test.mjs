@@ -14,8 +14,8 @@ assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='createPointTracker,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {createPointTracker,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -195,7 +195,7 @@ async function checkAnimation(tmp,clip,style,dir=1,coarse=false){
   assert.ok(!checked.pick.uncertain&&checked.retention>90)
   if(style==='classic'){
     assert.throws(()=>inspectMotion(received.frames.slice(0,239)),/240/)
-    const frames=received.frames.slice(),j=114
+    const frames=received.frames.slice(),j=masks[114].some(Boolean)?114:masks.findIndex(m=>m.some(Boolean))
     frames[j]=frames[j].map((p,i)=>masks[j][i]?255:p)
     const leak=await measure({...received,frames,motion:inspectMotion(frames,[s])})
     assert.deepEqual(leak.suspect,[j])
@@ -408,22 +408,106 @@ async function multiScene(tmp){
       assert.equal(Math.floor(r.point.y/90),i>>1)
     }
   }
-  const expired=model.group()
-  expired(frame(0),start)
-  for(let j=0;j<18;j++)assert.ok(expired(new Uint8ClampedArray(230400),[null,null]).invalid)
-  assert.ok(expired(frame(0),[null,null]).items.every(a=>a.expired))
-  assert.ok(expired(frame(0),start).items.every(a=>!a.hidden))
-  console.log('PASS four IDs, manual correction, timeout and re-anchor')
+  const away=model.group()
+  away(frame(0),start)
+  for(let j=0;j<18;j++)assert.ok(away(new Uint8ClampedArray(230400),[null,null]).invalid)
+  assert.ok(away(frame(0),[null,null]).items.every(a=>a.recovered&&!a.hidden))
+  assert.ok(away(frame(0),start).items.every(a=>!a.hidden))
+  console.log('PASS four IDs, manual correction, long absence, rediscovery and re-anchor')
+}
+
+// Two independent clicks, both away from the first frame. A smaller fish
+// arrives late, leaves for ~2 seconds and comes back facing the other way.
+async function returnScene(tmp){
+  const model=await offlineTracker()
+  const rgba=(file,filter=[])=>ff(['-i','pipe:0',...filter,'-fps_mode','passthrough','-pix_fmt','rgba','-f','rawvideo','pipe:1'],
+    readFileSync(new URL(file,import.meta.url)))
+  const pixels=rgba('return.mp4',['-vf','scale=320:180:flags=area']),fish=rgba('koi.gif')
+  assert.equal(pixels.length,72*230400)
+  const frames=Array.from({length:72},(_,i)=>pixels.subarray(i*230400,(i+1)*230400))
+  // Reconstruct independent labels from the original sprites for scoring.
+  function iou(mask,k,id){
+    const left=id?(k<53?762-30*k:-204+30*(k-53)):24+5*k
+    const top=id?(k<53?19:55):178,width=id?184:240
+    let common=0,total=0
+    for(let p=0;p<57600;p++){
+      const y=Math.floor((2*(p/320|0)+1-top)*480/width)
+      let x=Math.floor((2*(p%320)+1-left)*480/width)
+      if(id&&k<53)x=479-x
+      const actual=mask[p]>=128
+      const expected=x>=0&&x<480&&y>=0&&y<300&&fish[4*(((k+10*id)%36*300+y)*480+x)+3]>=128
+      if(actual&&expected)common++
+      if(actual||expected)total++
+    }
+    return total?common/total:1
+  }
+  const plan=clipTimes(0,6,'loop')
+  plan.times[0]=0
+  const ids=sourceIndices(frames.map((_,i)=>i/12),plan.times),samples=ids.map(i=>frames[i])
+  const start=k=>ids.indexOf(k)
+  function solve(seeds,count){
+    const runs={1:model.group(),[-1]:model.group()},rows=new Array(samples.length)
+    for(const job of bidirectionalJobs(samples,seeds,count)){
+      const {k,dir,anchors,active}=job
+      const result=runs[dir](samples[k],anchors,active,occupiedPixels(rows[k],active))
+      mergeStep(rows,job,result)
+    }
+    ids.forEach((id,k)=>{
+      assert.equal(rows[k],rows[start(id)])
+      for(let i=0;i<count;i++)assert.ok(rows[k].items[i])
+    })
+    return frames.map((_,k)=>rows[start(k)])
+  }
+  const seeds=new Map([[start(19),[null,{x:142,y:38}]],[start(9),[{x:92,y:122},null]]])
+  const rows=solve(seeds,2)
+  function score(data,id,index,from,to){
+    const scores=data.slice(from,to+1).map((r,k)=>iou(r.items[index].mask,k+from,id))
+    const avg=scores.reduce((a,b)=>a+b,0)/scores.length
+    console.log('ID',id+1,from+'..'+to,'mean IoU',avg.toFixed(4),'min',Math.min(...scores).toFixed(4))
+    assert.ok(avg>.86&&Math.min(...scores)>.68)
+  }
+  score(rows,0,0,0,71)
+  score(rows,1,1,7,28)
+  score(rows,1,1,59,71)
+  assert.ok(rows.slice(57,60).some(r=>r.items[1].recovered))
+  const checkAbsent=(data,index)=>data.forEach(({items},k)=>{
+    if(k<5||(k>=32&&k<55)){
+      assert.ok(items[index].hidden&&!items[index].mask.some(Boolean),'Ghost at '+k)
+    }
+  })
+  checkAbsent(rows,1)
+  const compose=data=>composeClip(ids.map(i=>subjectPlane(data[i],320,180,128,'tidy')),320,180,plan.order,true)
+  await checkAnimation(tmp,compose(rows),'classic')
+  // One click AFTER the return must recover the earlier visit in reverse.
+  const single=solve(new Map([[start(64),[{x:109,y:56}]]]),1)
+  checkAbsent(single,0)
+  score(single,1,0,8,24)
+  score(single,1,0,59,71)
+  const solo=compose(single)
+  assert.equal(solo.missing,0)
+  assert.ok(!solo.masks[0].some(Boolean)&&!solo.masks[start(42)].some(Boolean))
+  assert.ok(solo.masks[start(13)].some(Boolean))
+  await checkAnimation(tmp,solo,'classic')
+  // Corrections preserve earlier clicks and reset at each new seed.
+  const tiny=frames.slice(0,7)
+  const jobs=bidirectionalJobs(tiny,new Map([[1,[{x:10}]],[5,[{x:20}]]]),1)
+  assert.deepEqual(jobs.map(j=>[j.k,j.dir,j.anchors[0]?.x||0]),
+    [[1,1,10],[2,1,0],[3,1,0],[5,1,20],[6,1,0],[5,-1,20],[4,-1,0],[1,-1,10],[0,-1,0]])
+  assert.throws(()=>bidirectionalJobs(tiny,new Map(),1),/点选帧/)
+  assert.ok(composeClip([new Uint8Array(57600)],320,180,[0],true).error)
+  console.log('PASS bidirectional tracking, late arrival, long absence, return, blank spans and corrections')
 }
 
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
+  const bidiOnly=process.argv.includes('--bidi')
+  if(bidiOnly||process.argv.includes('--full'))await returnScene(tmp)
   const multiOnly=process.argv.includes('--multi')
   if(multiOnly||process.argv.includes('--full'))await multiScene(tmp)
   if(process.argv.includes('--davis'))await davisSample(process.argv[process.argv.indexOf('--davis')+1])
   if(process.argv.includes('--ai')||process.argv.includes('--full'))await aiScene(tmp)
-  if(!multiOnly&&!process.argv.includes('--ai')&&!process.argv.includes('--davis'))await runClips(tmp)
-  if(!multiOnly&&!process.argv.includes('--clips-only')&&!process.argv.includes('--ai')&&!process.argv.includes('--davis')){
+  if(!bidiOnly&&!multiOnly&&!process.argv.includes('--ai')&&!process.argv.includes('--davis'))await runClips(tmp)
+  if(!bidiOnly&&!multiOnly&&!process.argv.includes('--clips-only')&&!process.argv.includes('--ai')&&!process.argv.includes('--davis')){
     for(const n of [16,20,24])for(let k=0;k<n;k++){
       const pose=gallop(k/n,1.05)
       assert.ok(pose.every((v,i)=>!v||i>=320&&i<57600-320&&i%320>0&&i%320<319),'Pose hits an edge')

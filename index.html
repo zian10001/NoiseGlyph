@@ -274,9 +274,10 @@ select:focus{outline:2px solid #afbdff}
 .aiTools button{color:var(--blue);background:#edf2ff;border-radius:9px;padding:8px 12px;font-weight:600;white-space:nowrap}
 .aiTools button:hover:not(:disabled){background:#e0e8ff}
 #groupBar:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px;padding:8px 10px;border-radius:10px;color:#41506c;background:#f1f5fc;font-size:13px}
-#groupIds{display:flex;gap:5px}
+#groupIds{display:flex;flex-wrap:wrap;gap:7px}
 #groupBar button{min-height:30px;padding:0 9px;font-size:13px;font-weight:600;border-radius:7px}
-#groupBar #groupIds button{width:30px;border-radius:50%;color:#112642;background:var(--mark);opacity:1}
+#groupBar #groupIds button{border-radius:7px;color:#112642;background:var(--mark);opacity:1;font-variant-numeric:tabular-nums}
+#groupIds small{margin-left:5px;font-weight:500}
 #groupIds button[aria-pressed=true]{outline:2px solid #253f88;outline-offset:1px}
 #groupRun{background:var(--blue);color:white}
 #groupNote{margin-left:auto;color:#97500e;font-size:12px}
@@ -536,7 +537,7 @@ select:focus{outline:2px solid #afbdff}
     <button id="aiStart" type="button" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="1.5"/><path d="M10 0v5m0 10v5M0 10h5m10 0h5"/></svg>AI 点选主体</button>
     <button type="button" id="aiMany" disabled>多主体跟踪</button>
     <span id="aiHint"></span>
-    <button id="aiNext" hidden></button><button id="aiReset" hidden>重选首帧</button>
+    <button id="aiNext" hidden></button><button id="aiReset" hidden>清空点选</button>
     <button id="aiStop" hidden>停止跟踪</button>
   </div>
   <div id="groupBar" hidden>
@@ -577,7 +578,7 @@ select:focus{outline:2px solid #afbdff}
   <div class="tuneActions"><button class="guide" id="padCancel">取消</button><button class="export" id="padDone">使用轮廓</button></div>
 </dialog>
 <dialog id="manual"><div class="row"><h2>使用说明</h2><button class="icon" aria-label="关闭" id="close"><svg><use href="#x"/></svg></button></div>
-<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。需要跟踪多个目标时，点「多主体跟踪」，在首帧点选 2 至 4 个不同目标，点「开始跟踪」。编号分开跟踪，虚线表示暂时丢失。点「待复核」检查重叠位置，选择编号再点击原图可纠正该主体。软件会重算整段以保持各编号对应。长时间遮挡或外观相似时可能错认。只选一个目标时，点「AI 点选主体」，在首帧原图上点选目标内部。青色圆点指示跟踪位置。拖动时间条，在原画面重新点选可以修正此帧及后续跟踪。重复片段使用相同的修正。调整起点、时长或循环方式会清空点选。若有「待复核」，请核对橙色标记。遮挡、快速运动和同类交叠仍可能误选。模型内置，推荐新版桌面 Chrome 或 Edge。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
+<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。点「AI 点选主体」或「多主体跟踪」，拖动进度条到目标清晰可见的任意帧，点击原图中目标的内部。多主体可以分散在不同帧点选，点编号回看点选帧，选好 2 至 4 个后点「开始跟踪」。每个编号从自己的点选帧向前、向后跟踪。未匹配时不画轮廓，后续仍会搜索。选择「待复核」检查进出画面、遮挡和交叉。若有错认，多主体先选编号，再点击原图补点，优先使用时间最近的手动点。调整选段或循环方式会清空点选。外观相似或变化太大仍可能错认或漏检。模型内置，推荐新版桌面 Chrome 或 Edge。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
 
 <h3>奔马动画</h3><p>蓝底是同步动作参考，只有左侧黑白噪点会写入视频。可选三档步频和两个朝向。打开「压缩检测」导入完整导出的视频，识别成功后可在「运动差分」逐帧查看各个姿势。</p>
 <h3>图片与 Logo</h3><p>选择「图像」后导入本机图片。透明素材优先提取透明通道，实底图可选深色、浅色或边缘。用阈值和平滑去掉杂点。会保留长宽比并居中，请核对蓝底轮廓。</p>
@@ -1095,11 +1096,13 @@ function cutClipFrame(src,f,mode,level,clean){
 }
 // Fit the union, preserving translation, changes of size and timing. Very
 // short detection dropouts use the nearest pose and are reported to the user.
-function composeClip(planes,w,h,order){
+function composeClip(planes,w,h,order,allowEmpty=false){
   let x0=w,x1=-1,y0=h,y1=-1,missing=0,run=0,first=-1;
   const valid=planes.map((a,k)=>{
     let count=0;
     for(let i=0;i<a.length;i++)if(a[i])count++;
+    // A missing track has no pixels. Never propagate a neighbor into it.
+    if(allowEmpty&&count<12){run=0;return true}
     if(count<12||count>.94*w*h){
       missing++;if(++run>2&&first<0)first=k-2;return false
     }
@@ -1110,6 +1113,7 @@ function composeClip(planes,w,h,order){
     }
     return true
   });
+  if(allowEmpty&&x1<0)return {error:'这段时间没有可用轮廓，请补点或降低阈值。',index:0};
   if(first>=0||missing>planes.length*.1||x1<0){
     const index=first>=0?first:valid.indexOf(false);
     return {error:'第 '+(index+1)+' 个采样画面未找到有效主体。请更换提取方式、调整阈值或截取区间。',index}
@@ -1132,7 +1136,7 @@ function composeClip(planes,w,h,order){
     }
     return cache.get(a)
   });
-  return {masks:order.map(k=>fit[k]),missing}
+  return {masks:order.map(k=>fit[k]),missing,allowEmpty}
 }
 // Separate noise families let the inspector recognize an imported animation
 // after recompression, without embedding the subject or source in the MP4.
@@ -1161,9 +1165,12 @@ function buildClip(size,seed,dir,probe,opt){
           out[j]=out[j+1]=out[j+320]=out[j+321]=pigment[j];n+=4
         }
       }else for(let i=0;i<57600;i++)if(a[i]){out[i]=pigment[i];n++}
-      min=Math.min(min,n);max=Math.max(max,n);cache.set(m,out);
+      if(opt.clip.allowEmpty&&n<50){out.fill(2);n=0}
+      else min=Math.min(min,n);
+      max=Math.max(max,n);cache.set(m,out);
       return out
     });
+    if(!max||!poses.slice(1).some(m=>m.some(v=>v!==2)))return fail('可见轮廓不足，请放大主体或更换选段。');
     if(min<50)return fail('部分帧主体太小，请放大轮廓、简化背景或缩短选段。');
     const scene={...base,style:opt.style,ink:poses[0],poses,period:240,scale,kind:'clip',pigment};
     const rate=budget(scene,probe,36).min;
@@ -1546,45 +1553,10 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
     for(let v=y-3;v<=y+3;v++)for(let u=x-3;u<=x+3;u++)trial(u,v);
     return {dx,dy,loss,point:{x:lo(ref.center.x+dx,w),y:lo(ref.center.y+dy,h)}}
   }
-  let prev=null,bridged=0;
+  const solo=group();
   function track(frame,anchor){
-    if(!anchor&&!prev)throw Error('请先点选主体');
-    const {dx,dy,point,loss}=anchor?{dx:0,dy:0,point:anchor,loss:0}:locate(prev,frame);
-    const mask=segment(frame,point);
-    let overlap=0;
-    if(!anchor){
-      for(let i=0;i<n;i++){
-        const x=i%w-dx,y=(i/w|0)-dy;
-        if(x<0||x>=w||y<0||y>=h)continue;
-        const before=prev.mask[y*w+x];
-        if(mask[i]>=128&&before>=128)overlap++;
-        if(mask[i]>32&&mask[i]<223)mask[i]=Math.round(.84*mask[i]+.16*before)
-      }
-    }
-    const {area,center}=describe(mask,point);
-    const invalid=area<12||area>n*.94||mask[point.y*w+point.x]<80;
-    const dice=anchor?1:2*overlap/(area+prev.area);
-    // A blurred target can absorb a large part of the background. Only
-    // constrain expansion if the old object still matches in color AND
-    // remains inside the new prediction. Never bridge a missing object.
-    const constrained=!anchor&&!invalid&&bridged<2&&loss<72&&
-      area>1.7*prev.area&&overlap>.8*prev.area;
-    if(constrained){
-      for(let i=0;i<n;i++){
-        const x=i%w-dx,y=(i/w|0)-dy;
-        const before=x<0||x>=w||y<0||y>=h?0:prev.mask[y*w+x];
-        mask[i]=Math.round(.74*before+.26*mask[i])
-      }
-      bridged++;
-      return {mask,point,review:true,invalid:false,dice,constrained:true}
-    }
-    const review=invalid||dice<.65||loss>94;
-    // Retain the last reliable reference across a dropout instead of updating
-    // the template with the occluder. The next manual anchor resets identity.
-    if(!invalid&&(anchor||(dice>=.58&&loss<94))){
-      prev={mask,frame,area,center,dx,dy};bridged=0
-    }
-    return {mask,point,review,invalid,dice}
+    const result=solo(frame,[anchor]);
+    return {...result.items[0],invalid:result.invalid}
   }
   // One interpreter, independent reliable templates. At a crossing we keep
   // predicting from the last unambiguous observation, never from a merged blob.
@@ -1696,23 +1668,80 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
       }
       return pieces
     }
-    return function step(frame,anchors){
+    // Search the whole image, including a left/right reflection. Only use
+    // the original prompt as reference here. An edge crop is a poor template.
+    function rediscover(ref,frame,claimed){
+      const samples=[],stride=Math.max(1,Math.floor(ref.area/76));
+      for(let i=0,k=0;i<n;i++)if(ref.mask[i]>=128&&k++%stride===0)
+        samples.push(i%w-ref.center.x,(i/w|0)-ref.center.y,i*4);
+      let best=77*samples.length/3,point,flip;
+      function trial(x,y,d){
+        if(x<0||y<0||x>=w||y>=h||claimed[y*w+x])return;
+        let sum=0;
+        for(let i=0;i<samples.length;i+=3){
+          const u=x+d*samples[i],v=y+samples[i+1],p=v*w+u;
+          if(u<0||u>=w||v<0||v>=h||claimed[p])sum+=160;
+          else{
+            const a=samples[i+2],b=p*4,f=ref.frame;
+            sum+=Math.min(160,Math.abs(f[a]-frame[b])+Math.abs(f[a+1]-frame[b+1])+
+              Math.abs(f[a+2]-frame[b+2])+Math.abs(f[a+3]-frame[b+3]))
+          }
+          if(sum>=best)return
+        }
+        best=sum;point={x,y};flip=d
+      }
+      const step=Math.min(5,Math.max(2,Math.round(Math.sqrt(ref.area)/8)));
+      for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){trial(x,y,1);trial(x,y,-1)}
+      if(!point)return;
+      const {x,y}=point;
+      for(let v=y-step;v<=y+step;v++)for(let u=x-step;u<=x+step;u++)trial(u,v,flip);
+      if(best>61*samples.length/3)return;
+      // A template proposes an interior point, never a silhouette. Require
+      // new segmentation, matching size, color and aligned spatial support.
+      const mask=segment(frame,point);
+      if(mask[point.y*w+point.x]<128)return;
+      let overlap=0,stolen=0;
+      for(let i=0;i<n;i++){
+        if(claimed[i]){if(mask[i]>=128)stolen++;mask[i]=0}
+        if(mask[i]<128)continue;
+        const u=ref.center.x+flip*(i%w-point.x),v=ref.center.y+(i/w|0)-point.y;
+        if(u>=0&&u<w&&v>=0&&v<h&&ref.mask[v*w+u]>=128)overlap++
+      }
+      const {area,center}=describe(mask,point);
+      if(area<Math.max(12,.55*ref.area)||area>1.53*ref.area||stolen>.18*area||
+        2*overlap<.68*(area+ref.area))return;
+      const hist=appearance(frame,mask);
+      if(likeness(ref.hist,hist)<.55)return;
+      return {frame,mask,area,hist,center}
+    }
+    return function step(frame,anchors,active=anchors.map(()=>true),occupied){
       const count=anchors.length;
-      if(count<2||count>4)throw Error('请点选 2 至 4 个不同主体。');
+      if(count<1||count>4)throw Error('请点选 1 至 4 个不同主体。');
       const guesses=anchors.map((pt,i)=>{
+        if(!active[i])return {loss:Infinity};
         if(pt)return {point:pt,steps:1};
-        if(!tracks[i])throw Error('请在首帧点选全部主体。');
+        if(!tracks[i])throw Error('主体缺少点选帧。');
         return predict(tracks[i],frame)
       });
       const candidates=[],forced=new Map();
       // Manual clicks have priority over every estimated prompt.
       const order=anchors.map((_,i)=>i).sort((a,b)=>+!!anchors[b]-+!!anchors[a]);
       for(const i of order){
-        if(!anchors[i]&&tracks[i].age>=limit)continue;
+        if(!active[i]||(!anchors[i]&&(tracks[i].age>=limit||guesses[i].loss>112)))continue;
         const {point}=guesses[i],mask=segment(frame,point),{area,center}=describe(mask,point);
         if(area<12||area>.94*n||mask[point.y*w+point.x]<80){
           if(anchors[i])throw Error('主体 '+(i+1)+' 未识别，请点在目标内部。');
           continue
+        }
+        // A blurred edge can absorb a large part of the background in a
+        // single-target clip. Constrain growth for at most two observations.
+        if(count===1&&!anchors[i]){
+          const t=tracks[i],g=guesses[i];
+          if(t.age<2&&g.loss<72&&area>1.7*t.area&&intersect(g.mask,mask)>.8*t.area){
+            for(let p=0;p<n;p++)mask[p]=Math.round(.74*g.mask[p]+.26*mask[p]);
+            candidates.push({area:t.area,center:point,mask,point,hist:t.hist,owner:i,constrained:true});
+            continue
+          }
         }
         const same=candidates.find(c=>2*intersect(mask,c.mask)>.82*(area+c.area));
         if(same){
@@ -1725,6 +1754,7 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
         candidates.push({area,center,mask,point,hist:appearance(frame,mask),owner:i})
       }
       const scores=guesses.map((g,i)=>candidates.map((c,j)=>{
+        if(!active[i])return 0;
         if(anchors[i])return forced.get(i)===j?10:0;
         const t=tracks[i];
         if(anchors[c.owner]||t.age>=limit||g.loss>112)return 0;
@@ -1772,7 +1802,7 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
           ids[piece.i]=j;shared.set(piece.i,piece)
         }
       }
-      const claimed=new Uint8Array(n);
+      const claimed=new Uint8Array(occupied||n);
       const items=new Array(count);
       // More reliable candidates own contested pixels. Never paint two copies
       // of a common detection or a predicted silhouette behind an occluder.
@@ -1796,26 +1826,36 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
         if(!piece&&visible<.5*c.area)continue;
         const dice=anchor?1:2*intersect(mask,g.mask)/(visible+t.area);
         const merged=!!piece;
-        const uncertain=!anchor&&(merged||dice<.62||g.loss>89||visible>1.52*t.area||visible<.62*t.area);
+        const uncertain=!anchor&&(c.constrained||merged||dice<.62||g.loss>89||visible>1.52*t.area||visible<.62*t.area);
         const recovered=!anchor&&t.absent&&!uncertain;
         for(let q=0;q<n;q++)if(mask[q]>=128)claimed[q]=1;
         const point=piece||mask[c.point.y*w+c.point.x]<128?describe(mask,g.point).center:c.point;
-        items[i]={point,mask,review:uncertain||recovered,recovered,merged};
+        items[i]={point,mask,review:uncertain||recovered,recovered,merged,constrained:!!c.constrained};
         if(!uncertain||anchor){
           const blend=t?.motion ? .45 : 1;
           const vx=anchor?0:(1-blend)*t.vx+blend*g.dx/g.steps;
           const vy=anchor?0:(1-blend)*t.vy+blend*g.dy/g.steps;
-          tracks[i]={frame,mask,area:visible,center:describe(mask,point).center,hist:appearance(frame,mask),first:anchor?c.hist:t.first,
-            motion:!anchor,vx,vy,tx:0,ty:0,age:0,absent:false}
+          const state={frame,mask,area:visible,center:describe(mask,point).center,hist:appearance(frame,mask)};
+          tracks[i]={...state,ref:anchor?state:t.ref,first:anchor?state.hist:t.first,
+            motion:!anchor,recent:!anchor&&t.recent&&!t.motion,vx,vy,tx:0,ty:0,age:0,absent:false}
         }else coast(t,g);
       }
-      for(let i=0;i<count;i++)if(!items[i]){
+      for(let i=0;i<count;i++)if(active[i]&&!items[i]){
         const t=tracks[i];
         if(t.age<limit)coast(t,guesses[i]);
+        if(t.age>=3||t.recent){
+          const hit=rediscover(t.ref,frame,claimed);
+          if(hit){
+            for(let q=0;q<n;q++)if(hit.mask[q]>=128)claimed[q]=1;
+            tracks[i]={...hit,recent:true,ref:t.ref,first:t.first,motion:false,vx:0,vy:0,tx:0,ty:0,age:0,absent:false};
+            items[i]={point:hit.center,mask:hit.mask,recovered:true,review:true};
+            continue
+          }
+        }
         t.absent=true;
-        items[i]={point:guesses[i].point,mask:new Uint8Array(n),hidden:true,expired:t.age>=limit,review:true}
+        items[i]={mask:new Uint8Array(n),hidden:true,review:true}
       }
-      return {items,review:items.some(a=>a.review),invalid:items.every(a=>a.hidden)}
+      return {items,review:items.some(a=>a?.review),invalid:items.every(a=>!a||a.hidden)}
     }
   }
   track.group=group;
@@ -1826,11 +1866,53 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
 function subjectPlane(record,w,h,level,clean){
   if(!record.items)return clipClean(record.mask.map(v=>+(v>=level)),w,h,clean);
   const union=new Uint8Array(w*h);
-  for(const r of record.items)if(!r.hidden){
+  for(const r of record.items)if(r&&!r.hidden){
     const bits=clipClean(r.mask.map(v=>+(v>=level)),w,h,clean);
     for(let i=0;i<bits.length;i++)union[i]|=bits[i]
   }
   return union
+}
+// Each identity starts at its own click. Corrections split its timeline at
+// the midpoint between clicks. Process repeated decoded frames only once.
+function bidirectionalJobs(frames,points,count){
+  const keys=[],jobs=[];
+  for(let i=0;i<frames.length;){
+    const k=i++;
+    while(i<frames.length&&frames[i]===frames[k])i++;
+    keys.push({k,end:i})
+  }
+  const seeds=Array.from({length:count},(_,id)=>keys.filter(({k})=>points.get(k)?.[id]).map(o=>o.k));
+  if(!count||seeds.some(a=>!a.length))throw Error('每个主体都需要一个点选帧。');
+  for(const row of keys)row.nearest=seeds.map(list=>
+    list.reduce((a,b)=>Math.abs(row.k-b)<Math.abs(row.k-a)?b:a));
+  for(const dir of [1,-1]){
+    for(let j=dir===1?0:keys.length-1;keys[j];j+=dir){
+      const {k,end,nearest}=keys[j];
+      // Seed both independent directions only where there is work to do.
+      const active=nearest.map((s,id)=>dir===1?s<=k:s>k||(s===k&&keys[j-1]?.nearest[id]===k));
+      if(active.some(Boolean)){
+        const anchors=active.map((on,i)=>on&&points.get(k)?.[i]||null);
+        jobs.push({k,end,dir,anchors,active})
+      }
+    }
+  }
+  return jobs
+}
+// Protect detections already completed in the other direction.
+function occupiedPixels(previous,active){
+  let out;
+  previous?.items.forEach((item,id)=>{
+    if(active[id]||!item||item.hidden)return;
+    out??=new Uint8Array(item.mask.length);
+    for(let p=0;p<out.length;p++)if(item.mask[p]>=128)out[p]=1
+  });
+  return out
+}
+function mergeStep(rows,{k,end,active},result){
+  const items=active.map((on,id)=>on?result.items[id]:rows[k]?.items[id]);
+  const row={items,review:items.some(r=>r?.review),invalid:items.every(r=>!r||r.hidden)};
+  rows.fill(row,k,end);
+  return row
 }
 function pointWorker(){
   let track;
@@ -1838,9 +1920,9 @@ function pointWorker(){
     try{
       if(data.model){
         track=await createPointTracker(tflite_web_api_ModuleFactory,data.model,data.wasm,data.w,data.h);
-        if(data.many)track=track.group();
+        track={1:track.group(),[-1]:track.group()};
         self.postMessage({ready:true})
-      }else self.postMessage(track(data.frame,data.point))
+      }else self.postMessage(track[data.dir](data.frame,data.anchors,data.active,data.occupied))
     }catch(error){self.postMessage({error:String(error.message||error)})}
   }
 }
@@ -2009,27 +2091,31 @@ byId('cleanArt').onchange=change;
       const button=document.createElement('button');
       button.type='button';button.style.setProperty('--mark',colors[i]);
       button.textContent=String(i+1);
-      button.setAttribute('aria-label','主体 '+(i+1));
+      const time=ready?'':plan.times[pt.k].toFixed(2)+' s';
+      if(!ready){
+        const stamp=document.createElement('small');stamp.textContent=time;button.append(stamp)
+      }
+      button.title=ready?'选择主体 '+(i+1)+' 进行修正':'回到 '+time;
+      button.setAttribute('aria-label','主体 '+(i+1)+(ready?'':' · '+time));
       button.setAttribute('aria-pressed',String(ready&&i===selected));
-      button.disabled=locked||!ready;
-      button.onclick=()=>{stop();selected=i;groupControls(false);draw(at)};
+      button.disabled=locked;
+      button.onclick=()=>{stop();selected=i;groupControls(false);draw(ready?at:pt.k)};
       list.append(button)
     });
-    $('aiHint').textContent=tracking?'按编号独立跟踪 · 虚线圆表示暂时丢失':
-      ready?'选编号后点击原图，可从当前帧修正。虚线圆表示暂时丢失。':'在首帧依次点选 2 至 4 个主体，再开始跟踪。'
+    $('aiHint').textContent=tracking?'各主体独立双向跟踪中':
+      ready?'选编号后在原图补点，可向前、向后修正。':'拖动进度条，在相同或不同帧点选 2 至 4 个主体。点编号可回看。'
   }
   function groupMarker(k,x,y){
-    const row=(stage||records)[k],items=row?.items||picks.map(point=>({point}));
+    const row=(stage||records)[k],items=row?.items||picks.map(point=>src.frames[k]===src.frames[point.k]?{point}:null);
     const notes=[];
     ctx.save();
     ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
     items.forEach((r,i)=>{
-      const {point:p}=r;if(!p)return;
-      const px=x+p.x+.5,py=y+p.y+.5;
-      const label=r.expired?'请补点':r.hidden?'寻找中':r.recovered?'已找回':r.merged?'交叠':r.review?'待确认':'';
+      if(!r)return;
+      const label=r.hidden?'未匹配':r.recovered?'已找回':r.merged?'交叠':r.review?'待确认':'';
       if(label)notes.push((i+1)+' '+label);
-      ctx.save();ctx.translate(px,py);
-      if(r.hidden)ctx.setLineDash([3,2]);
+      const p=r.point;if(r.hidden||!p)return;
+      ctx.save();ctx.translate(x+p.x+.5,y+p.y+.5);
       ctx.beginPath();ctx.arc(0,0,i===selected&&records.length?10:8,0,Math.PI*2);
       ctx.fillStyle='#0a2240db';ctx.fill();
       ctx.strokeStyle=colors[i];ctx.lineWidth=2;ctx.stroke();
@@ -2038,17 +2124,17 @@ byId('cleanArt').onchange=change;
     ctx.restore();$('groupNote').textContent=notes.join(' · ')
   }
   function updateSelection(){
-    draw(0);busy(false);
-    message(picks.length<2?'再点选一个主体。请点在目标内部，避免两个点落在同一个对象上。':
+    draw(at);busy(false);
+    message(picks.length<2?'可拖动进度条，等另一个主体出现再点选。':
       '已选 '+picks.length+' 个主体。可继续点选，或开始跟踪。')
   }
   $('groupUndo').onclick=()=>{picks.pop();updateSelection()};
-  $('groupRun').onclick=()=>{if(!task&&picks.length>=2)trackFrom(0,picks.slice())};
+  $('groupRun').onclick=()=>{if(!task&&picks.length>=2)trackFrom(at,null)};
   function selectSubject(k,point){
     if(!records.length){
-      if(picks.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<5))return message('两个点太近，请选择不同主体。',true);
+      if(picks.some(p=>p.k===k&&Math.hypot(p.x-point.x,p.y-point.y)<5))return message('两个点太近，请选择不同主体。',true);
       if(picks.length===4)return message('已选满 4 个主体。可撤销最后一点后重选。');
-      picks.push(point);updateSelection();return
+      picks.push({...point,k});updateSelection();return
     }
     const group=points.get(k)?.slice()||Array(picks.length).fill(null);
     group[selected]=point;
@@ -2061,21 +2147,20 @@ byId('cleanArt').onchange=change;
   function aiControls(busyNow){
     const active=isAI(),ready=!!records.length;
     aiStart.hidden=active;aiStart.disabled=busyNow||!src;
-    aiReset.hidden=!active||tracking||!ready;aiReset.disabled=busyNow;
+    aiReset.hidden=!active||tracking||(!ready&&!picks.length);aiReset.disabled=busyNow;
     aiNext.hidden=!active||tracking||!reviews.length;aiNext.disabled=busyNow;
     aiNext.textContent='待复核 · '+reviews.length;
     aiStop.hidden=!tracking;
     original.classList.toggle('targeting',active&&!busyNow&&!!src);
     $('aiHint').textContent=!active?'复杂背景或移动镜头可试试点选跟踪':
       tracking?'正在本机跟踪 · 青色为跟踪点，橙色请复核':
-      ready?'拖动时间条，在原图点选可从该帧重新跟踪':'点击首帧原图中想隐藏的主体';
-    if(active&&!ready)scrub.disabled=$('clipPlay').disabled=level.disabled=true;
-    else level.disabled=false;
+      ready?'在任意帧点击主体可双向修正，橙色标记请复核':'拖到主体清晰的任意帧，点原图开始双向跟踪';
+    level.disabled=active&&!ready;
     groupControls(busyNow)
   }
   function marker(k,x,y){
     if(many()){groupMarker(k,x,y);return}
-    const r=(stage||records)[k],pt=r?.point;
+    const r=(stage||records)[k]?.items[0],pt=r?.point;
     if(mode.value!=='ai'||!pt)return;
     ctx.save();ctx.translate(x+pt.x+.5,y+pt.y+.5);
     ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);
@@ -2091,31 +2176,29 @@ byId('cleanArt').onchange=change;
       }
       return cache.get(r)
     });
-    const seen=new Set();
+    // Group long absences into boundaries so Review jumps to useful frames.
     reviews=[];
-    records.forEach((r,k)=>{if(r.review&&!seen.has(r)){reviews.push(k);seen.add(r)}});
-    const empty=many()?records.findIndex(r=>r.invalid):-1;
-    result=empty>=0?{index:empty,error:'第 '+(empty+1)+' 个画面所有主体均丢失，请选编号补点或调整选段。'}:
-      composeClip(planes,src.w,src.h,plan.order);
-    draw(result.index>=0?result.index:at);
-    if(many()){
-      const events=[...seen].flatMap(r=>r.items),found=events.filter(a=>a.recovered).length;
-      const lost=events.some(a=>a.expired);
-      message(result.error||('跟踪 '+picks.length+' 个主体 · 自动找回 '+found+' 次 · '+cache.size+' 个画面 → 240 帧'+
-        (lost?'。有主体超出找回窗口，请补点。':reviews.length?'。请复核交叠或短暂丢失的画面。':'。请播放核对编号。')),!!result.error||lost);
-      return
+    let found=0,empty=0,prev;
+    for(const [k,row] of records.entries()){
+      if(row===prev)continue;
+      if(row.invalid)empty++;
+      let check=false;
+      row.items.forEach((item,id)=>{
+        if(item.recovered)found++;
+        if(item.hidden?!prev?.items[id].hidden:item.review||prev?.items[id].hidden)check=true
+      });
+      if(check)reviews.push(k);
+      prev=row
     }
-    const corrected=[...seen].filter(r=>r.constrained).length;
-    const warn=(corrected?' · 已限制 '+corrected+' 处轮廓突增':'')+(reviews.length?' · '+reviews.length+' 处跟踪可能偏移，点「待复核」逐一查看。':'。请播放核对主体。');
-    const missing=result.missing?' · 补齐 '+result.missing+' 个画面':'';
-    message(result.error||('AI 点选 · '+points.size+' 个手动点 · '+cache.size+' 个分割画面 → 240 帧'+missing+warn),
-      !!(result.error||reviews.length||missing))
+    result=composeClip(planes,src.w,src.h,plan.order,true);
+    draw(result.index>=0?result.index:at);
+    message(result.error||('双向跟踪 '+(many()?picks.length:1)+' 个主体 · 自动找回 '+found+' 次 · '+cache.size+' 个画面 → 240 帧'+
+      (empty?' · '+empty+' 个画面无主体，仅显示噪点':'')+(reviews.length?'。请复核进出画面和遮挡处。':'。请播放核对轮廓。')),!!result.error)
   }
   function showAI(){
     if(records.length){showTrack();return}
-    at=0;planes=[];result=null;draw(0);
-    if(many()){message('点击原图添加主体。不同编号分别跟踪，合并轮廓后统一生成噪点。');return}
-    message('首帧已暂停。点选主体内部，避开边缘和遮挡处。每个新画面会在本机单独推理。')
+    planes=[];result=null;draw(at);
+    message(many()?'逐个点选主体。可拖动进度条，等其他主体入场再选。':'点选主体内部，避开边缘和遮挡处。离场后会继续全画面搜索。')
   }
   function launchAI(){
     mode.value='ai';clearTrack();queue(true,true)
@@ -2128,7 +2211,7 @@ byId('cleanArt').onchange=change;
   };
   aiStop.onclick=()=>{
     cancel();stage=null;tracking=false;at=restoreAt;showAI();busy(false);
-    message('跟踪已停止，未保存此次点选。可重新点选。')
+    message('跟踪已停止，保留原有点选和上次完成的结果。')
   };
   async function inflateAsset(id){
     const raw=atob($(id).textContent),bytes=new Uint8Array(raw.length);
@@ -2141,14 +2224,16 @@ byId('cleanArt').onchange=change;
     const {signal}=task,{frames,w,h}=src,anchors=new Map(points);
     // All repetitions of a sampled frame must share a single correction.
     while(k>0&&frames[k-1]===frames[k])k--;
-    anchors.set(k,point);
-    // All identities influence the joint assignment. Replay from the original
-    // prompts on correction to rebuild velocities and any pending occlusion.
-    const multi=many();
-    if(multi)k=0;
+    const multi=many(),count=multi?picks.length:1;
+    if(multi&&!records.length){
+      for(const [id,p] of picks.entries()){
+        if(!anchors.has(p.k))anchors.set(p.k,Array(count).fill(null));
+        anchors.get(p.k)[id]={x:p.x,y:p.y}
+      }
+    }else anchors.set(k,multi?point:[point]);
     const originalAt=restoreAt=at;
-    tracking=true;stage=records.slice(0,k);stage[k]=multi?null:{point};
-    result=null;planes=planes.slice(0,k);busy(true,true);draw(k);
+    tracking=true;stage=new Array(frames.length);
+    result=null;planes=new Array(frames.length);busy(true,true);draw(at);
     message('解压内置模型 · MagicTouch · 首次推理可能需要几秒…');
     let worker,url,pending;
     const abort=()=>{worker?.terminate();pending?.(new DOMException('已停止','AbortError'))};
@@ -2166,19 +2251,17 @@ byId('cleanArt').onchange=change;
       aborted(signal);
       url=URL.createObjectURL(new Blob([js,'\n',createPointTracker.toString(),'\n(',pointWorker.toString(),')()'],{type:'text/javascript'}));
       worker=new Worker(url);signal.addEventListener('abort',abort,{once:true});
-      await send({wasm,model,w,h,many:multi},[model.buffer,wasm.buffer]);aborted(signal);
-      for(let i=k;i<frames.length;i++){
-        const prompt=anchors.get(i)??(multi?Array(picks.length).fill(null):null);
-        const rec=await send({frame:frames[i],point:prompt});aborted(signal);
-        if(rec.invalid&&anchors.has(i))throw Error('点选处没有找到清晰主体，请点在物体内部，或换一个起点。');
-        const bits=subjectPlane(rec,w,h,+level.value,clean.value);
-        const j=i;
-        while(i+1<frames.length&&frames[i+1]===frames[j])i++;
-        for(let p=j;p<=i;p++){stage[p]=rec;planes[p]=bits}
-        draw(j);$('clipProgress').value=(i+1-k)/(frames.length-k);
-        message('AI 跟踪 · '+(i+1)+' / '+frames.length+' 个采样画面'+(rec.review?' · 已标记待复核':''))
+      await send({wasm,model,w,h},[model.buffer,wasm.buffer]);aborted(signal);
+      const jobs=bidirectionalJobs(frames,anchors,count);
+      for(const [idx,job] of jobs.entries()){
+        const {k,end,dir,active}=job,occupied=occupiedPixels(stage[k],active);
+        const step=await send({...job,frame:frames[k],occupied});aborted(signal);
+        const rec=mergeStep(stage,job,step);
+        planes.fill(subjectPlane(rec,w,h,+level.value,clean.value),k,end);
+        draw(k);$('clipProgress').value=(idx+1)/jobs.length;
+        message((dir>0?'向后跟踪 → 片尾':'向前回溯 → 片头')+' · '+(idx+1)+' / '+jobs.length+
+          (rec.review?' · 已标记待复核':''))
       }
-      if(multi)picks=anchors.get(0).slice();
       records=stage;points=anchors;stage=null;at=originalAt;
       showTrack()
     }catch(e){
@@ -2264,7 +2347,7 @@ byId('cleanArt').onchange=change;
     planes=result=null;busy(true,read);
     try{
       if(read){
-        src=null;at=0;
+        src=null;at=isAI()&&reset?at:0;
         ctx.clearRect(0,0,320,180);matte.clearRect(0,0,320,180);
         $('clipAt').textContent='—';$('clipNo').textContent='— / 240';
         const t=+start.value,d=+span.value;
@@ -2313,7 +2396,7 @@ byId('cleanArt').onchange=change;
   async function load(file,opts=null){
     if(!file||exporting)return;
     if(!dialog.open){resume=playing;setPlaying(false);dialog.showModal()}
-    release();task=new AbortController();const {signal}=task;
+    release();at=0;task=new AbortController();const {signal}=task;
     ctx.clearRect(0,0,320,180);matte.clearRect(0,0,320,180);
     $('clipSource').textContent=file.name;$('clipAt').textContent='—';$('clipNo').textContent='— / 240';
     busy(true,true);message('读取本地素材…');
@@ -2324,7 +2407,7 @@ byId('cleanArt').onchange=change;
       start.max=Math.max(0,media.duration-.06);start.value=opts?.start??0;
       span.value=opts?.span??Math.min(8,media.duration);
       repeat.value=opts?.playback||'loop';mode.value=opts?.mode||'auto';clean.value=opts?.clean||'tidy';level.value=opts?.level??128;
-      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points);if(many())picks=points.get(0).slice()}
+      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points);if(many())picks=opts.ai.picks.slice()}
       await process(true,!opts)
     }catch(e){
       if(!signal.aborted){message(e.message||'无法解码，请尝试透明 GIF 或 H.264 MP4。',true);busy(false);$('clipOptions').inert=true}
@@ -2355,7 +2438,7 @@ byId('cleanArt').onchange=change;
   $('clipApply').onclick=()=>{
     if(!result?.masks||task)return;
     const options={start:+start.value,span:+span.value,playback:repeat.value,mode:mode.value,clean:clean.value,level:+level.value};
-    if(isAI())options.ai={records,points:[...points]};
+    if(isAI())options.ai={records,points:[...points],picks:picks.slice()};
     clipProject={result,file:media.file,options};
     $('clipName').textContent=media.file.name;
     $('clipFacts').textContent=names[method()]+(many()?' × '+picks.length:'')+' · '+repeat.selectedOptions[0].textContent+' · 240 帧';
@@ -2526,7 +2609,7 @@ function scheduleInspection(){
       maxDelta=Math.max(maxDelta,row.lum);
       if(row.risk>peak){peak=row.risk;worst=n}
       if(row.risk>=1)count++;
-      if(n>0)minGap=Math.min(minGap,dirProbe?dirProbe(f,previous):row.motion);
+      if(n>0&&part.area)minGap=Math.min(minGap,dirProbe?dirProbe(f,previous):row.motion);
       previous=f;
 
       if(n%10===9)await pauseWork()
@@ -3267,6 +3350,9 @@ function oneFrame(y,prev,mask,part){
     if(e&3)g[e&3]+=Math.abs(v-y[i-1]);
     if(e>>2)g[e>>2]+=Math.abs(v-y[i-320])
   }
+  // No contour to compare in a background-only frame. Still check freezes.
+  if(!area)return {lum:0,con:0,grad:0,contour:0,bandGap:0,spotY:0,spotC:0,risk:0,cause:'无主体',
+    inner:0,outer:moveO/outside,motion:0,flat:prev!==null&&moveO/outside<2.55};
   const gap=(a,b)=>Math.abs(a/area-b/outside);
   const lum=gap(inSum,outSum),con=gap(inC,outC);
   const grad=Math.abs(g[3]/Math.max(1,sameIn)-g[1]/sameOut);
@@ -3345,9 +3431,12 @@ function phaseFields(frames,bg,period,block,sparse,subset=false){
 }
 function sequenceDice(a,b){
   if(a.length!==b.length)return 0;
-  let sum=0;
-  for(let k=0;k<a.length;k++)sum+=similarity(a[k],b[k]);
-  return sum/a.length
+  let sum=0,visible=0;
+  for(let k=0;k<a.length;k++){
+    if(!a[k].some(Boolean)&&!b[k].some(Boolean))continue;
+    sum+=similarity(a[k],b[k]);visible++
+  }
+  return sum/Math.max(1,visible)
 }
 function planeFrames(s){return Array.from({length:240},(_,k)=>raster(s,k).map(x=>x*255))}
 // The two noise planes sometimes agree. Only their disagreements provide
@@ -3414,8 +3503,9 @@ function detectClip(frames,templates=[]){
     }
   }
   if(!matched){
-    for(const m of fields){
+    for(const [k,m] of fields.entries()){
       let area=0;for(const v of m)area+=v;
+      if(area<24&&ngMatch(frames[k],raster({...base,ink:emptyInk},k))>.98){m.fill(0);continue}
       if(area<24||area>32000)throw Error('自定义动画中有无法还原的帧，请保留原有制作参数，再导入完整视频。')
     }
     poses=fields
@@ -3457,10 +3547,12 @@ function strideReference(track){
   return horseTexture(track.scale,12345,Math.sign(track.bg),style,track.block===2,track.period,track.flip)
 }
 function strideBaseline(frames,t){
-  let sum=0;
+  let sum=0,visible=0;
   const probes=t.directional?frameProfiles(t.poses,t.block,t,true):null;
   for(let k=1;k<frames.length;k++){
     const j=k%t.period;
+    if(!t.poses[j].some(Boolean))continue;
+    visible++;
     if(probes){sum+=probes(j).probe(frames[k],frames[k-1]);continue}
     const m=t.poses[j],a=frames[k],b=frames[k-1];
     let inner=0,outer=0,n=0;
@@ -3470,7 +3562,7 @@ function strideBaseline(frames,t){
     }
     sum+=outer/(57600-n)-inner/n
   }
-  return sum/(frames.length-1)
+  return sum/Math.max(1,visible)
 }
 function detectStride(frames){
   if(frames.length!==240)return null;
@@ -3592,7 +3684,7 @@ async function measureTarget(target,source,template,manual,signal,update){
   const {frames,movie}=target,rows=[];
   const track=target.motion.directional?target.motion:(pick.baseline&&source?.motion.directional&&!target.motion.good?source.motion:null);
   const profiles=frameProfiles(target.motion.poses||[pick.mask],target.motion.block,track);
-  let dynamic=0;
+  let dynamic=0,visible=0;
   let worst=0,nHigh=0,duplicates=0,avgIn=0,avgOut=0;
   const suspect=[];
   for(let k=0;k<frames.length;k++){
@@ -3600,16 +3692,16 @@ async function measureTarget(target,source,template,manual,signal,update){
     const {mask,part,probe}=profiles(k);
     const row=oneFrame(frames[k],k?frames[k-1]:null,mask,part);rows.push(row);
     if(probe)row.motion=k&&!row.flat?probe(frames[k],frames[k-1]):0;
-    dynamic+=row.motion;
+    if(k&&part.area){visible++;dynamic+=row.motion;avgIn+=row.inner;avgOut+=row.outer}
     if(row.risk>=1)suspect.push(k);
     if(row.risk>=2)nHigh++;
     if(row.risk>rows[worst].risk)worst=k;
     if(row.flat)duplicates++;
-    avgIn+=row.inner;avgOut+=row.outer;
     if(k%16===15){update(k+1,frames.length);await pauseWork()}
   }
-  avgIn/=frames.length-1;avgOut/=frames.length-1;
-  const contrast=Math.max(0,dynamic/(frames.length-1));
+  const pairs=Math.max(1,visible);
+  avgIn/=pairs;avgOut/=pairs;
+  const contrast=Math.max(0,dynamic/pairs);
   const baseline=pick.baseline||pick.ideal||(target.motion.sparse?95.625:127.5);
   const retention=100*contrast/baseline;
   // Consecutive near-still frames and long sample durations both cause holds.
