@@ -301,6 +301,61 @@ select:focus{outline:2px solid #afbdff}
 #clipApply{width:auto;color:white}#clipDialog button:disabled{opacity:.45;cursor:default}
 @media(max-width:560px){#clipDialog{padding:16px}.clipGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.clipGrid label:last-child{grid-column:1/-1}.clipPair{gap:8px;font-size:12px}#clipDialog output{font-size:11px}.clipPair .row{flex-wrap:wrap;gap:3px}#clipDialog .tuneActions span{display:none}}
 
+#repairDialog{width:min(1020px,96vw);max-width:96vw;padding:22px 24px;font-size:14px}
+#repairDialog button:disabled{opacity:.4;cursor:default}
+.fixHead,.fixTools,.fixFoot,.fixTime,.fixTabs,#fixIds,.fixTools label,.fixFoot label{display:flex;align-items:center;gap:8px}
+.fixHead{justify-content:flex-start;gap:18px;margin-bottom:14px}
+#fixIds{flex:1;flex-wrap:wrap}
+#fixIds button,.fixTools button,.fixTabs button,#fixRemove{font-size:13px;padding:7px 10px;border-radius:8px}
+#fixIds button{border:1px solid var(--hair)}
+#fixIds button:before,.fixBadge:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mark);box-shadow:0 0 0 1px #14244216;display:inline-block}
+#fixIds button[aria-pressed=true]{background:#182c46;color:white;border-color:#182c46}
+.fixGrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px}
+.fixMain{min-width:0}
+.fixTools{flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.fixTools button,.fixTabs,.fixTime button,#fixRemove{background:#f1f4fa;color:#415272}
+.fixTools button[aria-pressed=true]{color:white;background:var(--blue)}
+.fixTools #fixCut[aria-pressed=true]{background:#bc384e}
+.fixTools svg,.fixTime svg{width:16px;height:16px}
+.fixTools label{padding:0 10px;flex:1;min-width:135px;color:#627089;font-size:13px}
+.fixTools output{min-width:36px;font:12px var(--mono)}
+.fixSurface{position:relative;overflow:hidden;background:#102037;border-radius:10px}
+#fixBoard{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}
+#fixBoard:hover{cursor:none}
+#fixBoard.before:hover{cursor:default}
+#fixCursor{position:absolute;border-radius:50%;border:1.5px solid white;box-shadow:0 0 0 1px #09192e;transform:translate(-50%,-50%);pointer-events:none;background:#fff3}
+.fixTime{margin:10px 0 14px}
+.fixTime button{padding:7px;border-radius:8px}
+.fixTrack{position:relative;flex:1}
+#fixMarks{position:absolute;left:7px;right:7px;bottom:-2px;height:4px;border-radius:3px;background:#f0f3fa;pointer-events:none}
+#fixMarks i{position:absolute;background:var(--risk);height:4px;border-radius:4px}
+#fixMarks b{position:absolute;width:7px;height:7px;top:-1px;transform:translateX(-50%);background:var(--blue);border-radius:50%;box-shadow:0 0 0 1px white}
+#fixClock{font:12px var(--mono);color:#38496b}
+.fixFoot{flex-wrap:wrap;justify-content:space-between}
+.fixFoot label,.fixFoot select,#fixStatus{font-size:13px;color:#415272}
+.fixFoot label{white-space:nowrap}
+.fixFoot select{width:auto;height:32px}
+#fixStatus{margin:8px 0 0;min-height:20px}
+.fixSide{display:flex;flex-direction:column;min-height:0;gap:10px;border-left:1px solid #e8ebf2;padding-left:16px}
+.fixTabs{padding:3px;border-radius:10px;gap:2px}
+.fixTabs button{flex:1;padding:7px 4px}
+.fixTabs button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 5px #182c4617;font-weight:600}
+#fixList{flex:1 1 0;height:0;overflow-y:auto;padding:1px 3px 1px 0}
+.fixSide p,#fixList small{font-size:12px;color:#687690;line-height:1.6}
+#fixList button{display:grid;grid-template-columns:1fr auto;border:1px solid var(--hair);border-left:3px solid var(--risk);border-radius:8px;width:100%;gap:4px 6px;padding:9px 10px;margin-bottom:7px;text-align:left;white-space:normal}
+#fixList button:hover,#fixList button[aria-current=true]{background:#f2f6ff;border-color:#a6b9fc;border-left-color:var(--risk)}
+#fixList strong{font-size:13px}
+#fixList small{grid-column:1/-1;font-weight:400}
+.fixBadge{display:flex;gap:5px;align-items:center;font-size:12px}
+#repairDialog .tuneActions{padding-top:14px;margin-top:14px;border-top:1px solid var(--hair);gap:8px}
+#repairDialog .tuneActions span{font-size:12px;color:var(--muted);margin-right:auto}
+#fixSave{width:auto;color:white}
+@media(max-width:790px){
+ #repairDialog{padding:15px}.fixGrid{grid-template-columns:1fr;gap:12px}.fixSide{border:0;padding:0}
+ #fixList{height:auto;max-height:152px;flex:initial}.fixSide p{display:none}.fixHead{gap:8px}
+ #repairDialog .tuneActions{flex-wrap:wrap}#repairDialog .tuneActions span{width:100%}
+ .fixTools label{padding:0 4px}.fixTime{gap:5px}#fixClock{font-size:11px}
+}
 </style></head>
 <body>
 <header><nav class="wrap">
@@ -537,6 +592,7 @@ select:focus{outline:2px solid #afbdff}
     <button id="aiStart" type="button" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="1.5"/><path d="M10 0v5m0 10v5M0 10h5m10 0h5"/></svg>AI 点选主体</button>
     <button type="button" id="aiMany" disabled>多主体跟踪</button>
     <span id="aiHint"></span>
+    <button id="fixOpen" hidden>智能纠错</button>
     <button id="aiNext" hidden></button><button id="aiReset" hidden>清空点选</button>
     <button id="aiStop" hidden>停止跟踪</button>
   </div>
@@ -568,6 +624,60 @@ select:focus{outline:2px solid #afbdff}
   <div class="tuneActions"><span>仅在本机处理 · 不导出原声</span><button class="guide" id="clipCancel">取消</button><button class="export" id="clipApply" disabled>使用动画</button></div>
 </dialog>
 
+<dialog id="repairDialog" aria-labelledby="fixTitle">
+  <div class="row fixHead">
+    <h2 id="fixTitle">智能纠错</h2>
+    <div id="fixIds" role="group" aria-label="修正对象"></div>
+    <button id="fixClose" class="icon" aria-label="关闭纠错"><svg><use href="#x"/></svg></button>
+  </div>
+  <div class="fixGrid">
+    <div class="fixMain">
+      <div class="fixTools">
+        <button id="fixAdd" aria-pressed="true" title="画笔 (B)"><svg viewBox="0 0 24 24"><path d="M9 13 19 3a2 2 0 0 1 3 3L12 16M5 14c2-2 6-1 6 2 0 5-6 5-9 5 3-2 1-5 3-7Z"/></svg>涂抹</button>
+        <button id="fixCut" aria-pressed="false" title="橡皮 (E)"><svg viewBox="0 0 24 24"><path d="m3 13 11-11 8 8-11 11H8l-5-5q-1-2 0-3ZM7 9l8 8m-5 4h12"/></svg>擦除</button>
+        <label>笔径<input id="fixSize" type="range" min="1" max="18" value="4" aria-label="画笔半径"><output id="fixSizeVal"></output></label>
+        <button id="fixUndo" title="撤销 (Ctrl+Z)" aria-label="撤销修正"><svg viewBox="0 0 24 24"><path d="M4 11h11a6 6 0 0 1 0 12M9 5l-6 6 6 6"/></svg></button>
+        <button id="fixRedo" title="重做 (Ctrl+Shift+Z)" aria-label="重做修正"><svg viewBox="0 0 24 24"><path d="M20 11H9a6 6 0 0 0 0 12m6-18 6 6-6 6"/></svg></button>
+        <button id="fixCompare" aria-pressed="false" title="切换修正前的轮廓">看原轮廓</button>
+      </div>
+      <div class="fixSurface">
+        <canvas id="fixBoard" width="960" height="540" aria-label="在原片上修正主体轮廓"></canvas>
+        <div id="fixCursor" hidden></div>
+      </div>
+      <div class="fixTime">
+        <button id="fixPrev" aria-label="上一采样画面"><svg><use href="#back"/></svg></button>
+        <div class="fixTrack">
+          <input type="range" id="fixSeek" min="0" value="0" aria-label="纠错时间轴">
+          <div id="fixMarks" aria-hidden="true"></div>
+        </div>
+        <button id="fixNext" aria-label="下一采样画面"><svg><use href="#forward"/></svg></button>
+        <output id="fixClock"></output>
+      </div>
+      <div class="fixFoot">
+        <label>双向传播<select id="fixRange" aria-label="双向传播范围">
+          <option value="0">仅当前帧</option><option value="0.25">前后各 0.25 秒</option>
+          <option value="0.5" selected>前后各 0.5 秒</option><option value="1">前后各 1 秒</option>
+          <option value="8">沿轨迹至两端</option>
+        </select></label>
+        <button id="fixRemove">移除此关键帧</button>
+      </div>
+      <p id="fixStatus" role="status"></p>
+    </div>
+    <aside class="fixSide">
+      <div class="fixTabs">
+        <button id="fixRisks" aria-pressed="true">疑似片段</button>
+        <button id="fixKeys" aria-pressed="false">关键帧</button>
+      </div>
+      <div id="fixList"></div>
+      <p>颜色条标记疑似片段，蓝点标记关键帧。点选片段可定位并切换主体。若编号错了，请返回原图补点。</p>
+    </aside>
+  </div>
+  <div class="tuneActions">
+    <span>松笔后自动双向传播，遇到遮挡或匹配不稳时可能提前停止。</span>
+    <button class="guide" id="fixCancel">取消纠错</button><button class="export" id="fixSave">保存修正</button>
+  </div>
+</dialog>
+
 <dialog id="pad" aria-labelledby="padTitle">
   <div class="row"><h2 id="padTitle">手绘轮廓</h2><button class="icon" id="padExit" aria-label="关闭画板"><svg><use href="#x"/></svg></button></div>
   <div class="row padTools"><div class="seg" role="group" aria-label="绘制方式">
@@ -578,7 +688,7 @@ select:focus{outline:2px solid #afbdff}
   <div class="tuneActions"><button class="guide" id="padCancel">取消</button><button class="export" id="padDone">使用轮廓</button></div>
 </dialog>
 <dialog id="manual"><div class="row"><h2>使用说明</h2><button class="icon" aria-label="关闭" id="close"><svg><use href="#x"/></svg></button></div>
-<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。点「AI 点选主体」或「多主体跟踪」，拖动进度条到目标清晰可见的任意帧，点击原图中目标的内部。多主体可以分散在不同帧点选，点编号回看点选帧，选好 2 至 4 个后点「开始跟踪」。每个编号从自己的点选帧向前、向后跟踪。未匹配时不画轮廓，后续仍会搜索。选择「待复核」检查进出画面、遮挡和交叉。若有错认，多主体先选编号，再点击原图补点，优先使用时间最近的手动点。调整选段或循环方式会清空点选。外观相似或变化太大仍可能错认或漏检。模型内置，推荐新版桌面 Chrome 或 Edge。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
+<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。点「AI 点选主体」或「多主体跟踪」，拖动进度条到目标清晰可见的任意帧，点击原图中目标的内部。多主体可以分散在不同帧点选，点编号回看点选帧，选好 2 至 4 个后点「开始跟踪」。每个编号从自己的点选帧向前、向后跟踪。未匹配时不画轮廓，后续仍会搜索。点「待复核」跳到下一个疑似片段，或打开「智能纠错」查看跟丢、串号和轮廓异常的时间范围。先选主体，拖到关键帧，在原片上涂抹补入绿色区域，擦除多余部分会显示为粉红色。松笔后默认向两端各传播 0.5 秒，可在关键帧更改范围或移除修正。用「看原轮廓」对照，再点「保存修正」和「使用动画」。正常进出画面也会列出供检查。若有错认，多主体先选编号，再点击原图补点，优先使用时间最近的手动点。调整选段或循环方式会清空点选。外观相似或变化太大仍可能错认或漏检。模型内置，推荐新版桌面 Chrome 或 Edge。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
 
 <h3>奔马动画</h3><p>蓝底是同步动作参考，只有左侧黑白噪点会写入视频。可选三档步频和两个朝向。打开「压缩检测」导入完整导出的视频，识别成功后可在「运动差分」逐帧查看各个姿势。</p>
 <h3>图片与 Logo</h3><p>选择「图像」后导入本机图片。透明素材优先提取透明通道，实底图可选深色、浅色或边缘。用阈值和平滑去掉杂点。会保留长宽比并居中，请核对蓝底轮廓。</p>
@@ -1914,6 +2024,289 @@ function mergeStep(rows,{k,end,active},result){
   rows.fill(row,k,end);
   return row
 }
+// Review and edit in source coordinates, before fitting the union to the output.
+// A repeated decoded frame has one index, even with looping or ping-pong playback.
+function reviewTimeline(src,records,points,times,level,clean){
+  const {frames,w,h}=src,n=w*h,count=records[0].items.length;
+  const samples=[],at=[],blank=new Uint8Array(n);
+  function describe(bits,frame,item){
+    let area=0,x=0,y=0,soft=0,edge=false;
+    const hist=new Float32Array(64);
+    for(let p=0;p<n;p++)if(bits[p]){
+      const u=p%w,v=p/w|0,j=p*4;
+      if(u<=2||v<=2||u>=w-3||v>=h-3)edge=true;
+      x+=u;y+=v;area++;
+      if(item.mask[p]>=72&&item.mask[p]<=184)soft++;
+      hist[(frame[j]>>6)*16+(frame[j+1]>>6)*4+(frame[j+2]>>6)]++
+    }
+    if(!area)return null;
+    for(let j=0;j<hist.length;j++)hist[j]/=area;
+    return {x:x/area,y:y/area,area,soft:soft/area,edge,hist}
+  }
+  for(let k=0;k<records.length;){
+    const start=k,frame=frames[k],items=records[k].items;
+    while(k<records.length&&records[k]===records[start])at[k++]=samples.length;
+    const bits=items.map(a=>a.hidden?blank:clipClean(a.mask.map(v=>+(v>=level)),w,h,clean));
+    const stats=bits.map((b,id)=>describe(b,frame,items[id]));
+    samples.push({k:start,end:k,time:times[start],items,frame,bits,stats,anchors:points.get(start)})
+  }
+  // Compare one identity at a time. Union masks alone miss an ID swap.
+  function inspect(layers){
+    const stats=samples.map((s,i)=>s.stats.map((v,id)=>layers[i][id]===s.bits[id]?v:
+      describe(layers[i][id],s.frame,s.items[id])));
+    const flags=samples.map(()=>Array(count).fill(null));
+    function flag(i,id,kind,why,score){
+      if((flags[i][id]?.score||0)<score)flags[i][id]={kind,why,score}
+    }
+    function match(a,b){
+      let score=0;
+      for(let j=0;j<64;j++)score+=Math.min(a.hist[j],b.hist[j]);
+      return score
+    }
+    const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const refs=Array.from({length:count},(_,id)=>samples.flatMap((s,i)=>
+      s.anchors?.[id]&&stats[i][id]?[{i,value:stats[i][id]}]:[]));
+    for(const [i,s] of samples.entries()){
+      const near=refs.map(list=>list.reduce((r,v)=>!r||Math.abs(v.i-i)<Math.abs(r.i-i)?v:r,null)?.value);
+      const now=stats[i],prev=stats[i-1],older=stats[i-2];
+      for(let id=0;id<count;id++){
+        const a=now[id],b=prev?.[id],r=s.items[id];
+        if(!a)continue;
+        if(r.merged)flag(i,id,'swap','多个编号共用一块前景',3.1);
+        if(r.recovered)flag(i,id,'return','遮挡或离场后重新匹配',1.1);
+        if(r.constrained||a.soft>.28)flag(i,id,'shape',r.constrained?'已限制轮廓突然扩张':'边界置信度偏低',2.2);
+        if(r.review&&!r.recovered&&!r.hidden)flag(i,id,'shape','分割与运动预测不一致',2);
+        if(near[id]&&!s.anchors?.[id]){
+          const own=match(a,near[id]);
+          if(near.some((o,j)=>j!==id&&o&&match(a,o)>own+.22&&match(a,o)>.60))
+            flag(i,id,'swap','颜色比本身更接近另一个编号',3.5);
+          else if(own<.23)flag(i,id,'lost','外观与点选帧差异很大',2.9)
+        }
+        if(!b)continue;
+        const dx=Math.round(a.x-b.x),dy=Math.round(a.y-b.y);
+        let both=0;
+        const first=layers[i-1][id],next=layers[i][id];
+        for(let p=0;p<n;p++)if(first[p]){
+          const u=p%w+dx,v=(p/w|0)+dy;
+          if(u>=0&&v>=0&&u<w&&v<h&&next[v*w+u])both++
+        }
+        const dice=2*both/(a.area+b.area),ratio=Math.min(a.area/b.area,b.area/a.area);
+        if(ratio<.65||dice<.68)flag(i,id,'shape',ratio<.65?'轮廓面积突变':'对齐后形状变化过大',2.1+1-Math.min(dice,ratio));
+        const predict=j=>{
+          const p=prev[j],old=older?.[j];
+          return old?{x:2*p.x-old.x,y:2*p.y-old.y}:p
+        };
+        const off=dist(a,predict(id));
+        if(off>Math.max(26,Math.sqrt(b.area)*1.1))flag(i,id,'lost','位置偏离运动轨迹',2.8);
+        for(let j=0;j<id;j++)if(now[j]&&prev[j]){
+          const p=predict(id),q=predict(j);
+          const keep=off+dist(now[j],q),swap=dist(a,q)+dist(now[j],p);
+          if(keep>24&&swap<keep*.55){
+            flag(i,id,'swap','轨迹更接近 '+(j+1)+' 号',3.8);
+            flag(i,j,'swap','轨迹更接近 '+(id+1)+' 号',3.8)
+          }
+        }
+      }
+    }
+    // Absence at the border is often intentional. Keep it visible but
+    // distinguish it from an unexplained disappearance inside the frame.
+    for(let id=0;id<count;id++)for(let i=0;i<samples.length;){
+      if(stats[i][id]){i++;continue}
+      const from=i;
+      while(i<samples.length&&!stats[i][id])i++;
+      const left=stats[from-1]?.[id],right=stats[i]?.[id];
+      const border=(!left||left.edge)&&(!right||right.edge)&&(left||right);
+      for(let k=from;k<i;k++)flag(k,id,border?'edge':'lost',
+        border?'主体在画面边缘出现或离开':'连续画面没有匹配到主体',border?1:3.2)
+    }
+    const spans=[];
+    for(let id=0;id<count;id++){
+      let last;
+      for(let i=0;i<samples.length;i++){
+        const f=flags[i][id];
+        if(!f)continue;
+        if(!last||last.kind!==f.kind||i>last.to+1){
+          last={id,from:i,to:i,peak:i,...f};spans.push(last)
+        }else{
+          last.to=i;
+          if(f.score>last.score)Object.assign(last,f,{peak:i})
+        }
+      }
+    }
+    return {flags,spans:spans.sort((a,b)=>a.peak-b.peak||b.score-a.score||a.id-b.id)}
+  }
+  const base=samples.map(s=>s.bits),review=inspect(base);
+  return {w,h,n,at,samples,base,review,inspect}
+}
+
+// Painted pixels are signed constraints. A stroke is applied after cleanup,
+// so the "largest component" filter cannot silently remove a hand-drawn fin.
+function paintStroke(delta,w,h,a,b,r,sign){
+  const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,r*.5)));
+  for(let k=0;k<=steps;k++){
+    const x=Math.round(a.x+(b.x-a.x)*k/steps),y=Math.round(a.y+(b.y-a.y)*k/steps);
+    for(let v=Math.max(0,y-r);v<=Math.min(h-1,y+r);v++){
+      const d=Math.floor(Math.sqrt(r*r-(v-y)**2));
+      delta.fill(sign,v*w+Math.max(0,x-d),v*w+Math.min(w,x+d+1))
+    }
+  }
+}
+function withStroke(bits,delta){
+  const out=bits.slice();
+  for(let p=0;p<delta.length;p++)if(delta[p])out[p]=+(delta[p]>0);
+  return out
+}
+function editId(id,k){return id+'@'+k}
+// Track the signed edit through source pixels, never through the fitted or
+// compressed image. Estimate object translation, then refine on local patches.
+function moveStroke(scan,from,to,id,delta,velocity){
+  const {samples,w,h,n,review}=scan,a=samples[from],b=samples[to];
+  const first=a.stats[id],second=b.stats[id],fa=a.frame,fb=b.frame;
+  if(a.items[id].merged||b.items[id].merged||review.flags[to][id]?.kind==='swap'||
+    review.flags[from][id]?.kind==='swap'||b.items[id].recovered)return;
+  const gap=!first||!second;
+  // An ordinary edit ends at loss of visibility. Only an explicit positive
+  // painting inside a missed span may supply its own template there.
+  if(!second&&first)return;
+  const support=[],pixels=[];
+  for(let p=0;p<n;p++){
+    if(delta[p])pixels.push(p);
+    if((first?a.bits[id][p]:delta[p]>0)&&fa[4*p+3]>=32)support.push(p)
+  }
+  if(support.length<12||!pixels.length)return;
+  const dx=gap?velocity.x:Math.round(second.x-first.x),dy=gap?velocity.y:Math.round(second.y-first.y);
+  if(!gap&&(Math.abs(dx)>w*.37||Math.abs(dy)>h*.47))return;
+  const occupied=p=>b.bits.some((m,j)=>j!==id&&m[p]);
+  const diff=(p,q)=>{
+    p*=4;q*=4;
+    return Math.min(180,Math.abs(fa[p]-fb[q])+Math.abs(fa[p+1]-fb[q+1])+
+      Math.abs(fa[p+2]-fb[q+2])+Math.abs(fa[p+3]-fb[q+3]))
+  };
+  function shift(p,u,v){
+    const x=p%w+u,y=(p/w|0)+v;
+    return x<0||x>=w||y<0||y>=h?-1:y*w+x
+  }
+  const stride=Math.max(1,Math.floor(support.length/120));
+  let x=dx,y=dy,cost=Infinity,loss=Infinity,coverage=0;
+  function trial(u,v){
+    let sum=0,hits=0,m=0;
+    for(let j=0;j<support.length;j+=stride){
+      const p=support[j],q=shift(p,u,v);m++;
+      if(q<0||occupied(q)){sum+=180;continue}
+      sum+=diff(p,q);
+      if(b.bits[id][q])hits++
+    }
+    const d=sum/m+(second?38*(1-hits/m):0)+(gap ? .7 : 1.2)*Math.hypot(u-dx,v-dy);
+    if(d<cost){x=u;y=v;cost=d;loss=sum/m;coverage=hits/m}
+  }
+  const radius=gap?30:12;
+  for(let v=-radius;v<=radius;v+=3)for(let u=-radius;u<=radius;u+=3)trial(dx+u,dy+v);
+  const cx=x,cy=y;
+  for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)trial(cx+u,cy+v);
+  if(loss>(gap?45:96)||second&&coverage<.38)return;
+  const out=new Int8Array(n),tiles=new Map();
+  // Use nearby object texture to account for small non-rigid movements.
+  function local(p){
+    const ox=p%w,oy=p/w|0,key=(oy>>3)*64+(ox>>3);
+    if(tiles.has(key))return tiles.get(key);
+    const u=Math.min(w-1,(ox&~7)+4),v=Math.min(h-1,(oy&~7)+4),patch=[];
+    for(let j=-7;j<=7;j+=2)for(let i=-7;i<=7;i+=2){
+      const q=shift(v*w+u,i,j);
+      if(q>=0&&q<n&&a.bits[id][q])patch.push(q)
+    }
+    let best=Infinity,offset=[x,y];
+    if(patch.length>=8)for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+      let score=0;
+      for(const t of patch){
+        const q=shift(t,x+i,y+j);
+        score+=q<0?180:diff(t,q)
+      }
+      score=score/patch.length+6*Math.hypot(i,j);
+      if(score<best){best=score;offset=[x+i,y+j]}
+    }
+    tiles.set(key,offset);return offset
+  }
+  let moved=0;
+  for(const p of pixels){
+    const [u,v]=gap?[x,y]:local(p),q=shift(p,u,v);
+    if(q<0||occupied(q)||fb[q*4+3]<32)continue;
+    if(delta[p]>0){
+      if(diff(p,q)>(gap?68:136))continue;
+      // A fin can pivot away from its previous location. Do not copy a
+      // background-colored island just because the water also moved.
+      if(second&&!b.bits[id][q]&&b.items[id].mask[q]<32){
+        const t=q*4,bin=(fb[t]>>6)*16+(fb[t+1]>>6)*4+(fb[t+2]>>6);
+        if(second.hist[bin]<.002&&!(q%w&&b.bits[id][q-1])&&
+          !(q%w<w-1&&b.bits[id][q+1])&&!b.bits[id][q-w]&&!b.bits[id][q+w])continue
+      }
+    }
+    if(!out[q])moved++;
+    out[q]=delta[p]
+  }
+  // On a visible target keep only propagated additions connected to its
+  // measured mask. Explicit keys and hand-painted missing frames stay intact.
+  if(second&&delta.some(v=>v>0)){
+    const visited=new Uint8Array(n),queue=[];
+    for(let p=0;p<n;p++){
+      if(out[p]!==1||visited[p])continue;
+      queue.length=0;queue.push(p);visited[p]=1;
+      let connected=false;
+      for(let j=0;j<queue.length;j++){
+        const from=queue[j];
+        for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){
+          const q=shift(from,u,v);
+          if(q<0||out[q]<0)continue;
+          if(b.bits[id][q])connected=true;
+          if(out[q]===1&&!visited[q]){visited[q]=1;queue.push(q)}
+        }
+      }
+      if(!connected)for(const q of queue){out[q]=0;moved--}
+    }
+  }
+  if(!moved||moved<pixels.length*.38)return;
+  return {delta:out,velocity:{x,y}}
+}
+function correctTracks(scan,keys){
+  const {samples,base,w,h}=scan;
+  const layers=base.map(bits=>bits.slice()),owners=samples.map(()=>[]);
+  const ranges=new Map();
+  for(const [name,key] of keys){
+    const {id,k,delta,seconds}=key,i=scan.at[k];
+    if(i===undefined||!base[i][id])continue;
+    const range={from:i,to:i};
+    ranges.set(name,range);
+    function put(j,d){
+      const old=owners[j][id];
+      const distance=Math.abs(samples[j].time-samples[i].time);
+      if(old&&(old.distance<distance||old.distance===distance&&old.i<i))return;
+      owners[j][id]={name,i,distance};
+      layers[j][id]=withStroke(base[j][id],d)
+    }
+    put(i,delta);
+    for(const dir of [-1,1]){
+      let state={delta,velocity:{x:0,y:0}};
+      for(let j=i+dir;samples[j];j+=dir){
+        const s=samples[j];
+        if(Math.abs(s.time-samples[i].time)>seconds+1e-7||s.anchors?.[id]||keys.has(editId(id,s.k)))break;
+        state=moveStroke(scan,j-dir,j,id,state.delta,state.velocity);
+        if(!state)break;
+        put(j,state.delta)
+      }
+    }
+  }
+  owners.forEach((list,j)=>list.forEach(o=>{
+    const r=ranges.get(o.name);r.from=Math.min(r.from,j);r.to=Math.max(r.to,j)
+  }));
+  const union=layers.map(bits=>{
+    if(bits.length===1)return bits[0];
+    const mask=new Uint8Array(w*h);
+    for(const plane of bits)for(let q=0;q<mask.length;q++)mask[q]|=plane[q];
+    return mask
+  });
+  const review=keys.size?scan.inspect(layers):scan.review;
+  return {layers,owners,ranges,review,planes:scan.at.map(i=>union[i])}
+}
+
 function pointWorker(){
   let track;
   self.onmessage=async({data})=>{
@@ -2103,7 +2496,7 @@ byId('cleanArt').onchange=change;
       list.append(button)
     });
     $('aiHint').textContent=tracking?'各主体独立双向跟踪中':
-      ready?'选编号后在原图补点，可向前、向后修正。':'拖动进度条，在相同或不同帧点选 2 至 4 个主体。点编号可回看。'
+      ready?'原图补点修正编号，智能纠错可涂改轮廓。':'拖动进度条，在相同或不同帧点选 2 至 4 个主体。点编号可回看。'
   }
   function groupMarker(k,x,y){
     const row=(stage||records)[k],items=row?.items||picks.map(point=>src.frames[k]===src.frames[point.k]?{point}:null);
@@ -2141,20 +2534,248 @@ byId('cleanArt').onchange=change;
     trackFrom(k,group)
   }
   let points=new Map(),records=[],reviews=[],tracking=false,stage=null;
+  const labels={shape:'轮廓异常',lost:'疑似跟丢',swap:'疑似串号',edge:'进出画面',return:'重新找回',key:'手动关键帧'};
+  const risks={shape:'#e5902e',lost:'#e55165',swap:'#9756db',edge:'#7a92ac',return:'#17a689',key:'#335aff'};
+  let scan=null,corrected=null,edits=new Map();
+  // The dialog edits a private draft. Neither cancellation nor undo mutates
+  // the tracker records, saved keyframes or the previously applied project.
+  ;(()=>{
+    const box=$('repairDialog'),board=$('fixBoard'),canvas=board.getContext('2d');
+    const cursor=$('fixCursor'),seek=$('fixSeek'),size=$('fixSize'),range=$('fixRange');
+    const layer=document.createElement('canvas'),pen=layer.getContext('2d');
+    const undo=[],redo=[];
+    let i,id,draft,output,stroke,sign=1,compare=false,keysTab=false,nodes=[];
+    const sample=()=>scan.samples[i],name=()=>editId(id,sample().k);
+    const sec=j=>scan.samples[j].time.toFixed(2);
+    const interval=(a,b)=>sec(a)+(a===b?'':' – '+sec(b))+' s';
+    const pressed=(el,on)=>$(el).setAttribute('aria-pressed',String(on));
+    function refresh(){
+      const s=sample(),key=draft.get(name()),owner=output.owners[i][id];
+      const r=owner&&output.ranges.get(owner.name),f=output.review.flags[i][id];
+      seek.value=i;progress(seek);progress(size);
+      $('fixSizeVal').textContent=(2*+size.value+1)+' px';
+      $('fixClock').textContent=sec(i)+' s · #'+(s.k+1);
+      $('fixPrev').disabled=!i;$('fixNext').disabled=i===scan.samples.length-1;
+      $('fixUndo').disabled=!undo.length;$('fixRedo').disabled=!redo.length;
+      $('fixRemove').disabled=!key;
+      if(key)range.value=key.seconds;
+      for(const [j,button] of [...$('fixIds').children].entries())
+        button.setAttribute('aria-pressed',String(j===id));
+      for(const {node,row} of nodes)
+        node.setAttribute('aria-current',String(row.id===id&&i>=row.from&&i<=row.to));
+      const status=compare?'正在查看原轮廓，再点一次恢复编辑。':
+        r?(key?'关键帧':'来自 '+sec(owner.i)+' s')+' · 实际覆盖 '+interval(r.from,r.to)+' · '+(r.to-r.from+1)+' 个画面':
+        f?labels[f.kind]+' · '+f.why:'在画面上涂抹补全轮廓，或擦掉多余部分。';
+      $('fixStatus').textContent=(id+1)+' 号 · '+status;
+      pressed('fixAdd',sign===1);pressed('fixCut',sign===-1);pressed('fixCompare',compare);
+      board.classList.toggle('before',compare);
+      if(compare)cursor.hidden=true;
+      drawEdit()
+    }
+    function drawEdit(){
+      const s=sample(),{w,h,n}=scan;
+      const view=compare?s.bits:output.layers[i],image=pen.createImageData(w,h);
+      image.data.set(s.frame);
+      const palette=colors.map(c=>[1,3,5].map(j=>parseInt(c.slice(j,j+2),16)));
+      const active=stroke?withStroke(s.bits[id],stroke.delta):view[id];
+      for(let p=0;p<n;p++){
+        const j=p*4;
+        let color,alpha;
+        if(active[p]){
+          const edge=!active[p-1]||!active[p+1]||!active[p-w]||!active[p+w]||p%w===0||p%w===w-1;
+          color=palette[id];alpha=edge ? .98 : .36
+        }else{
+          const other=view.findIndex((m,k)=>k!==id&&m[p]);
+          if(other>=0){color=palette[other];alpha=.23}
+        }
+        if(!compare&&active[p]!==s.bits[id][p]){
+          color=active[p]?[82,255,139]:[255,69,115];alpha=.75
+        }
+        if(color){
+          for(let c=0;c<3;c++)image.data[j+c]=image.data[j+c]*(1-alpha)+color[c]*alpha;
+          image.data[j+3]=255
+        }
+      }
+      pen.putImageData(image,0,0);
+      canvas.clearRect(0,0,960,540);canvas.imageSmoothingEnabled=false;
+      canvas.drawImage(layer,Math.floor((320-w)/2)*3,Math.floor((180-h)/2)*3,w*3,h*3)
+    }
+    function go(j,who=id){
+      if(stroke)return;
+      i=Math.max(0,Math.min(scan.samples.length-1,j));id=who;
+      compare=false;cursor.hidden=true;refresh();marks()
+    }
+    function marks(){
+      const rail=$('fixMarks'),length=Math.max(1,scan.samples.length-1);
+      rail.replaceChildren();
+      for(const r of output.review.spans)if(r.id===id){
+        const a=document.createElement('i');
+        a.style.setProperty('--risk',risks[r.kind]);
+        a.style.left=100*r.from/length+'%';
+        a.style.width='max(3px,'+100*(r.to-r.from)/length+'%)';rail.append(a)
+      }
+      for(const key of draft.values())if(key.id===id){
+        const dot=document.createElement('b');
+        dot.style.left=100*scan.at[key.k]/length+'%';rail.append(dot)
+      }
+    }
+    function list(){
+      const target=$('fixList'),spans=output.review.spans;
+      $('fixRisks').textContent='疑似片段 '+spans.length;
+      $('fixKeys').textContent='关键帧 '+draft.size;
+      pressed('fixRisks',!keysTab);pressed('fixKeys',keysTab);
+      const rows=keysTab?[...draft].map(([name,key])=>{
+        const j=scan.at[key.k],r=output.ranges.get(name);
+        return {id:key.id,kind:'key',from:j,to:j,peak:j,why:'覆盖 '+interval(r.from,r.to)}
+      }).sort((a,b)=>a.peak-b.peak):spans;
+      const scroll=target.scrollTop;
+      nodes=[];target.replaceChildren();
+      if(!rows.length){
+        const note=document.createElement('small');
+        note.textContent=keysTab?'还没有关键帧。涂抹或擦除后会自动添加。':'未检测到明显异常，仍可拖动时间轴手动修正。';
+        target.append(note)
+      }
+      for(const row of rows){
+        const b=document.createElement('button'),title=document.createElement('strong');
+        const who=document.createElement('span'),desc=document.createElement('small');
+        b.style.setProperty('--risk',risks[row.kind]);b.style.setProperty('--mark',colors[row.id]);
+        who.className='fixBadge';who.textContent=(row.id+1)+' 号';
+        title.textContent=keysTab?sec(row.peak)+' s':labels[row.kind];
+        desc.textContent=(keysTab?'':interval(row.from,row.to)+' · ')+row.why;
+        b.append(title,who,desc);b.onclick=()=>go(row.peak,row.id);
+        target.append(b);nodes.push({node:b,row})
+      }
+      target.scrollTop=scroll;marks();refresh()
+    }
+    function update(value){
+      if(value)draft.set(name(),value);else draft.delete(name());
+      compare=false;
+      output=correctTracks(scan,draft);list()
+    }
+    function replace(value){
+      undo.push({id,i,old:draft.get(name()),value});
+      if(undo.length>40)undo.shift();
+      redo.length=0;update(value)
+    }
+    function historyMove(from,to,restore){
+      if(stroke||!from.length)return;
+      const a=from.pop();to.push(a);i=a.i;id=a.id;update(restore?a.old:a.value)
+    }
+    function tool(value){
+      if(stroke)return;
+      sign=value;compare=false;refresh()
+    }
+    $('fixAdd').onclick=()=>tool(1);$('fixCut').onclick=()=>tool(-1);
+    $('fixUndo').onclick=()=>historyMove(undo,redo,true);
+    $('fixRedo').onclick=()=>historyMove(redo,undo,false);
+    $('fixRemove').onclick=()=>{if(!stroke&&draft.has(name()))replace(null)};
+    $('fixRisks').onclick=()=>{keysTab=false;list()};
+    $('fixKeys').onclick=()=>{keysTab=true;list()};
+    $('fixCompare').onclick=()=>{if(!stroke){compare=!compare;refresh()}};
+    $('fixPrev').onclick=()=>go(i-1);$('fixNext').onclick=()=>go(i+1);
+    seek.oninput=()=>go(+seek.value);
+    size.oninput=refresh;
+    range.onchange=()=>{
+      const key=draft.get(name());
+      if(key&&!stroke)replace({...key,seconds:+range.value})
+    };
+    function pointer(e){
+      const b=board.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+      cursor.hidden=compare;
+      cursor.style.left=x+'px';cursor.style.top=y+'px';
+      cursor.style.width=cursor.style.height=(2*+size.value+1)*b.width/320+'px';
+      cursor.style.background=sign>0?'#48ff9438':'#ff486850';
+      return {x:Math.floor(320*x/b.width)-Math.floor((320-scan.w)/2),
+        y:Math.floor(180*y/b.height)-Math.floor((180-scan.h)/2)}
+    }
+    function add(p){
+      const {w,h}=scan;
+      if(p.x<0||p.x>=w||p.y<0||p.y>=h){stroke.last=null;return}
+      paintStroke(stroke.delta,w,h,stroke.last||p,p,+size.value,sign);
+      stroke.last=p;drawEdit()
+    }
+    board.onpointerdown=e=>{
+      if(compare||stroke||e.button!==0)return;
+      const p=pointer(e);
+      if(p.x<0||p.x>=scan.w||p.y<0||p.y>=scan.h)return;
+      e.preventDefault();
+      board.setPointerCapture(e.pointerId);
+      const key=draft.get(name()),delta=key?key.delta.slice():new Int8Array(scan.n);
+      if(!key){
+        // Start a new key with all currently visible propagated changes.
+        const base=sample().bits[id],shown=output.layers[i][id];
+        for(let q=0;q<delta.length;q++)delta[q]=shown[q]-base[q]
+      }
+      stroke={delta,pointer:e.pointerId};add(p)
+    };
+    board.onpointermove=e=>{
+      const p=pointer(e);
+      if(stroke?.pointer===e.pointerId)add(p)
+    };
+    board.onpointerleave=()=>{cursor.hidden=true};
+    board.onpointerup=e=>{
+      if(stroke?.pointer!==e.pointerId)return;
+      add(pointer(e));const {delta}=stroke;stroke=null;
+      replace({id,k:sample().k,delta,seconds:+range.value})
+    };
+    board.onlostpointercapture=board.onpointercancel=e=>{
+      if(stroke?.pointer===e.pointerId){stroke=null;drawEdit()}
+    };
+    box.onkeydown=e=>{
+      if(e.isComposing||stroke||e.target.tagName==='SELECT')return;
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+        e.preventDefault();$(e.shiftKey?'fixRedo':'fixUndo').click()
+      }else if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
+        if(e.key.toLowerCase()==='b')tool(1);
+        if(e.key.toLowerCase()==='e')tool(-1);
+        if(!e.target.matches('input')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+          e.preventDefault();go(i+(e.key==='ArrowLeft'?-1:1))
+        }
+      }
+    };
+    $('fixCancel').onclick=$('fixClose').onclick=()=>box.close();
+    box.onclose=()=>{
+      if(box.open)return;
+      stroke=draft=output=null;undo.length=redo.length=0;
+      cursor.hidden=true;nodes=[];$('fixList').replaceChildren()
+    };
+    $('fixSave').onclick=()=>{
+      if(stroke)return;
+      edits=draft;selected=id;at=sample().k;box.close();
+      showTrack(output);busy(false)
+    };
+    $('fixOpen').onclick=()=>{
+      if(!scan||task)return;
+      stop();i=scan.at[plan.order[at]];id=selected;
+      draft=new Map(edits);output=corrected;compare=keysTab=false;sign=1;
+      stroke=null;undo.length=redo.length=0;
+      layer.width=scan.w;layer.height=scan.h;seek.max=scan.samples.length-1;
+      range.value='0.5';
+      const ids=$('fixIds');ids.replaceChildren();
+      sample().bits.forEach((_,j)=>{
+        const b=document.createElement('button');
+        b.textContent='主体 '+(j+1);b.style.setProperty('--mark',colors[j]);
+        b.onclick=()=>go(i,j);ids.append(b)
+      });
+      list();box.showModal()
+    }
+  })();
   function clearTrack(){
+    scan=corrected=null;edits=new Map();
     picks=[];selected=0;records=[];reviews=[];points=new Map();stage=null;tracking=false
   }
   function aiControls(busyNow){
     const active=isAI(),ready=!!records.length;
     aiStart.hidden=active;aiStart.disabled=busyNow||!src;
     aiReset.hidden=!active||tracking||(!ready&&!picks.length);aiReset.disabled=busyNow;
+    $('fixOpen').hidden=!active||tracking||!ready;$('fixOpen').disabled=busyNow||!scan;
     aiNext.hidden=!active||tracking||!reviews.length;aiNext.disabled=busyNow;
     aiNext.textContent='待复核 · '+reviews.length;
     aiStop.hidden=!tracking;
     original.classList.toggle('targeting',active&&!busyNow&&!!src);
     $('aiHint').textContent=!active?'复杂背景或移动镜头可试试点选跟踪':
       tracking?'正在本机跟踪 · 青色为跟踪点，橙色请复核':
-      ready?'在任意帧点击主体可双向修正，橙色标记请复核':'拖到主体清晰的任意帧，点原图开始双向跟踪';
+      ready?'点原图重新跟踪，或打开智能纠错修正轮廓。':'拖到主体清晰的任意帧，点原图开始双向跟踪';
     level.disabled=active&&!ready;
     groupControls(busyNow)
   }
@@ -2168,32 +2789,21 @@ byId('cleanArt').onchange=change;
     ctx.lineWidth=2;ctx.strokeStyle=r.review?'#ffb040':'#35ffdc';ctx.stroke();
     ctx.beginPath();ctx.arc(0,0,1.6,0,Math.PI*2);ctx.fillStyle='white';ctx.fill();ctx.restore()
   }
-  function showTrack(){
-    const cache=new Map();
-    planes=records.map(r=>{
-      if(!cache.has(r)){
-        cache.set(r,subjectPlane(r,src.w,src.h,+level.value,clean.value))
-      }
-      return cache.get(r)
-    });
-    // Group long absences into boundaries so Review jumps to useful frames.
-    reviews=[];
-    let found=0,empty=0,prev;
-    for(const [k,row] of records.entries()){
-      if(row===prev)continue;
-      if(row.invalid)empty++;
-      let check=false;
-      row.items.forEach((item,id)=>{
-        if(item.recovered)found++;
-        if(item.hidden?!prev?.items[id].hidden:item.review||prev?.items[id].hidden)check=true
-      });
-      if(check)reviews.push(k);
-      prev=row
+  function showTrack(saved=null){
+    if(!saved)scan=reviewTimeline(src,records,points,plan.times,+level.value,clean.value);
+    corrected=saved||correctTracks(scan,edits);
+    planes=corrected.planes;
+    reviews=corrected.review.spans;
+    let found=0,empty=0;
+    for(const s of scan.samples){
+      if(!planes[s.k].some(Boolean))empty++;
+      for(const a of s.items)if(a.recovered)found++
     }
     result=composeClip(planes,src.w,src.h,plan.order,true);
     draw(result.index>=0?result.index:at);
-    message(result.error||('双向跟踪 '+(many()?picks.length:1)+' 个主体 · 自动找回 '+found+' 次 · '+cache.size+' 个画面 → 240 帧'+
-      (empty?' · '+empty+' 个画面无主体，仅显示噪点':'')+(reviews.length?'。请复核进出画面和遮挡处。':'。请播放核对轮廓。')),!!result.error)
+    message(result.error||('双向跟踪 '+(many()?picks.length:1)+' 个主体 · 自动找回 '+found+' 次 · '+scan.samples.length+' 个画面 → 240 帧'+
+      (empty?' · '+empty+' 个画面无主体，仅显示噪点':'')+(edits.size?' · 已修正 '+edits.size+' 个关键帧':'')+
+      (reviews.length?'。点「智能纠错」查看标记片段。':'。请播放核对轮廓。')),!!result.error)
   }
   function showAI(){
     if(records.length){showTrack();return}
@@ -2207,7 +2817,13 @@ byId('cleanArt').onchange=change;
   $('aiMany').onclick=()=>{mode.value='multi';queue(true,true)};
   aiReset.onclick=()=>{stop();clearTrack();showAI();busy(false)};
   aiNext.onclick=()=>{
-    stop();draw(reviews.find(k=>k>plan.order[at])??reviews[0])
+    if(!reviews.length||!scan)return;
+    stop();
+    const pos=scan.at[plan.order[at]];
+    const current=reviews.findIndex(r=>r.peak===pos&&r.id===selected);
+    const r=current>=0?reviews[(current+1)%reviews.length]:reviews.find(r=>r.peak>=pos)||reviews[0];
+    selected=r.id;groupControls(false);draw(scan.samples[r.peak].k);
+    message((r.id+1)+' 号 · '+labels[r.kind]+' · '+r.why+'。可在「智能纠错」中查看和调整。')
   };
   aiStop.onclick=()=>{
     cancel();stage=null;tracking=false;at=restoreAt;showAI();busy(false);
@@ -2407,7 +3023,7 @@ byId('cleanArt').onchange=change;
       start.max=Math.max(0,media.duration-.06);start.value=opts?.start??0;
       span.value=opts?.span??Math.min(8,media.duration);
       repeat.value=opts?.playback||'loop';mode.value=opts?.mode||'auto';clean.value=opts?.clean||'tidy';level.value=opts?.level??128;
-      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points);if(many())picks=opts.ai.picks.slice()}
+      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points);edits=new Map(opts.ai.edits);if(many())picks=opts.ai.picks.slice()}
       await process(true,!opts)
     }catch(e){
       if(!signal.aborted){message(e.message||'无法解码，请尝试透明 GIF 或 H.264 MP4。',true);busy(false);$('clipOptions').inert=true}
@@ -2438,7 +3054,7 @@ byId('cleanArt').onchange=change;
   $('clipApply').onclick=()=>{
     if(!result?.masks||task)return;
     const options={start:+start.value,span:+span.value,playback:repeat.value,mode:mode.value,clean:clean.value,level:+level.value};
-    if(isAI())options.ai={records,points:[...points],picks:picks.slice()};
+    if(isAI())options.ai={records,points:[...points],picks:picks.slice(),edits:[...edits]};
     clipProject={result,file:media.file,options};
     $('clipName').textContent=media.file.name;
     $('clipFacts').textContent=names[method()]+(many()?' × '+picks.length:'')+' · '+repeat.selectedOptions[0].textContent+' · 240 帧';

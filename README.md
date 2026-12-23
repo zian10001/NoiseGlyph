@@ -10,7 +10,7 @@
 
 **先看 MP4。** 动图将模拟压缩片缩到噪点网格大小并重新二值化，展示前两秒，播放速度受看图软件影响。完整的 MP4 仅含黑白噪点。下载 `index.html` 后离线打开，用「压缩检测」导入 MP4，点击「运动差分」，拖动时间条看看马蹄在每一帧的位置。
 
-**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. For moving backgrounds, choose 动画 → AI 点选主体, scrub to any frame, and click the target. With 多主体跟踪, pick two to four subjects on the same or different frames and press 开始跟踪. Each track runs both ways from its own click. The tracker keeps looking across the frame when a subject leaves. Click again to correct an identity. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
+**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. For moving backgrounds, choose 动画 → AI 点选主体, scrub to any frame, and click the target. With 多主体跟踪, pick two to four subjects on the same or different frames and press 开始跟踪. Each track runs both ways from its own click. The tracker keeps looking across the frame when a subject leaves. Click again to correct an identity. Open 智能纠错 to inspect flagged segments and paint or erase a mask on any sampled frame. Edits propagate in both directions within the selected time range. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
 
 ## 在噪点里藏什么
 
@@ -23,6 +23,30 @@
 | 文字 | 最多两行的多语种文字 | 输入文字，选择字重并核对字形，可加载本机字体 |
 
 六种噪点风格、自动调参、导出与压缩检测均适用于五种入口。图像和手绘生成静态轮廓。奔马由代码绘制，使用独立的腿部关节轨迹与蹄部接地时序，躯干、头、鬃毛和尾巴随步态摆动。需要其他动作时，用「动画」导入自己的素材。
+
+## 智能纠错 · 一笔修正前后画面
+
+![双鱼交叉样片的纠错面板。左侧在原片上改轮廓，右侧按编号列出疑似问题，下方显示传播实际覆盖的区间](repair.jpg)
+
+下载 [交叉测试片 crossing.mp4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing.mp4)。导入 **动画**，在 **多主体跟踪** 里先点大鱼再点小鱼。跟踪完成后打开 **智能纠错**。单主体 AI 跟踪也能使用。
+
+1. **定位问题**。点列表中的片段会选中对应编号，跳到该段优先检查的画面。也可直接拖动时间轴，或用左右方向键逐个采样画面查看。蓝点代表手动关键帧，彩色线段代表当前编号的提示。
+2. **修正轮廓**。用 **涂抹** 补上缺口，用 **擦除** 去掉多余像素。新增区域显示绿色，擦掉的区域显示粉红色。可切换 **看原轮廓** 对照。快捷键为 B、E、Ctrl+Z 和 Ctrl+Shift+Z。支持鼠标、触控笔和触屏。
+3. **检查传播**。松笔后从当前帧向两端传播，默认前后各 0.5 秒。可以改为仅当前帧、各 0.25 秒、各 1 秒或沿轨迹至两端。切到 **关键帧** 查看实际覆盖范围、修改或移除某次修正。同一编号的另一个手动点或关键帧会截断传播。两端修正相遇时，时间近的关键帧优先。
+4. **保存并导出**。点 **保存修正 → 使用动画 → 微信自动调参**。取消纠错会丢弃本次未保存的笔迹。只要页面保持打开，可以从 **调整轮廓与选段** 回去修改。更换选段、循环或提取方式、清空点选、关闭或刷新页面都会清除相应编辑状态。导出的 MP4 仅含噪点视频。
+
+| 提示 | 检查依据 | 建议 |
+| --- | --- | --- |
+| 疑似跟丢 | 画面内突然失去目标、位置偏离预测或外观变化很大 | 若主体仍在，补点重跟或直接画出缺失轮廓 |
+| 疑似串号 | 多个提示共用同一块前景、轨迹互换或颜色更像其他编号 | 核对交叉前后编号。身份有误时返回原图，选编号重新点选 |
+| 轮廓异常 | 面积突变、位移对齐后形状变化大、边界置信度低 | 在局部涂抹或擦除 |
+| 进出画面、重新找回 | 边缘失去目标或再次匹配 | 若确实离场，保留纯噪点即可 |
+
+这些提示按编号和连续画面合并，属于基于轨迹、外观和模型输出的启发式检查，可能误报或漏报。修正后会重新计算几何指标，同时保留跟踪阶段的风险提示。纠错面板用原始采样坐标，右下角时间旁的编号是该画面首次出现的输出帧。重复帧共用修正。
+
+**传播如何跟着主体移动**　程序先在主体内部估计帧间位移，再根据局部纹理修正画笔的位置。在可见目标上，传播新增的区域需与目标相连。其他编号占用的像素会被跳过。交叠、疑似串号、匹配不足或离场时可能提前停止。漏检帧上的手绘补入区域也可以在相邻漏检帧中寻找匹配。手动关键帧保留原笔迹。细小区域在 320 × 180 分析网格、输出缩放和粗粒噪点下可能消失。建议逐帧核对快速形变或长时间遮挡的位置。
+
+**验证**　回归测试注入了跟丢、编号互换和轮廓缩小三类故障，还在回游素材的真实模型输出上人为挖掉连续三帧的局部轮廓，验证中间帧的一笔修正能改善前后两帧。另在浏览器中用交叉样片的第 14 个输出帧修正大鱼尾鳍和嘴部，实际覆盖 0.08 至 0.58 秒的 10 个采样画面。自动调参后独立用 x264 二压至 720p、30 fps、1.482 Mbps，对照原片检测全部 240 帧，疑似暴露 0 帧，动态反差保留 99.97%，轮廓 Dice 为 96.03%，峰值风险为第 212 帧的 0.587×。这是一次本地模拟，实际微信接收片需要另行复测。
 
 ## 第二条鱼游进来才点它，可以吗
 
@@ -232,6 +256,7 @@
 | `readShape`、`fitDrawing`、`buildArtwork` | 提取、缩放、平滑图片和手绘轮廓，预估码率 |
 | `gifClock`、`clipTimes`、`sampleClip` | GIF 帧时长、视频解码、裁切和重采样 |
 | `bidirectionalJobs`、`occupiedPixels`、`mergeStep` | 按编号选择最近点，调度两个方向并合并分割结果 |
+| `reviewTimeline`、`paintStroke`、`moveStroke`、`correctTracks` | 分主体异常检测、关键帧笔迹与双向传播 |
 | `group`、`partition`、`rediscover`、`subjectPlane` | 多主体联合匹配、交叠像素分配、逐主体清理和合并 |
 | `createPointTracker`、`pointWorker`、`trackFrom` | 单帧 AI 分割、目标位移估计、异常复核与补点重算 |
 | `prepareClip`、`cutClipFrame`、`composeClip` | 背景估计、连通区域清理和统一取景 |
@@ -254,7 +279,10 @@ node artwork.test.mjs --full
 node artwork.test.mjs --ai
 node artwork.test.mjs --multi
 node artwork.test.mjs --bidi
+node artwork.test.mjs --repair
 ```
+
+`--repair` 与 `--bidi` 运行相同的回游和纠错测试，包含合成故障、关键帧及传播边界、真实模型输出的局部修复和二压回读。
 
 `--bidi` 用回游测试片验证不同帧点选、双向跟踪、重复帧、离场找回、空时段和补点分区，并对双鱼和单鱼分别导出、二压和回读。
 

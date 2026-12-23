@@ -14,8 +14,8 @@ assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -416,6 +416,79 @@ async function multiScene(tmp){
   console.log('PASS four IDs, manual correction, long absence, rediscovery and re-anchor')
 }
 
+// Known geometry and injected faults. The two identities keep exactly the
+// same union during a swap, so a detector based only on area would miss it.
+function correctionChecks(){
+  const w=96,h=54,n=w*h,length=17
+  const frames=[],records=[],times=[]
+  const mask=(x,y,rx,ry)=>new Uint8Array(n).map((_,p)=>
+    Math.abs(p%w-x)<=rx&&Math.abs((p/w|0)-y)<=ry?255:0)
+  const center=k=>({x:17+k*3,y:18})
+  for(let k=0;k<length;k++){
+    const {x,y}=center(k),frame=new Uint8ClampedArray(n*4)
+    const a=mask(x,y,10,8),b=mask(78-k*2,39,9,6)
+    for(let p=0;p<n;p++)frame.set(a[p]?[219,44+((p%w-x+12)%4)*15,26,255]:
+      b[p]?[37,192,112,255]:[8,29,53,255],p*4)
+    const items=[{mask:a},{mask:b}]
+    if(k===1||k===2)items[0]={mask:new Uint8Array(n),hidden:true}
+    if(k===4||k===5)items.reverse()
+    if(k===12)items[0]={mask:mask(x,y,5,4)}
+    frames.push(frame);records.push({items});times.push(k/10)
+  }
+  const points=new Map([[0,[{x:17,y:18},{x:78,y:39}]]])
+  const scan=reviewTimeline({frames,w,h},records,points,times,128,'keep')
+  const spans=scan.review.spans
+  for(const [kind,from,to] of [['lost',1,2],['swap',4,5],['shape',12,12]])
+    assert.ok(spans.some(r=>r.kind===kind&&r.id===0&&r.from<=from&&r.to>=to),kind)
+  const make=(k,sign,x,y,seconds=1)=>{
+    const delta=new Int8Array(n)
+    paintStroke(delta,w,h,{x,y},{x,y:y+1},2,sign)
+    return [editId(0,k),{id:0,k,delta,seconds}]
+  }
+  const erased=make(9,-1,center(9).x,18)
+  const missing=make(2,1,center(2).x,18)
+  const redone=correctTracks(scan,new Map([erased,missing]))
+  assert.equal(redone.layers[1][0][18*w+center(1).x],1,'Repair a missed observation from its neighbor')
+  assert.equal(redone.layers[2][0][18*w+center(2).x],1)
+  for(const k of [8,9,10]){
+    const p=18*w+center(k).x
+    assert.equal(redone.layers[k][0][p],0,'Erase should follow the subject')
+    assert.equal(redone.planes[k][p],0)
+    assert.equal(scan.base[k][0][p],1,'Immutable input')
+  }
+  assert.deepEqual(redone.layers[5],scan.base[5],'Stop at ambiguous identity')
+  redone.layers.forEach((layer,k)=>assert.equal(layer[1],scan.base[k][1]))
+  const stray=correctTracks(scan,new Map([make(9,1,17,15)]))
+  assert.equal(stray.layers[9][0][15*w+17],1,'Explicit key is authoritative')
+  assert.equal(stray.ranges.get('0@9').from,9,'Do not follow unrelated background')
+  assert.equal(stray.ranges.get('0@9').to,9)
+  const nearColor=frames.map(frame=>frame.slice())
+  for(const f of nearColor)for(let p=0;p<n;p++)if((p/w|0)<25&&p%w<24)f.set([219,59,26,255],4*p)
+  const colorScan=reviewTimeline({frames:nearColor,w,h},records,points,times,128,'keep')
+  const island=correctTracks(colorScan,new Map([make(9,1,12,15)]))
+  assert.equal(island.ranges.get('0@9').to,9,'Detached patch with identical color')
+  const clipped=correctTracks(scan,new Map([make(9,-1,44,18,0)]))
+  assert.deepEqual(clipped.ranges.get('0@9'),{from:9,to:9})
+  const again=correctTracks(scan,new Map([erased,make(10,1,47,18)]))
+  assert.equal(again.layers[10][0][18*w+47],1,'Later key is protected')
+  assert.equal(again.layers[9][0][18*w+44],0,'Earlier key is protected')
+  const stopped=correctTracks(reviewTimeline({frames,w,h},records,
+    new Map([...points,[10,[center(10),null]]]),times,128,'keep'),new Map([erased]))
+  assert.equal(stopped.layers[10][0][18*w+47],1,'Click is a boundary')
+  const bounds=new Int8Array(n)
+  paintStroke(bounds,w,h,{x:0,y:0},{x:0,y:6},3,1)
+  assert.equal(bounds[w-1],0,'No row wrap')
+  assert.equal(bounds[3*w],1)
+  const merged=records.map((r,k)=>k!==8?r:{items:[{...r.items[0],merged:true},r.items[1]]})
+  const block=correctTracks(reviewTimeline({frames,w,h},merged,points,times,128,'keep'),new Map([erased]))
+  assert.equal(block.ranges.get('0@9').from,9)
+  const cut=frames.slice()
+  cut[10]=new Uint8ClampedArray(n*4).fill(255)
+  const stop=correctTracks(reviewTimeline({frames:cut,w,h},records,points,times,128,'keep'),new Map([erased]))
+  assert.equal(stop.ranges.get('0@9').to,9,'Stop at scene cut')
+  console.log('PASS segment labels, brush, erase, missed observation, per-ID isolation, key/anchor/occlusion/cut boundaries')
+}
+
 // Two independent clicks, both away from the first frame. A smaller fish
 // arrives late, leaves for ~2 seconds and comes back facing the other way.
 async function returnScene(tmp){
@@ -478,6 +551,40 @@ async function returnScene(tmp){
   checkAbsent(rows,1)
   const compose=data=>composeClip(ids.map(i=>subjectPlane(data[i],320,180,128,'tidy')),320,180,plan.order,true)
   await checkAnimation(tmp,compose(rows),'classic')
+  // Use measured masks and actual decoded pixels. Deliberately cut out a
+  // patch on the moving fish. The brush must improve BOTH neighbors.
+  const modified=rows.map((r,k)=>{
+    if(k<27||k>29)return r
+    const items=r.items.slice(),mask=items[0].mask.slice()
+    const x=140+(k-28),y=120-2*(k-28)
+    for(let v=-5;v<=5;v++)for(let u=-5;u<=5;u++)if(u*u+v*v<=25)mask[(y+v)*320+x+u]=0
+    items[0]={...items[0],mask}
+    return {...r,items}
+  })
+  const scan=reviewTimeline({w:320,h:180,frames:samples},ids.map(i=>modified[i]),seeds,plan.times,128,'tidy')
+  const delta=new Int8Array(57600),p={x:140,y:120}
+  paintStroke(delta,320,180,p,p,5,1)
+  const fix={id:0,k:start(28),delta,seconds:.22}
+  const corrected=correctTracks(scan,new Map([[editId(fix.id,fix.k),fix]]))
+  assert.equal(scan.samples.length,72)
+  const area=m=>m.reduce((a,v)=>a+v,0)
+  for(const k of [27,28,29]){
+    const gain=area(corrected.layers[k][0])-area(scan.base[k][0])
+    assert.ok(gain>48,'Too little recovery at '+k+' ('+gain+')')
+    assert.equal(corrected.layers[k][1],scan.base[k][1])
+  }
+  const leave={...fix,id:1,k:start(27),seconds:8}
+  const mark={x:24,y:34},d=new Int8Array(57600)
+  paintStroke(d,320,180,mark,mark,3,-1)
+  leave.delta=d
+  const left=correctTracks(scan,new Map([[editId(1,leave.k),leave]]))
+  assert.ok(left.ranges.get(editId(1,leave.k)).to<32)
+  for(let k=32;k<55;k++)assert.equal(area(left.layers[k][1]),0)
+  ids.forEach((v,k)=>assert.equal(corrected.planes[k],corrected.planes[start(v)]))
+  const fixedClip=composeClip(corrected.planes,320,180,plan.order,true)
+  assert.equal(fixedClip.masks[0],fixedClip.masks[180])
+  await checkAnimation(tmp,fixedClip,'classic')
+  console.log('PASS measured fish repair, two neighbors, no ghost after exit, repeated frames and compressed corrected clip')
   // One click AFTER the return must recover the earlier visit in reverse.
   const single=solve(new Map([[start(64),[{x:109,y:56}]]]),1)
   checkAbsent(single,0)
@@ -500,7 +607,8 @@ async function returnScene(tmp){
 
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
-  const bidiOnly=process.argv.includes('--bidi')
+  correctionChecks()
+  const bidiOnly=process.argv.includes('--bidi')||process.argv.includes('--repair')
   if(bidiOnly||process.argv.includes('--full'))await returnScene(tmp)
   const multiOnly=process.argv.includes('--multi')
   if(multiOnly||process.argv.includes('--full'))await multiScene(tmp)
