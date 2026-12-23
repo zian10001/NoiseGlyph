@@ -1,4 +1,7 @@
 // Run in the checkout with Node.js 20+ and FFmpeg with libx264 on PATH.
+import {createRequire} from 'node:module'
+import {createHash} from 'node:crypto'
+import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {readFileSync, mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -11,8 +14,8 @@ assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='createPointTracker,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {createPointTracker,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -213,10 +216,113 @@ async function runClips(tmp){
   }
 }
 
+// Decode the very same assets as the offline worker. No npm packages or
+// external model files. Check hashes before executing the embedded driver.
+async function offlineTracker(){
+  function asset(id,sha){
+    const encoded=html.split('<script id="'+id+'" type="application/octet-stream">')[1].split('</script>')[0]
+    const file=gunzipSync(Buffer.from(encoded,'base64'))
+    assert.equal(createHash('sha256').update(file).digest('hex'),sha)
+    return file
+  }
+  const model=asset('aiModel','e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25')
+  const wasm=asset('aiWasm','40f49cc2d458ec09bb43db160e9e55f4b3c790a4c1d1fa280f8a61796296cf8e')
+  const driver=asset('aiDriver','d5c71816525140d7a35b59a908d3b07d42741576630e647d246c19c6fa72d63d')
+  const factory=new Function('require','__dirname','module','exports',driver+'\nreturn tflite_web_api_ModuleFactory')(
+    createRequire(import.meta.url),'.',{exports:{}},{})
+  return createPointTracker(factory,model,wasm,320,180)
+}
+
+async function aiScene(tmp){
+  const track=await offlineTracker()
+  function decode(file,scale){
+    return ff(['-i','pipe:0',...scale,'-fps_mode','passthrough','-pix_fmt','rgba','-f','rawvideo','pipe:1'],
+      readFileSync(new URL(file,import.meta.url)))
+  }
+  const pixels=decode('reef.mp4',['-vf','scale=320:180:flags=area'])
+  const fish=decode('koi.gif',[])
+  assert.equal(pixels.length,30*230400)
+  assert.equal(fish.length,36*480*300*4)
+  const frame=k=>pixels.subarray(k*230400,(k+1)*230400)
+  // Recreate alpha at pixel centers from the original artwork, independently
+  // of the compressed RGB, network, tracking, and noise detector.
+  function iou(mask,k,upper){
+    const t=k/29,src=upper?(k+10)%36:k
+    const width=upper?212:Math.floor(232+55*Math.sin(Math.PI*t)),height=Math.round(width*5/8)
+    const x0=upper?404-12*k:12+13*k,y0=upper?5:160-Math.round(13*Math.cos(2*Math.PI*t))
+    let common=0,union=0
+    for(let i=0;i<mask.length;i++){
+      let x=Math.floor((2*(i%320)+1-x0)*480/width)
+      const y=Math.floor((2*(i/320|0)+1-y0)*300/height)
+      if(upper)x=479-x
+      const gt=x>=0&&y>=0&&x<480&&y<300&&fish[4*((src*300+y)*480+x)+3]>=128
+      const pred=!!mask[i]
+      common+=gt&&pred;union+=gt||pred
+    }
+    return common/union
+  }
+  const plan=clipTimes(0,2,'loop'),ids=sourceIndices(Array.from({length:30},(_,k)=>k/15),plan.times)
+  let clip
+  for(const upper of [false,true]){
+    const planes=[],scores=[]
+    for(let i=0;i<30;i++){
+      const r=track(frame(i),i?null:upper?{x:252,y:32}:{x:65,y:108})
+      assert.ok(!r.review&&!r.invalid,'Lost target at '+i)
+      const bits=clipClean(r.mask.map(v=>+(v>=128)),320,180,'tidy')
+      scores.push(iou(bits,i,upper));planes.push(bits)
+    }
+    console.log('AI',upper?'upper':'lower','IoU mean',(scores.reduce((a,b)=>a+b)/30).toFixed(4),'minimum',Math.min(...scores).toFixed(4))
+    assert.ok(Math.min(...scores)>.8)
+    if(!upper)clip=composeClip(ids.map(i=>planes[i]),320,180,plan.order)
+  }
+  assert.ok(track(new Uint8Array(230400),null).review,'Missing dropout warning')
+  const corrected=track(frame(0),{x:65,y:108})
+  assert.ok(!corrected.review&&iou(corrected.mask.map(v=>+(v>=128)),0,false)>.8)
+  assert.equal(clip.missing,0)
+  await checkAnimation(tmp,clip,'classic')
+}
+
+// Optional public-data sanity check. Only the first click is given to the
+// model. Labels are read separately to score predictions, never as prompts.
+async function davisSample(root){
+  assert.ok(root,'Pass the DAVIS 2017 trainval directory after --davis')
+  const track=await offlineTracker()
+  for(const [name,x,y,count] of [
+    ['car-roundabout',163,102,75],['blackswan',123,118,50],
+    ['dog',124,51,60],['dance-twirl',158,66,90]
+  ]){
+    const read=(type,pattern,filter,fmt)=>ff(['-i',join(root,type,'480p',name,pattern),
+      '-vf','scale=320:180:flags='+filter,'-f','rawvideo','-pix_fmt',fmt,'pipe:1'])
+    const pixels=read('JPEGImages','%05d.jpg','area','rgba')
+    // These four sequences each have exactly one annotated foreground object.
+    const labels=read('Annotations','%05d.png','neighbor','gray')
+    assert.equal(labels.length,count*57600)
+    assert.equal(pixels.length,count*230400)
+    let review=0,constrained=0
+    const scores=[]
+    for(let k=0;k<count;k++){
+      const r=track(pixels.subarray(k*230400,(k+1)*230400),k?null:{x,y})
+      review+=+r.review;constrained+=+!!r.constrained
+      const m=clipClean(r.mask.map(v=>+(v>=128)),320,180,'tidy')
+      let common=0,union=0
+      for(let i=0;i<m.length;i++){
+        const target=labels[k*57600+i]>0
+        common+=target&&m[i];union+=target||m[i]
+      }
+      scores.push(common/union)
+    }
+    const mean=scores.reduce((sum,x)=>sum+x,0)/count
+    console.log(name,count,'IoU mean',mean.toFixed(4),'minimum',Math.min(...scores).toFixed(4),
+      'review',review,'constrained',constrained)
+    assert.ok(mean>.72,'Target tracking regression: '+name)
+  }
+}
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
-  await runClips(tmp)
-  if(!process.argv.includes('--clips-only')){
+  if(process.argv.includes('--davis'))await davisSample(process.argv[process.argv.indexOf('--davis')+1])
+  if(process.argv.includes('--ai')||process.argv.includes('--full'))await aiScene(tmp)
+  if(!process.argv.includes('--ai')&&!process.argv.includes('--davis'))await runClips(tmp)
+  if(!process.argv.includes('--clips-only')&&!process.argv.includes('--ai')&&!process.argv.includes('--davis')){
     for(const n of [16,20,24])for(let k=0;k<n;k++){
       const pose=gallop(k/n,1.05)
       assert.ok(pose.every((v,i)=>!v||i>=320&&i<57600-320&&i%320>0&&i%320<319),'Pose hits an edge')

@@ -10,19 +10,56 @@
 
 **先看 MP4。** 动图将模拟压缩片缩到噪点网格大小并重新二值化，展示前两秒，播放速度受看图软件影响。完整的 MP4 仅含黑白噪点。下载 `index.html` 后离线打开，用「压缩检测」导入 MP4，点击「运动差分」，拖动时间条看看马蹄在每一帧的位置。
 
-**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/blob/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
+**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. For moving backgrounds, choose 动画 → AI 点选主体, click the target in the first frame and correct drift by clicking again on any later frame. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
 
 ## 在噪点里藏什么
 
 | 入口 | 适合的素材 | 操作 |
 | --- | --- | --- |
-| 动画 | 透明 GIF、短视频 | 导入本地文件，对照原片检查轮廓，选取片段并调整循环方式 |
+| 动画 | 透明 GIF、短视频 | 首帧 AI 点选跟踪，或用透明度、颜色和运动提取轮廓 |
 | 奔马 | 循环动画，默认打开 | 选朝向，选舒展、疾驰或冲刺。蓝底预览与噪点逐帧同步 |
 | 图像 | Logo、剪影、线稿 | 拖入 PNG、JPG、WebP、BMP 或 SVG。提取透明通道、深色、浅色或边缘，调节阈值和平滑程度 |
 | 手绘 | 签名、符号、随手画 | 画笔勾线，闭合填充涂面，橡皮挖空。支持撤销和重做 |
 | 文字 | 最多两行的多语种文字 | 输入文字，选择字重并核对字形，可加载本机字体 |
 
 六种噪点风格、自动调参、导出与压缩检测均适用于五种入口。图像和手绘生成静态轮廓。奔马由代码绘制，使用独立的腿部关节轨迹与蹄部接地时序，躯干、头、鬃毛和尾巴随步态摆动。需要其他动作时，用「动画」导入自己的素材。
+
+## 首帧点一下，跟踪哪条鱼
+
+![移动的水草和两条相似的鱼。左侧青色圆点跟随下方的鱼，右侧显示逐帧提取的白色轮廓](tracking.gif)
+
+下载 [双鱼测试片 reef.mp4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/reef.mp4)。两条相似的鱼相向游动，水草、气泡和光线也在平移。图中的青色点是实际送给模型的位置。右侧展示合成前的分割结果。
+
+1. 在 **动画** 中导入视频或 GIF，先设好起点、时长和循环方式。点 **AI 点选主体**，等原图停在首帧，点击其中一条鱼的身体内部。
+2. 每个新的采样画面会单独推理。浏览器只在点选后解压内置的 MagicTouch 和 TensorFlow Lite，使用 CPU 在后台线程中处理。进度按采样时间轴显示，重复帧共用分割结果。**停止跟踪** 可撤销本次点选。
+3. 播放核对，或点 **待复核** 定位橙色标记。在原图上重新点击会修正当前画面并重算后续跟踪，保留前面的结果和后面的手动点。循环中的同一画面同步更新。调整阈值、去杂点可复用已有结果。**重选首帧** 清空点选，改动选段或循环方式也会清空。
+4. 点 **使用动画**，再运行 **微信自动调参**。点选、置信度和素材都留在本机内存，MP4 中只写入噪点。保留编辑页可对照压缩片检查 240 个姿势。
+
+**离线运行**　只下载一个约 10.4 MB 的 HTML 即可。推荐新版桌面 Chrome 或 Edge，AI 模式需要 WebAssembly SIMD、Worker 和 DecompressionStream。无需 GPU、模型服务器或首次联网下载。短片可先截取一两秒试跑。最长 8 秒，最多分析 240 个画面。处理速度取决于 CPU，原片像素仅在 320 × 180 网格内分析。普通提取模式仍可独立使用。
+
+**跟踪边界**　MagicTouch 负责按点分割单帧。NoiseGlyph 根据上一帧主体内部的颜色匹配估计位移，在轮廓深处更新提示点，逐帧重新分割。运动模糊引起面积突增时，若颜色和位置依然吻合，最多用两帧平移后的可靠轮廓约束结果，并标记待复核。严重遮挡、目标出画、镜头切换、快速形变或很小的目标都可能跟丢。相似物体交叠时也可能静默换目标。请始终播放检查。
+
+### 怎样判断是否选对了主体
+
+分割用交并比（IoU）衡量预测轮廓与素材标注的吻合程度。双鱼测试每次只点一条鱼，分开跑完各 30 帧。用原始绘图的透明通道作为参考，下方鱼平均 94.65%，上方鱼 93.88%。本项目另选取 [DAVIS 2017 trainval 480p](https://davischallenge.org/davis2017/code.html) 的四个单主体片段，每段只给一个首帧点。以下为开发中的小样本回归数据，未在完整数据集上评测。
+
+| 实拍片段 | 帧数 | 平均 IoU | 最低 IoU | 提示复核 |
+| --- | ---: | ---: | ---: | ---: |
+| car-roundabout | 75 | 91.90% | 88.28% | 0 |
+| blackswan | 50 | 92.63% | 74.78% | 0 |
+| dog | 60 | 92.27% | 80.60% | 2 |
+| dance-twirl | 90 | 83.20% | 60.77% | 1 |
+
+### 怎样判断压缩是否保留效果
+
+用浏览器导出，独立 x264 转码到 1280 × 720、30 fps、8 秒、约 1.482 Mbps，回到浏览器中对照原片和本机轮廓逐帧检查。双鱼样例测试了第 25 帧补点和自动调参，犬只样例使用单次首帧点选和默认噪点。
+
+| 输入 | 疑似静帧 | 反差保留 | 还原轮廓与制作轮廓的平均 Dice | 峰值风险 |
+| --- | ---: | ---: | ---: | ---: |
+| reef.mp4 下方鱼 | 0 / 240 | 99.97% | 96.11% | 第 161 帧，0.645× |
+| dog 实拍 | 0 / 240 | 99.69% | 98.37% | 第 86 帧，0.692× |
+
+这里的 Dice 比较的是传输前后的动画轮廓。疑似帧为零表示没有超过统计阈值。实际微信转码和人眼观感仍需用接收端视频核对。
 
 ## 把自己的 GIF 或视频藏进噪点
 
@@ -43,7 +80,7 @@
 | 游鱼 · 36 帧变帧延时 GIF | 0 / 240 | 99.62% | 98.92% | 第 121 帧，0.71× |
 | 火箭 · 24 fps 竖屏 MP4 | 0 / 240 | 99.73% | 97.82% | 第 2 帧，0.69× |
 
-**适用范围**　这是离线的像素分割。固定机位的背景由多帧中位数估计。相机移动、主体长时间停在一处、遮挡、低对比度和复杂背景可能造成轮廓不完整或误选。请用蓝底预览核对。重合度衡量压缩后能否还原制作时的轮廓，无法评价制作时是否选对了主体。实际微信链路和人眼观感需另行验证。
+**普通模式**　这些方法根据像素分割。固定机位的背景由多帧中位数估计。相机移动、主体长时间停在一处、遮挡、低对比度和复杂背景可能造成轮廓不完整或误选。可以切换至「AI 点选跟踪」，用蓝底预览核对。重合度衡量压缩后能否还原制作时的轮廓，无法评价制作时是否选对了主体。实际微信链路和人眼观感需另行验证。
 
 **时间轴与格式**　输入上限 256 MB。建议使用新版桌面 Chrome 或 Edge。GIF 读取帧延时并用浏览器 ImageDecoder 合成透明帧，支持至多 3000 帧。普通 H.264 / H.265 MP4、MOV 优先按帧表解码，其他可播放视频（含 WebM）及旋转视频可回退到浏览器时间定位，可能重复或遗漏源帧。按输出时间采样，低帧率会复用姿势，高帧率会下采样。每帧按同一比例、同一位置变换，保留主体的平移。偶发漏检会提示补帧，连续漏检或缺失过多会暂停应用。原文件和编辑状态仅在本机内存中使用。
 
@@ -141,6 +178,7 @@
 | `artMask`、`makeTexture`、`raster` | 字形栅格化与确定性噪点渲染 |
 | `readShape`、`fitDrawing`、`buildArtwork` | 提取、缩放、平滑图片和手绘轮廓，预估码率 |
 | `gifClock`、`clipTimes`、`sampleClip` | GIF 帧时长、视频解码、裁切和重采样 |
+| `createPointTracker`、`pointWorker`、`trackFrom` | 单帧 AI 分割、目标位移估计、异常复核与补点重算 |
 | `prepareClip`、`cutClipFrame`、`composeClip` | 背景估计、连通区域清理和统一取景 |
 | `buildClip`、`clipField`、`detectClip` | 自定义动画合成、噪点识别、逐帧轮廓估计和模板匹配 |
 | `gallop`、`horseTexture` | 生成姿势，复用同一组前景与背景纹理 |
@@ -158,7 +196,12 @@ node tests/qa.mjs
 node tests/qa.mjs --full
 node artwork.test.mjs
 node artwork.test.mjs --full
+node artwork.test.mjs --ai
 ```
+
+`--ai` 单独验证内嵌模型和运行时的 SHA-256、两次首帧选鱼、丢失目标、重新点选、噪点导出与二压检测。`--full` 包含这组测试。更换模型或引擎时请同步更新 HTML 的三个 gzip + Base64 数据块、许可声明和测试校验值。
+
+可选实拍回归使用 `node artwork.test.mjs --davis /path/to/DAVIS`。目录应含 DAVIS 2017 的 `JPEGImages/480p` 和 `Annotations/480p`，素材另行从数据集官网下载。脚本对图像做区域缩放，对标注做最近邻缩放。标注仅用于评分。首帧点坐标见 `davisSample`。
 
 `tests/qa.mjs --full` 会解码 22 组不同风格、方向和颗粒尺寸的导出视频，逐个噪点对照原始画面。另将其中 11 组以约 1.5 Mbps 重新编码，再检查字形恢复和暂停风险。异常用例覆盖 6 个预置露字帧、局部停顿和整段冻结。测试按临时目录生成并清理文件。
 
@@ -183,7 +226,7 @@ node benchmark.mjs --sample stress.mp4
 
 欢迎提交能复现的异常、运动模式和经过检查的 NG-1 结果。[贡献指南](CONTRIBUTING.md) 包含报告模板和测试步骤。最有价值的样本是评分与实际观看不一致的情况。
 
-NoiseGlyph 采用 [MIT 许可](LICENSE)，单文件中也保留完整声明。
+NoiseGlyph 自有代码采用 [MIT 许可](LICENSE)。内嵌的 Google MagicTouch v1 模型和 TensorFlow Lite SIMD 运行时采用 Apache 2.0 许可。分发时请一并保留单文件中的声明，来源与校验值见 [第三方声明](THIRD_PARTY_NOTICES.md)。
 
 ## 致谢
 
