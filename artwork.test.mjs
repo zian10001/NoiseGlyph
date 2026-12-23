@@ -14,8 +14,8 @@ assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='projectCodec,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {projectCodec,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -564,7 +564,7 @@ async function returnScene(tmp){
   const scan=reviewTimeline({w:320,h:180,frames:samples},ids.map(i=>modified[i]),seeds,plan.times,128,'tidy')
   const delta=new Int8Array(57600),p={x:140,y:120}
   paintStroke(delta,320,180,p,p,5,1)
-  const fix={id:0,k:start(28),delta,seconds:.22}
+  const fix={id:0,k:start(28),delta,seconds:.25}
   const corrected=correctTracks(scan,new Map([[editId(fix.id,fix.k),fix]]))
   assert.equal(scan.samples.length,72)
   const area=m=>m.reduce((a,v)=>a+v,0)
@@ -583,7 +583,32 @@ async function returnScene(tmp){
   ids.forEach((v,k)=>assert.equal(corrected.planes[k],corrected.planes[start(v)]))
   const fixedClip=composeClip(corrected.planes,320,180,plan.order,true)
   assert.equal(fixedClip.masks[0],fixedClip.masks[180])
-  await checkAnimation(tmp,fixedClip,'classic')
+  // Open from bytes only, then rebuild the editable timeline without a model.
+  const source=new File([readFileSync(new URL('return.mp4',import.meta.url))],'双鱼.mp4',{type:'video/mp4'})
+  const snapshot={...common,kind:'clip',source,result:fixedClip,options:{
+    start:0,span:6,playback:'loop',level:128,clean:'tidy',mode:'multi',w:320,h:180,at:fix.k,selected:1,
+    ai:{points:[...seeds],records:ids.map(i=>modified[i]),edits:[[editId(0,fix.k),fix]],
+      picks:[{x:92,y:122,k:start(9)},{x:142,y:38,k:start(19)}]}}}
+  const packed=await projectCodec.encode(snapshot)
+  const opened=await projectCodec.decode(new Blob([await packed.arrayBuffer()]))
+  const o=opened.options,a=o.ai
+  assert.deepEqual(await opened.source.arrayBuffer(),await source.arrayBuffer())
+  assert.equal(opened.source.name,source.name)
+  assert.equal(opened.source.lastModified,source.lastModified)
+  assert.equal(o.selected,1)
+  assert.deepEqual(a.points,[...seeds])
+  assert.deepEqual(a.picks,snapshot.options.ai.picks)
+  assert.deepEqual(a.edits,snapshot.options.ai.edits)
+  assert.equal(new Set(a.records).size,72)
+  assert.equal(opened.result.masks[0],opened.result.masks[180])
+  assert.deepEqual(opened.result.masks,fixedClip.masks)
+  const timeline=reviewTimeline({w:320,h:180,frames:samples},a.records,new Map(a.points),plan.times,o.level,o.clean)
+  const recomputed=correctTracks(timeline,new Map(a.edits))
+  assert.deepEqual(recomputed.planes,corrected.planes)
+  assert.deepEqual(recomputed.review,corrected.review)
+  assert.deepEqual(correctTracks(timeline,new Map()).planes,correctTracks(scan,new Map()).planes)
+  await checkAnimation(tmp,opened.result,'classic')
+  console.log('PASS .nglyph reloaded and re-edited without inference, bytes',packed.size)
   console.log('PASS measured fish repair, two neighbors, no ghost after exit, repeated frames and compressed corrected clip')
   // One click AFTER the return must recover the earlier visit in reverse.
   const single=solve(new Map([[start(64),[{x:109,y:56}]]]),1)
@@ -605,8 +630,62 @@ async function returnScene(tmp){
   console.log('PASS bidirectional tracking, late arrival, long absence, return, blank spans and corrections')
 }
 
+const common={title:'测试 · 원본',kind:'horse',seed:4294967295,dir:-1,frame:239,size:93,style:'lateral',grain:'8'}
+async function projectChecks(){
+  const p={...common,pace:'16',facing:'left',source:null}
+  const packed=await projectCodec.encode(p)
+  assert.deepEqual(await projectCodec.decode(packed),p)
+  const data=new Uint8Array(await packed.arrayBuffer())
+  for(const i of [0,4,6,15,24,data.length-1]){
+    const bad=data.slice();bad[i]^=2
+    await assert.rejects(projectCodec.decode(new Blob([bad])))
+  }
+  await assert.rejects(projectCodec.decode(packed.slice(0,-1)))
+  for(const bad of [{seed:-1},{title:'../a'},{style:'invalid'},{size:NaN},{frame:240}]){
+    await assert.rejects(projectCodec.encode({...p,...bad}))
+  }
+  const round=async data=>projectCodec.decode(await projectCodec.encode({...common,...data}))
+  const bitmap=new Uint8Array(57600);bitmap[7]=1
+  const drawing={...common,kind:'paint',source:null,bitmap,width:21,
+    strokes:[{kind:'clear'},{kind:'pen',width:5,points:[[1,9],[11,17]]}]}
+  assert.deepEqual(await round(drawing),drawing)
+  const source=new File([new Uint8Array([4,8,15,16])],'图.png',{type:'image/png'})
+  const image={kind:'image',source,w:1,h:1,rgba:new Uint8ClampedArray([255,9,0,48]),cut:'alpha',level:88,clean:'1'}
+  assert.deepEqual((await round(image)).rgba,image.rgba)
+  const text={kind:'text',source:null,text:'風\nسلام',lang:'auto',family:'sans',weight:'700'}
+  assert.deepEqual(await round(text),{...common,...text})
+  const custom=await round({...text,family:'embedded',source:new File([source],'A.ttf')})
+  assert.deepEqual(await custom.source.arrayBuffer(),await source.arrayBuffer())
+  const clip={kind:'clip',source,options:{start:0,span:2,playback:'bounce',mode:'auto',clean:'keep',
+    level:128,w:320,h:180,at:210},result:{masks:Array(240).fill(bitmap)}}
+  const out=await round(clip)
+  assert.equal(out.result.masks[239],out.result.masks[0])
+  assert.deepEqual(out.result.masks[0],bitmap)
+  assert.equal(out.options.at,210)
+  assert.equal(out.result.allowEmpty,false)
+  await assert.rejects(round({...clip,options:{...clip.options,mode:'ai'}}))
+  // Cross-version fixture exported by the production HTML in an offline browser.
+  const fixture=readFileSync(new URL('./crossing.nglyph',import.meta.url))
+  const opened=await projectCodec.decode(new Blob([fixture]))
+  const ai=opened.options.ai
+  assert.deepEqual(Buffer.from(await opened.source.arrayBuffer()),readFileSync(new URL('./crossing.mp4',import.meta.url)))
+  assert.deepEqual([opened.frame,opened.size,opened.style,opened.grain,opened.seed,opened.dir],
+    [13,105,'classic','8',95731,1])
+  assert.equal(ai.picks.length,2)
+  assert.equal(new Set(ai.records).size,36)
+  assert.equal(ai.edits[0][0],'0@13')
+  assert.ok(ai.edits[0][1].delta.includes(-1)&&ai.edits[0][1].delta.includes(1))
+  const again=await round(opened)
+  assert.deepEqual(again.options,opened.options)
+  assert.deepEqual(again.result.masks,opened.result.masks)
+  const badKey={...ai,edits:[['0@0',ai.edits[0][1]]]}
+  await assert.rejects(round({...opened,options:{...opened.options,ai:badKey}}))
+  console.log('PASS offline project modes, checksums, limits, incompatible versions and truncation')
+}
+
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
+  await projectChecks()
   correctionChecks()
   const bidiOnly=process.argv.includes('--bidi')||process.argv.includes('--repair')
   if(bidiOnly||process.argv.includes('--full'))await returnScene(tmp)

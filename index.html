@@ -356,6 +356,31 @@ select:focus{outline:2px solid #afbdff}
  #repairDialog .tuneActions{flex-wrap:wrap}#repairDialog .tuneActions span{width:100%}
  .fixTools label{padding:0 4px}.fixTime{gap:5px}#fixClock{font-size:11px}
 }
+
+#createMain{padding-top:14px}
+.projectBar{display:flex;gap:10px;align-items:center;margin-bottom:14px;font-size:14px;color:var(--muted)}
+.projectBar svg{width:17px;height:17px}
+.projectBar>svg{color:var(--blue);flex:none;width:20px;height:20px}
+#projectName{margin-right:auto;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:550;color:var(--ink)}
+.projectBar .guide{background:white;border:1px solid #dfe4f0;gap:7px;padding:0 13px;height:36px;white-space:nowrap}
+#projectSave{color:#284eda;background:#e8edff;border-color:#dbe3ff}
+.projectBar .guide:hover,#projectSave:hover{border-color:var(--blue)}
+#projectDialog h2{margin:0 0 12px}
+#projectInfo,#projectNote,#projectStatus{font-size:14px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-line}
+#projectInfo{color:var(--muted)}
+#projectStatus{color:#9d421c}
+#projectField{display:block;font-size:14px;font-weight:600}
+#projectField span{display:flex;align-items:center;gap:9px;font:14px var(--mono);color:var(--muted);margin-top:6px}
+#projectTitle{width:100%;min-width:0;font:15px system-ui;color:var(--ink);border:1px solid #cfd5e3;padding:10px 12px;border-radius:8px}
+#projectNote{padding:12px 14px;border-radius:9px;background:#f1f5ff;color:#36456a}
+#projectAction{width:auto;color:white}
+@media(max-width:540px){
+  .projectBar{font-size:13px;gap:6px;margin-bottom:10px}
+  .projectBar .guide{font-size:13px;padding:0 9px;gap:4px}
+  .projectBar .guide svg{display:none}
+  #clipDialog .tuneActions span{flex-basis:100%}
+  #clipDialog .tuneActions button{padding:0 10px;font-size:13px}
+}
 </style></head>
 <body>
 <header><nav class="wrap">
@@ -365,6 +390,13 @@ select:focus{outline:2px solid #afbdff}
 <div class="navtools"><span class="local"><svg><use href="#shield"/></svg>本地处理</span><button id="help" class="guide"><svg><use href="#helpicon"/></svg>使用说明</button></div>
 </nav></header>
 <main class="wrap" id="createMain">
+<div class="projectBar" role="group" aria-label="本地工程">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6M9 17h4"/></svg>
+  <span id="projectName">未命名工程</span>
+  <input type="file" id="projectFile" accept=".nglyph" hidden>
+  <button class="guide" id="projectOpen" title="打开本地工程 (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开工程</button>
+  <button class="guide" id="projectSave" title="保存当前作品 (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v6h7V4M8 20v-6h8v6"/></svg>保存工程</button>
+</div>
 <div class="layout">
 <section class="panel preview" id="preview" aria-label="视频预览">
 <div class="row previewHead"><div class="name"><h2>实时预览</h2><span id="live" class="live"><span class="level" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="state">播放中</span><span id="mobframe"></span></span></div>
@@ -621,7 +653,7 @@ select:focus{outline:2px solid #afbdff}
   </div>
   <div id="clipMessage" role="status" aria-live="polite"></div>
   <progress id="clipProgress" max="1" value="0" aria-label="动画处理进度"></progress>
-  <div class="tuneActions"><span>仅在本机处理 · 不导出原声</span><button class="guide" id="clipCancel">取消</button><button class="export" id="clipApply" disabled>使用动画</button></div>
+  <div class="tuneActions"><span>仅在本机处理 · 不导出原声</span><button class="guide" id="clipCancel">取消</button><button class="guide" id="clipSave" disabled>保存工程</button><button class="export" id="clipApply" disabled>使用动画</button></div>
 </dialog>
 
 <dialog id="repairDialog" aria-labelledby="fixTitle">
@@ -678,6 +710,14 @@ select:focus{outline:2px solid #afbdff}
   </div>
 </dialog>
 
+<dialog id="projectDialog" aria-labelledby="projectHeading">
+  <h2 id="projectHeading">本地工程</h2>
+  <p id="projectInfo"></p>
+  <label id="projectField">工程名称<span><input id="projectTitle" type="text" maxlength="80" autocomplete="off">.nglyph</span></label>
+  <p id="projectNote" hidden></p>
+  <p id="projectStatus" role="status" hidden></p>
+  <div class="tuneActions"><button class="guide" id="projectCancel">取消</button><button class="export" id="projectAction">下载工程</button></div>
+</dialog>
 <dialog id="pad" aria-labelledby="padTitle">
   <div class="row"><h2 id="padTitle">手绘轮廓</h2><button class="icon" id="padExit" aria-label="关闭画板"><svg><use href="#x"/></svg></button></div>
   <div class="row padTools"><div class="seg" role="group" aria-label="绘制方式">
@@ -695,7 +735,8 @@ select:focus{outline:2px solid #afbdff}
 <h3>手绘轮廓</h3><p>打开画板，用鼠标或触控笔画出轮廓。闭合填充会连接起点和终点。用橡皮擦出留白，完成后点「使用轮廓」。刷新页面会清空自定义素材。</p>
 <h3>输入想隐藏的文字</h3><p>支持多语种混排，最多 40 个字符、两行。语言选项用于选择字体回退和书写方向。长句会自动分行，回车可指定换行位置。建议每行 2 至 6 个汉字。蓝色区域只用于检查字形。</p>
 <h3>播放与暂停</h3><p>前景与背景具有不同的运动方式。点击画面或按空格暂停，用左右方向键逐帧检查。点击「查看结果」，能定位到前景与背景风险最高的那一帧。预览循环播放，导出始终从第 1 帧开始。</p>
-<h3>字体与风格</h3><p>可导入本地 TTF、OTF、WOFF、WOFF2 文件，仅本次打开有效。缺字会尝试使用系统字体，请在蓝色区域核对字形。阿拉伯文和希伯来文支持右起排版。像素方块固定使用 8 px 颗粒，适合粗体，长句建议分行。</p><h3>微信自动调参</h3><p>选择是否跨风格比较。默认保留输入和字体，比较尺寸、字重、颗粒、方向和随机噪点。按「应用所选方案」后才能影响导出。浏览器若无法编码 H.264，将仅检查原始帧。小于 1× 仅表示未触发统计阈值。</p><h3>导出与分享</h3><p>直接生成无声 H.264 视频，1280 × 720、30 帧/秒、8 秒。码率随字形略有浮动。建议直接分享原文件，平台转码、画面插帧可能影响效果。</p>
+<h3>保存与恢复</h3><p>点击「保存工程」或按 Ctrl+S 下载当前作品。用「打开工程」或 Ctrl+O 选择 .nglyph 文件，核对后恢复。动画可直接预览和导出，也可从「调整轮廓与选段」继续纠错。更改选段、播放方式或提取模式会重置跟踪。工程含完整素材，请妥善保管。</p>
+<h3>字体与风格</h3><p>可导入本地 TTF、OTF、WOFF、WOFF2 文件，可随当前文字工程保存。缺字会尝试使用系统字体，请在蓝色区域核对字形。阿拉伯文和希伯来文支持右起排版。像素方块固定使用 8 px 颗粒，适合粗体，长句建议分行。</p><h3>微信自动调参</h3><p>选择是否跨风格比较。默认保留输入和字体，比较尺寸、字重、颗粒、方向和随机噪点。按「应用所选方案」后才能影响导出。浏览器若无法编码 H.264，将仅检查原始帧。小于 1× 仅表示未触发统计阈值。</p><h3>导出与分享</h3><p>直接生成无声 H.264 视频，1280 × 720、30 帧/秒、8 秒。码率随字形略有浮动。建议直接分享原文件，平台转码、画面插帧可能影响效果。</p>
 <h3>回传标定</h3><p>用同一条标准测试片比较两种运动和两种颗粒。一次导入可得到四组数据。校准与当前文案无关。应用推荐后请再检查自己的成片。</p>
 <h3>导入微信压缩视频</h3><p>打开「压缩检测」，选择从微信保存的视频。可另加发送前原片作对照。查看「运动差分」确认轮廓，点击疑似帧号复核，或导出逐帧 CSV。数据仅用于筛查，具体方法见检测页下方。</p>
 <h3>离线使用</h3><p>文字、图片和视频均在本机处理。若内嵌预览限制下载，请保存 HTML 文件后用浏览器打开。自定义文字使用本机字体。字体导入部分改编自 Veilocity（© 2025 NQR，MIT），完整许可见文件开头。</p></dialog>
@@ -1560,7 +1601,7 @@ function loadCustomFont(file) {
     const fontFace = new FontFace(fontName, `url(${e.target.result})`);
     fontFace.load().then((loaded) => {
       document.fonts.add(loaded);
-      localFaces.set(fontName,loaded);
+      localFaces.set(fontName,file);
       const sel=byId('fontFamily');sel.add(new Option(file.name,fontName));sel.value=fontName;
       done();change()
     }).catch(failed)
@@ -2320,6 +2361,238 @@ function pointWorker(){
   }
 }
 
+// .nglyph v1. Header + UTF-8 manifest + optionally gzipped editing planes + unmodified
+// source file + CRC-32. No executable content or path/URL resolution.
+const projectCodec=(()=>{
+  const MiB=1024*1024,metaLimit=8*MiB,planeLimit=128*MiB,sourceLimit=256*MiB;
+  const crcTable=Uint32Array.from({length:256},(_,c)=>{
+    for(let i=0;i<8;i++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;
+    return c
+  });
+  function check(value,msg='工程内容无效，请检查文件是否完整。'){
+    if(!value)throw Error(msg)
+  }
+  async function checksum(blob){
+    let c=0xffffffff;
+    const reader=blob.stream().getReader();
+    try{
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done)break;
+        for(const b of value)c=(c>>>8)^crcTable[(c^b)&255]
+      }
+    }finally{reader.releaseLock()}
+    return (c^0xffffffff)>>>0
+  }
+  function number(v,min,max){check(Number.isFinite(v)&&v>=min&&v<=max);return v}
+  function int(v,min,max){check(Number.isInteger(v));return number(v,min,max)}
+  function one(v,values){check(values.includes(v));return v}
+  function list(v,min,max){
+    check(Array.isArray(v));int(v.length,min,max);return v
+  }
+  function string(s,limit){check(typeof s==='string'&&s.length<=limit);return s}
+  function validateName(s){
+    check(string(s,1024).length&&!/[\x00-\x1f\\/]/.test(s));return s
+  }
+  const safeType=s=>/^(image|video|application|font|audio|binary)\/[\w.+-]+$/i.test(s);
+  // Both directions walk the same schema. Bytes are read sequentially with
+  // exact sizes derived from validated geometry, never file-supplied offsets.
+  function transfer(p,source,plane,write){
+    const kind=one(p.kind,['clip','image','text','paint','horse']);
+    const out={kind,title:validateName(p.title),seed:int(p.seed,0,4294967295),dir:one(p.dir,[1,-1]),
+      frame:int(p.frame,0,239),size:int(p.size,55,105),style:one(p.style,Object.keys(styles)),grain:one(p.grain,['4','8'])};
+    check(p.style!=='pixel'||p.grain==='8');
+    if(kind==='horse'){
+      check(!source);
+      out.pace=one(p.pace,['16','20','24']);out.facing=one(p.facing,['left','right'])
+    }else if(kind==='text'){
+      out.text=string(p.text,32768);out.lang=one(p.lang,['auto','zh-Hans','zh-Hant','en','ja','ko','ar','he','hi','th']);
+      out.family=one(p.family,['auto','sans','serif','kai','mono','embedded']);
+      out.weight=one(p.weight,['400','700','900']);
+      check(!!source===(out.family==='embedded'));
+      if(source)check(source.size<=64*MiB&&/\.(ttf|otf|woff2?)$/i.test(source.name))
+    }else if(kind==='image'){
+      check(source&&source.size<=24*MiB);
+      out.cut=one(p.cut,['auto','alpha','dark','light','edge']);
+      out.level=int(p.level,1,254);out.clean=one(p.clean,['0','1','3']);
+      out.w=int(p.w,1,960);out.h=int(p.h,1,540);
+      out.rgba=plane(p.rgba,out.w*out.h*4,'rgba')
+    }else if(kind==='paint'){
+      check(!source);
+      out.bitmap=plane(p.bitmap,57600,'bits');out.width=int(p.width,3,35);
+      let total=0;
+      out.strokes=list(p.strokes,1,50000).map(s=>{
+        if(s.kind==='clear')return {kind:'clear'};
+        const points=list(s.points,1,200000);
+        total+=points.length;check(total<=200000,'手绘节点过多，工程最多保存 20 万个点。');
+        return {kind:one(s.kind,['pen','solid','rubber']),width:int(s.width,3,35),
+          points:points.map(a=>[number(a[0],-100000,100000),number(a[1],-100000,100000)])}
+      })
+    }else{
+      check(source);
+      const o=p.options;
+      const opts=out.options={start:number(o.start,0,1e9),span:number(o.span,.05999,8),
+        playback:one(o.playback,['loop','bounce','stretch']),level:int(o.level,1,254),
+        clean:one(o.clean,['tidy','largest','keep']),w:int(o.w,8,320),h:int(o.h,8,180),
+        mode:one(o.mode,['auto','alpha','dark','light','color','moving','ai','multi']),at:int(o.at,0,239)};
+      const ai=o.mode==='ai'||o.mode==='multi',n=o.w*o.h;
+      const len=clipTimes(o.start,o.span,o.playback).times.length;
+      check(!!o.ai===ai);
+      if(ai){
+        const a=o.ai,count=o.mode==='multi'?list(a.picks,2,4).length:1;
+        opts.selected=int(o.selected,0,count-1);
+        const point=v=>({x:int(v.x,0,o.w-1),y:int(v.y,0,o.h-1)});
+        const starts=new Set(),rows=[],runs=[];
+        if(write){
+          check(a.records.length===len);
+          for(let j=0;j<len;){
+            const r=a.records[j++];
+            while(j<len&&a.records[j]===r)j++;
+            runs.push({end:j,items:r.items})
+          }
+        }
+        let start=0;
+        for(const r of write?runs:list(a.runs,1,len)){
+          starts.add(start);
+          const end=int(r.end,start+1,len);
+          const items=list(r.items,count,count).map(item=>{
+            const v={mask:plane(item.mask,n,'mask')};
+            for(const f of ['hidden','review','merged','recovered','constrained']){
+              if(item[f]!==undefined)one(item[f],[true,false]);
+              if(item[f])v[f]=true
+            }
+            if(!v.hidden)v.point=point(item.point);
+            return v
+          });
+          if(write)r.items=items;
+          else{
+            const row={items,invalid:items.every(i=>i.hidden),review:items.some(i=>i.review)};
+            for(let j=start;j<end;j++)rows.push(row)
+          }
+          start=end
+        }
+        check(start===len);
+        const ids=new Set(),seen=new Set();
+        const points=list(a.points,1,len).map(entry=>{
+          const [k,group]=list(entry,2,2);
+          check(starts.has(k)&&!seen.has(k));seen.add(k);
+          const g=list(group,count,count).map((pt,id)=>{
+            if(pt===null)return null;
+            ids.add(id);return point(pt)
+          });
+          check(g.some(Boolean));return [k,g]
+        });
+        check(ids.size===count);
+        const picks=list(a.picks,count===1?0:count,count===1?0:count).map((v,id)=>{
+          check(starts.has(v.k)&&points.some(([k,g])=>k===v.k&&g[id]));
+          return {...point(v),k:v.k}
+        });
+        const used=new Set();
+        const edits=list(a.edits,0,len*count).map(entry=>{
+          const [key,v]=list(entry,2,2),id=int(v.id,0,count-1);
+          check(starts.has(v.k)&&key===editId(id,v.k)&&!used.has(key));used.add(key);
+          return [key,{id,k:v.k,seconds:one(v.seconds,[0,.25,.5,1,8]),delta:plane(v.delta,n,'delta')}]
+        });
+        opts.ai={points,picks,edits,...(write?{runs}:{records:rows})}
+      }
+      // Store the final fitted masks too. Preview and export require neither a
+      // decoder nor a model pass, and loops reuse the exact same objects.
+      const unique=[],index=new Map(),masks=[];
+      const refs=list(write?p.result.masks:p.refs,240,240).map(value=>{
+        if(write){
+          if(!index.has(value)){
+            index.set(value,unique.length);unique.push(plane(value,57600,'bits'))
+          }
+          return index.get(value)
+        }
+        const j=int(value,0,unique.length);
+        if(j===unique.length)unique.push(plane(null,57600,'bits'));
+        masks.push(unique[j]);return j
+      });
+      if(write)out.refs=refs;
+      else{
+        check(masks.some(m=>m.some(Boolean)));
+        out.result={masks,allowEmpty:ai}
+      }
+    }
+    return out
+  }
+  async function encode(p){
+    const source=p.source||null,parts=[];
+    function put(a,n){
+      check(ArrayBuffer.isView(a)&&a.BYTES_PER_ELEMENT===1&&a.length===n);
+      parts.push(a)
+    }
+    const meta=transfer(p,source,put,true);
+    if(source){
+      check(source.size>0&&source.size<=sourceLimit);
+      const type=safeType(source.type)?string(source.type,255):'';
+      meta.file={name:validateName(source.name),type,modified:int(source.lastModified,-8640000000000000,8640000000000000)}
+    }
+    const json=new TextEncoder().encode(JSON.stringify(meta)),planes=new Blob(parts);
+    check(json.length<=metaLimit&&planes.size<=planeLimit,'工程编辑数据过大。');
+    const zip=planes.size>0&&typeof CompressionStream!=='undefined';
+    const data=zip?await new Response(planes.stream().pipeThrough(new CompressionStream('gzip'))).blob():planes;
+    const header=new Uint8Array(24),view=new DataView(header.buffer);
+    header.set([78,71,76,89,1,+zip,0,0]);
+    [json.length,data.size,planes.size,source?.size||0].forEach((v,i)=>view.setUint32(8+i*4,v,true));
+    const body=new Blob([header,json,data,source||'']),crc=new DataView(new ArrayBuffer(4));
+    crc.setUint32(0,await checksum(body),true);
+    return new Blob([body,crc],{type:'application/octet-stream'})
+  }
+  async function unpack(blob,size,zip){
+    if(!zip){check(blob.size===size);return new Uint8Array(await blob.arrayBuffer())}
+    check(typeof DecompressionStream!=='undefined','请使用支持本地解压的新版 Chrome 或 Edge。');
+    const reader=blob.stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    const bytes=new Uint8Array(size);
+    let offset=0;
+    try{
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done)break;
+        check(offset+value.length<=size);
+        bytes.set(value,offset);offset+=value.length
+      }
+      check(offset===size);return bytes
+    }finally{await reader.cancel().catch(()=>{})}
+  }
+  async function decode(file){
+    check(file.size>=28&&file.size<=400*MiB,'文件大小异常，请选择完整的 .nglyph 工程。');
+    const head=new DataView(await file.slice(0,24).arrayBuffer());
+    check(head.getUint32(0)===0x4e474c59,'请选择 NoiseGlyph 的 .nglyph 工程文件。');
+    check(head.getUint8(4)===1,'此工程版本不受支持，请使用匹配版本的隐字工坊。');
+    const zip=one(head.getUint8(5),[0,1]);
+    check(!head.getUint16(6));
+    const [jsonLen,packed,raw,size]=[8,12,16,20].map(i=>head.getUint32(i,true));
+    const end=24+jsonLen,offset=end+packed;
+    check(jsonLen<=metaLimit&&raw<=planeLimit&&packed<=planeLimit+MiB&&size<=sourceLimit&&offset+size+4===file.size);
+    const crc=new DataView(await file.slice(-4).arrayBuffer()).getUint32(0,true);
+    check(crc===await checksum(file.slice(0,-4)),'工程校验失败，文件可能已损坏。当前作品未变更。');
+    const p=JSON.parse(await file.slice(24,end).text());
+    check(!!size===!!p.file);
+    let source=null;
+    if(size){
+      const name=validateName(p.file.name),mime=string(p.file.type,255);
+      check(!mime||safeType(mime));
+      source=new File([file.slice(offset,-4)],name,{type:mime,lastModified:int(p.file.modified,-8640000000000000,8640000000000000)})
+    }
+    const bytes=await unpack(file.slice(end,offset),raw,zip);
+    let at=0;
+    function get(_,n,type){
+      check(at+n<=bytes.length);
+      const ctor=type==='delta'?Int8Array:type==='rgba'?Uint8ClampedArray:Uint8Array;
+      const a=new ctor(bytes.buffer,at,n);at+=n;
+      if(type==='bits')check(!a.some(v=>v>1));
+      if(type==='delta')check(!a.some(v=>v< -1||v>1));
+      return a
+    }
+    const state=transfer(p,source,get,false);
+    check(at===bytes.length);
+    return {...state,source}
+  }
+  return {encode,decode}
+})();
+
 const byId=id=>document.getElementById(id);
 const screen=byId('screen'), proof=byId('typeview'), words=byId('words'), size=byId('size'), seek=byId('scrub');
 const play=byId('toggle'), exportBtn=byId('export'), preview=byId('preview'), manual=byId('manual');
@@ -2330,6 +2603,7 @@ const dark=new Uint32Array(new Uint8Array([0,0,0,255]).buffer)[0];
 let seed=0,dir=1,scene=original,playing=false,frame=0,epoch=0,raf=0,job=0,editPending=0;
 let url=null,toastTimer=0,valid=true,exporting=false;
 let lastClipExport=null,clipProject=null;
+let artFile=null,savedDrawing=[],clipSnapshot;
 let kind='horse',inputPixels=null,artwork=null,handMask=null,imageTicket=0;
 const presets=new Map(),settings=document.querySelector('.settings');
 const kindButtons=[...byId('kindBar').children];
@@ -2338,12 +2612,12 @@ function projectOptions(){
   return {kind,clip:clipProject?.result,bitmap:kind==='paint'?handMask:artwork,smooth:kind==='image'?+byId('cleanArt').value:0,
     flip:byId('facing').value==='left',period:+byId('pace').value}
 }
-function switchKind(next,reset=false){
+function switchKind(next,reset=false,position=0){
   if(exporting)return;
   if(!reset&&kind!==next)presets.set(kind,{seed,dir,size:+size.value,style:byId('stylePick').value,grain:byId('grain').value});
-  kind=next;settings.dataset.mode=kind;
+  kind=next;settings.dataset.mode=kind;projectLabel();
   const cfg=!reset&&presets.get(kind)||{seed:kind==='text'?0:12345,dir:1,size:100,style:'classic',grain:'4'};
-  seed=cfg.seed;dir=cfg.dir;size.value=cfg.size;frame=0;
+  seed=cfg.seed;dir=cfg.dir;size.value=cfg.size;frame=position;
   byId('stylePick').value=cfg.style;byId('grain').value=cfg.grain;
   for(const b of kindButtons){
     const show=b.dataset.kind===kind;
@@ -2366,6 +2640,10 @@ kindButtons.forEach(b=>b.onclick=()=>{if(kind!==b.dataset.kind)switchKind(b.data
 byId('reset').onclick=()=>switchKind(kind,true);
 byId('pace').onchange=byId('facing').onchange=change;
 const sourceButton=byId('chooseArt'),artInput=byId('artInput');
+function showThumbnail(img,w,h){
+  const mini=byId('miniArt'),ctx=mini.getContext('2d'),factor=Math.min(104/w,88/h);
+  ctx.clearRect(0,0,104,88);ctx.drawImage(img,(104-w*factor)/2,(88-h*factor)/2,w*factor,h*factor);mini.hidden=false;
+}
 function extractShape(){
   const mode=byId('cutMode').value,th=+byId('cutLevel').value;
   const result=inputPixels&&readShape(inputPixels.data,inputPixels.width,inputPixels.height,mode,th);
@@ -2389,8 +2667,7 @@ async function importArt(file){
     c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
     const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);
     inputPixels=g.getImageData(0,0,c.width,c.height);
-    const mini=byId('miniArt'),ctx=mini.getContext('2d'),factor=Math.min(104/w,88/h);
-    ctx.clearRect(0,0,104,88);ctx.drawImage(img,(104-w*factor)/2,(88-h*factor)/2,w*factor,h*factor);mini.hidden=false;
+    artFile=file;showThumbnail(img,w,h);
     byId('imgName').textContent=file.name;byId('cutMode').value='auto';byId('cutLevel').value='128';
     extractShape();
     if(kind==='image'){render();if(valid)setPlaying(!matchMedia('(prefers-reduced-motion:reduce)').matches)}
@@ -2407,7 +2684,7 @@ byId('cutMode').onchange=byId('cutLevel').oninput=()=>{extractShape();change()};
 byId('cleanArt').onchange=change;
 ;(()=>{
   const $=byId,pad=$('pad'),board=$('board'),g=board.getContext('2d',{willReadFrequently:true});
-  let tool='pen',saved=[],strokes=[],redo=[],active=null,resume=false;
+  let tool='pen',strokes=[],redo=[],active=null,resume=false;
   function repaint(){
     g.clearRect(0,0,960,540);g.lineCap=g.lineJoin='round';
     for(const stroke of active?[...strokes,active]:strokes){
@@ -2445,13 +2722,13 @@ byId('cleanArt').onchange=change;
   $('redo').onclick=()=>{if(redo.length)strokes.push(redo.pop());repaint()};
   $('emptyPad').onclick=()=>{strokes.push({kind:'clear'});redo=[];repaint()};
   $('openPad').onclick=()=>{
-    resume=playing;setPlaying(false);redo=[];active=null;strokes=saved.slice();repaint();
+    resume=playing;setPlaying(false);redo=[];active=null;strokes=savedDrawing.slice();repaint();
     $('pen').click();$('lineWidth').oninput();pad.showModal()
   };
   $('padDone').onclick=()=>{
     const s=readShape(g.getImageData(0,0,960,540).data,960,540,'alpha',128).mask;
     if(!s.some(Boolean)){$('padHint').textContent='先画一个轮廓，再使用。';return}
-    handMask=s;saved=strokes.slice();$('drawName').textContent='继续编辑手绘轮廓';
+    handMask=s;savedDrawing=strokes.slice();$('drawName').textContent='继续编辑手绘轮廓';
     render();resume=valid&&!matchMedia('(prefers-reduced-motion:reduce)').matches;pad.close()
   };
   $('padExit').onclick=$('padCancel').onclick=()=>pad.close();
@@ -2908,7 +3185,7 @@ byId('cleanArt').onchange=change;
   }
   function busy(flag,reading=false){
     $('clipOptions').inert=reading;
-    $('clipApply').disabled=flag||!result?.masks;
+    $('clipSave').disabled=$('clipApply').disabled=flag||!result?.masks;
     $('clipProgress').hidden=!flag;
     $('clipPlay').disabled=scrub.disabled=flag||!planes;
     aiControls(flag);
@@ -2957,13 +3234,13 @@ byId('cleanArt').onchange=change;
   function threshold(){
     $('clipVal').textContent=level.value;progress(level)
   }
-  async function process(read,reset=false){
+  async function process(read,reset=false,restored=null){
     cancel();if(!media)return;
     task=new AbortController();const {signal}=task;
     planes=result=null;busy(true,read);
     try{
       if(read){
-        src=null;at=isAI()&&reset?at:0;
+        src=null;at=restored?.at??(isAI()&&reset?at:0);
         ctx.clearRect(0,0,320,180);matte.clearRect(0,0,320,180);
         $('clipAt').textContent='—';$('clipNo').textContent='— / 240';
         const t=+start.value,d=+span.value;
@@ -2972,13 +3249,18 @@ byId('cleanArt').onchange=change;
         const length=Math.min(d,media.duration-t);
         if(length<.05999)throw Error('选段太短，请把起点向前移。');
         span.value=+length.toFixed(5);
-        const p=clipTimes(t,length,repeat.value);
+        const p=clipTimes(t,+span.value,repeat.value);
         if(isAI())p.times[0]=t;
         const data=await sampleClip(media,p,signal,(n,total)=>{
           if(signal.aborted)return;
           $('clipProgress').value=.62*n/total;message('读取素材 · '+n+' / '+total)
         });
-        aborted(signal);src=data;plan=p
+        aborted(signal);
+        if(restored&&(restored.w!==data.w||restored.h!==data.h||
+            (restored.ai&&restored.ai.records.length!==p.times.length))){
+          clearTrack();throw Error('素材解码尺寸或时长不匹配，无法继续调整。已保存的轮廓仍可导出。')
+        }
+        src=data;plan=p
       }
       if(!src)throw Error('请重新选择区间。');
       const key=method();
@@ -3023,8 +3305,8 @@ byId('cleanArt').onchange=change;
       start.max=Math.max(0,media.duration-.06);start.value=opts?.start??0;
       span.value=opts?.span??Math.min(8,media.duration);
       repeat.value=opts?.playback||'loop';mode.value=opts?.mode||'auto';clean.value=opts?.clean||'tidy';level.value=opts?.level??128;
-      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points);edits=new Map(opts.ai.edits);if(many())picks=opts.ai.picks.slice()}
-      await process(true,!opts)
+      if(opts?.ai){selected=opts.selected;records=opts.ai.records;points=new Map(opts.ai.points);edits=new Map(opts.ai.edits);if(many())picks=opts.ai.picks.slice()}
+      await process(true,!opts,opts)
     }catch(e){
       if(!signal.aborted){message(e.message||'无法解码，请尝试透明 GIF 或 H.264 MP4。',true);busy(false);$('clipOptions').inert=true}
     }
@@ -3051,14 +3333,16 @@ byId('cleanArt').onchange=change;
   });
   $('clipExit').onclick=$('clipCancel').onclick=()=>dialog.close();
   dialog.onclose=()=>{release();setPlaying(resume)};
+  clipSnapshot=()=>{
+    stop();
+    const options={start:+start.value,span:+span.value,playback:repeat.value,mode:mode.value,clean:clean.value,
+      level:+level.value,w:src.w,h:src.h,at,selected};
+    if(isAI())options.ai={records,points:[...points],picks:picks.slice(),edits:[...edits]};
+    return {result,file:media.file,options}
+  };
   $('clipApply').onclick=()=>{
     if(!result?.masks||task)return;
-    const options={start:+start.value,span:+span.value,playback:repeat.value,mode:mode.value,clean:clean.value,level:+level.value};
-    if(isAI())options.ai={records,points:[...points],picks:picks.slice(),edits:[...edits]};
-    clipProject={result,file:media.file,options};
-    $('clipName').textContent=media.file.name;
-    $('clipFacts').textContent=names[method()]+(many()?' × '+picks.length:'')+' · '+repeat.selectedOptions[0].textContent+' · 240 帧';
-    $('clipTools').hidden=false;
+    installClip(clipSnapshot());
     frame=0;dismiss();render();resume=valid&&!matchMedia('(prefers-reduced-motion:reduce)').matches;dialog.close()
   }
 })();
@@ -3147,6 +3431,7 @@ function toast(m,download=false){
 }
 function lock(v){
   exporting=v;
+  byId('projectOpen').disabled=byId('projectSave').disabled=v;
   for(const id of artControls)byId(id).inert=v;
   for(const el of [words,size,byId('shuffle'),byId('reset'),byId('down'),byId('up'),byId('addFont'),byId('optimize'),...picks.map(byId),...byId('swatches').children])el.disabled=v;
   exportBtn.disabled=!valid;
@@ -3198,7 +3483,7 @@ manual.addEventListener('click',e=>{if(e.target!==manual)return;const b=manual.g
 byId('full').onclick=fullscreen;document.addEventListener('fullscreenchange',fsState);
 byId('dismiss').onclick=dismiss; exportBtn.onclick=save;
 document.addEventListener('keydown',e=>{
-  if(byId('clipDialog').open||byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
+  if(byId('projectDialog').open||byId('clipDialog').open||byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
   if(e.code==='Space'&&(!e.target.matches('button')||e.target===play)){e.preventDefault();if(!e.repeat)setPlaying(!playing)}
   else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target!==size){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
   else if(e.key==='Enter'&&e.target===screen){e.preventDefault();setPlaying(!playing)}
@@ -3497,6 +3782,168 @@ byId('applyTune').onclick=()=>{
   tuneDialog.close();render();
   toast('已应用 '+styles[choice.style].name+' · '+choice.scene.scale+'% · '+(choice.simulated?'试转码':'原始帧')+'疑似 '+choice.cut+' 帧')
 };
+
+// A project contains one active work, never other tabs or inspection videos.
+const projectTitles=new Map();
+const projectKinds={horse:'奔马',clip:'动画',text:'文字',paint:'手绘',image:'图像'};
+function projectLabel(){
+  byId('projectName').textContent=projectTitles.get(kind)||'未命名工程'
+}
+function snapshotProject(clip){
+  const value=id=>byId(id).value;
+  const p={kind,seed,dir,size:+size.value,style:value('stylePick'),grain:value('grain'),frame,source:null};
+  if(kind==='clip'){
+    const c=clip||clipProject;
+    if(!c)throw Error('请先导入动画并生成轮廓。');
+    Object.assign(p,{options:c.options,result:c.result,source:c.file});
+    if(clip)p.frame=clip.options.at
+  }else if(kind==='text'){
+    const family=value('fontFamily');
+    p.source=localFaces.get(family)||null;
+    Object.assign(p,{text:words.value,family:p.source?'embedded':family,weight:value('weightPick'),lang:value('scriptPick')})
+  }else if(kind==='image'){
+    if(!artFile)throw Error('请先导入图片。');
+    Object.assign(p,{source:artFile,w:inputPixels.width,h:inputPixels.height,rgba:inputPixels.data,
+      cut:value('cutMode'),clean:value('cleanArt'),level:+value('cutLevel')})
+  }else if(kind==='paint'){
+    if(!handMask)throw Error('请先在画板绘制轮廓。');
+    Object.assign(p,{bitmap:handMask,strokes:savedDrawing,width:+value('lineWidth')})
+  }else Object.assign(p,{pace:value('pace'),facing:value('facing')});
+  return p
+}
+function installClip(project){
+  clipProject=project;
+  const o=project.options,ai=o.ai;
+  const label=(id,v)=>[...byId(id).options].find(opt=>opt.value===v).textContent;
+  byId('clipName').textContent=project.file.name;
+  byId('clipFacts').textContent=label('clipExtract',o.mode)+(ai?.picks.length?' × '+ai.picks.length:'')+
+    ' · '+label('clipRepeat',o.playback)+' · 240 帧';
+  byId('clipTools').hidden=false
+}
+async function restoreProject(p){
+  // Prepare external resources first. Never install a partially loaded font.
+  const set=(id,v)=>{byId(id).value=v};
+  if(p.kind==='text'){
+    let family=p.family;
+    if(p.source){
+      family='CustomFont_'+Date.now();
+      const face=await new FontFace(family,await p.source.arrayBuffer()).load();
+      document.fonts.add(face);localFaces.set(family,p.source);
+      byId('fontFamily').add(new Option(p.source.name,family))
+    }
+    set('fontFamily',family);set('scriptPick',p.lang);set('weightPick',p.weight);words.value=p.text
+  }else if(p.kind==='clip'){
+    installClip({file:p.source,options:p.options,result:p.result});
+    lastClipExport=null
+  }else if(p.kind==='image'){
+    const c=document.createElement('canvas');c.width=p.w;c.height=p.h;
+    const im=new ImageData(p.rgba,p.w,p.h);
+    c.getContext('2d').putImageData(im,0,0);
+    imageTicket++;artFile=p.source;inputPixels=im;
+    showThumbnail(c,p.w,p.h);
+    byId('imgName').textContent=p.source.name;
+    set('cutMode',p.cut);set('cutLevel',p.level);set('cleanArt',p.clean);extractShape()
+  }else if(p.kind==='paint'){
+    handMask=p.bitmap;savedDrawing=p.strokes;set('lineWidth',p.width);
+    byId('drawName').textContent='继续编辑手绘轮廓'
+  }else{set('pace',p.pace);set('facing',p.facing)}
+  const {seed,dir,size,style,grain}=p;
+  presets.set(p.kind,{seed,dir,size,style,grain});projectTitles.set(p.kind,p.title);
+  switchKind(p.kind,false,p.frame);setPlaying(false)
+}
+;(()=>{
+  const $=byId,box=$('projectDialog'),title=$('projectTitle'),action=$('projectAction'),cancel=$('projectCancel');
+  const note=$('projectNote'),details=$('projectInfo'),status=$('projectStatus'),input=$('projectFile');
+  let pending=null,reading=false,resume=false;
+  function busy(v,msg=''){
+    action.disabled=cancel.disabled=title.disabled=v;
+    status.textContent=msg;status.hidden=!msg
+  }
+  function begin(opening){
+    resume=playing;setPlaying(false);reading=opening;
+    $('projectHeading').textContent=opening?'打开本地工程':'保存本地工程';
+    $('projectField').hidden=opening;note.hidden=action.hidden=true;
+    action.textContent=opening?'恢复工程':'下载工程';
+    title.value='';details.textContent='';busy(opening,opening?'正在读取并校验文件…':'');
+    box.showModal()
+  }
+  function describe(p){
+    pending=p;
+    const ai=p.options?.ai;
+    title.value=p.title;
+    const lines=[projectKinds[p.kind],styles[p.style].name,'第 '+(p.frame+1)+' 帧'];
+    if(ai)lines.push((ai.picks.length||1)+' 个主体',ai.edits.length+' 个修正关键帧');
+    if(p.source)lines.push(p.source.name+' ('+(p.source.size/1048576).toFixed(2)+' MB)');
+    details.textContent=(reading?p.title+'\n':'')+lines.join(' · ');
+    note.textContent=reading?'恢复会替换当前「'+projectKinds[p.kind]+'」作品。若有未保存的修改，请先取消并保存。':
+      '只保存当前「'+projectKinds[p.kind]+'」作品。每次下载一个新的 .nglyph 文件，关闭页面前请再次保存修改。';
+    if(p.source)note.textContent+=p.kind==='text'?' 工程会包含字体文件，请留意字体授权。':
+      ' 工程未加密，包含完整原件'+(p.kind==='clip'?'（可能含原声及截取区间外的内容）':'')+'。分享效果请导出 MP4。';
+    note.hidden=action.hidden=false;busy(false)
+  }
+  function fail(e){
+    busy(false,e.message&&/[\u4e00-\u9fff]/.test(e.message)?e.message.slice(0,140):'工程文件或素材无法读取，请检查文件是否完整。')
+  }
+  function saveProject(clip){
+    if(exporting||fontPending)return toast('请等待当前操作完成。');
+    if(editPending)render();
+    let p;
+    try{p=snapshotProject(clip)}catch(e){toast(e.message);return}
+    p.title=projectTitles.get(kind)||p.source?.name.replace(/\.[^.]+$/,'').slice(0,80)||'隐字工坊-'+projectKinds[kind];
+    begin(false);describe(p);title.select()
+  }
+  $('projectSave').onclick=()=>saveProject();
+  $('projectOpen').onclick=()=>{
+    if(!exporting&&!fontPending)input.click();else toast('请等待当前操作完成。')
+  };
+  input.onchange=async()=>{
+    const file=input.files[0];input.value='';
+    if(!file||exporting||fontPending||box.open)return;
+    begin(true);
+    try{describe(await projectCodec.decode(file));action.focus()}catch(e){fail(e);cancel.focus()}
+  };
+  box.oncancel=e=>{if(cancel.disabled)e.preventDefault()};
+  cancel.onclick=()=>box.close();
+  box.onclose=()=>{pending=null;if(resume)setPlaying(true)};
+  title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)action.click()};
+  action.onclick=async()=>{
+    if(!pending||action.disabled)return;
+    const p=pending;
+    try{
+      if(reading){
+        busy(true,'正在恢复工程…');
+        await restoreProject(p);resume=false;box.close();
+        toast(p.options?.ai?'已恢复跟踪和修正。点击「调整轮廓与选段」继续编辑。':'已恢复工程，预览已定位到上次保存的帧。')
+      }else{
+        const name=title.value.trim().replace(/\.nglyph$/i,'').replace(/[\x00-\x1f\\/:*?"<>|]/g,'_').replace(/[ .]+$/,'');
+        if(!name){busy(false,'请填写工程名称。');title.focus();return}
+        busy(true,'正在打包原件和编辑数据…');
+        p.title=name;
+        const blob=await projectCodec.encode(p);
+        const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name+'.nglyph';
+        link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+        projectTitles.set(kind,name);projectLabel();box.close();
+        const message='已发起工程下载 · '+Math.max(1,Math.round(blob.size/1024)).toLocaleString()+' KB';
+        if($('clipDialog').open)$('clipMessage').textContent=message+'。请继续编辑或点击「使用动画」。';
+        else toast(message)
+      }
+    }catch(e){fail(e)}
+  };
+  document.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.isComposing||exporting||
+       $('createMain').hidden)return;
+    const dialogs=document.querySelectorAll('dialog[open]');
+    if(dialogs.length){
+      if(dialogs.length===1&&$('clipDialog').open&&e.key.toLowerCase()==='s'){
+        e.preventDefault();if(!e.repeat)$('clipSave').click()
+      }
+      return
+    }
+    const target={s:'projectSave',o:'projectOpen'}[e.key.toLowerCase()];
+    if(target){e.preventDefault();if(!e.repeat)$(target).click()}
+  });
+  $('clipSave').onclick=()=>saveProject(clipSnapshot())
+})();
 
 switchKind('horse',true);
 
