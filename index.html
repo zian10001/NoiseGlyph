@@ -235,6 +235,31 @@ select:focus{outline:2px solid #afbdff}
 #lab .labSteps b{font-size:14px}.labLine{grid-template-columns:minmax(126px,1.7fr) .82fr 1fr 1fr;gap:2px;font-size:11px;padding:7px 2px}.labLine>span:first-child{gap:3px}.labLine strong{font-size:11px;padding:2px 4px}.labViewer{gap:9px}.labTrial{padding:8px 0}.labSteps span,#lab .labIntro,#lab .labTrial{font-size:12px}}
 @media(max-width:455px){.brand h1{font-size:0}.brand{gap:0}.brand>svg{width:28px}.views{gap:14px}.views button{font-size:14px}.navtools #help{padding:0}}
 @media(max-width:365px){.views{gap:8px}.views button{font-size:12px}.labLine{grid-template-columns:111px .85fr 1fr 1fr;font-size:10px}.labSteps .guide svg,.labSteps .export svg{display:none}}
+#kindBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f0f3f9;border-radius:10px;padding:4px;margin-top:11px;gap:2px}
+#kindBar button{height:33px;font-size:14px;color:#58647b;border-radius:7px}
+#kindBar button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 4px #25396f21;font-weight:650}
+.modePane{margin-top:14px;min-width:0}
+.subject{font-size:14px;margin:1px 0 8px}.subject span{color:var(--muted);font-size:13px}
+.settings[data-mode=horse] .proof,.settings[data-mode=paint] .proof{aspect-ratio:1.93;max-height:none}
+.settings[data-mode=image] .proof{aspect-ratio:2.35;max-height:none}
+.artPick{width:100%;border:1px dashed #b3c3ec;border-radius:10px;display:flex;gap:12px;background:#f7f9ff;padding:12px;text-align:left;justify-content:center;color:#294fca}
+.artPick:hover,.artPick.over{background:#eaf0ff;border-color:var(--blue)}
+.artPick span{min-width:0}.artPick b,.artPick small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.artPick b{font-size:14px}.artPick small{font-size:12px;color:var(--muted);margin-top:3px}
+#miniArt{width:52px;height:44px;flex-shrink:0;border-radius:6px;background:repeating-conic-gradient(#f1f3fc 0 25%,white 0 50%) 50%/12px 12px}
+#miniArt:not([hidden])+svg{display:none}
+.threshold,.padTools label,.padOps{display:flex;align-items:center;gap:11px}
+.threshold{font-size:13px;color:var(--muted);margin-top:10px}
+.threshold output,.padTools output{font:13px var(--mono);color:var(--blue)}
+.threshold input{flex:1}.padTools label input{width:100px}
+#pad{width:min(830px,95vw);max-width:95vw}.padTools{flex-wrap:wrap;gap:10px;margin:12px 0;font-size:14px}
+.padTools .seg{width:auto}.padTools .seg button{min-width:62px;white-space:nowrap;padding:5px 10px}
+#board{display:block;width:100%;aspect-ratio:16/9;touch-action:none;cursor:crosshair;border-radius:12px;background:radial-gradient(#ffffff3d .8px,transparent .9px) 50%/13px 13px,#284cf0}
+#pad .export{width:auto;color:white}
+#padHint{font-size:13px;color:var(--muted)}.padOps button{color:#2d52d6}.padOps button:disabled{color:#b0b6c5}
+@media(max-width:919px){.settings[data-mode=horse] .proof,.settings[data-mode=paint] .proof,.settings[data-mode=image] .proof{max-height:180px}.settingsTop{height:auto}}
+@media(max-width:510px){#pad{padding:14px}.padTools{font-size:13px}.padTools .seg button{padding:5px 8px}.padTools label{width:100%}.padTools label input{flex:1}}
+@media(min-width:920px) and (max-height:850px){.settings{padding:16px 19px}.settings[data-mode=horse] .proof,.settings[data-mode=paint] .proof{aspect-ratio:2.15;margin-block:10px}.settings[data-mode=image] .proof{aspect-ratio:3}.modePane{margin-top:10px}.settings .fontLine{margin-top:7px}}
 </style></head>
 <body>
 <header><nav class="wrap">
@@ -263,11 +288,36 @@ select:focus{outline:2px solid #afbdff}
 <select id="stylePick" aria-label="噪点风格" hidden><option value="classic">经典雪花</option><option value="counter">双向对流</option><option value="cross">十字交错</option><option value="pixel">像素方块</option><option value="lateral">横向漂移</option><option value="sparse">稀疏星点</option></select>
 <div id="swatches" role="group" aria-label="噪点风格"></div>
 </section>
-<div class="previewFoot"><svg><use href="#eye"/></svg><span>注视画面中央，播放时文字浮现，暂停时文字隐入噪点。</span></div>
+<div class="previewFoot"><svg><use href="#eye"/></svg><span id="previewTip">注视画面中央，播放时文字浮现，暂停时文字隐入噪点。</span></div>
 </section>
-<section class="panel settings" aria-label="文字和导出设置">
-<div class="row settingsTop"><h2><label for="words">隐藏文字</label></h2><button id="reset" class="reset"><svg><use href="#resetIcon"/></svg>重置</button></div>
-<div class="edit"><textarea rows="2" id="words" dir="auto" placeholder="输入文字，回车可换行" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="count">风清气正</textarea><div class="count" id="count">4 / 40</div></div>
+<section class="panel settings" aria-label="内容和导出设置">
+<div class="row settingsTop"><h2>隐藏内容</h2><button id="reset" class="reset" title="重置当前模式"><svg><use href="#resetIcon"/></svg>重置</button></div>
+<div id="kindBar" role="group" aria-label="内容类型">
+  <button data-kind="text" aria-pressed="false">文字</button>
+  <button data-kind="image" aria-pressed="false">图像</button>
+  <button data-kind="paint" aria-pressed="false">手绘</button>
+  <button data-kind="horse" aria-pressed="true">奔马</button>
+</div>
+<div id="horsePane" class="modePane">
+  <div class="row subject"><b>奔马</b><span id="strideLabel">12 个步态周期</span></div>
+  <div class="fontLine"><select id="pace" aria-label="步频">
+    <option value="24">舒展 · 1.25 Hz</option><option value="20" selected>疾驰 · 1.50 Hz</option><option value="16">冲刺 · 1.88 Hz</option>
+  </select><select id="facing" aria-label="奔跑方向"><option value="right">向右跑 →</option><option value="left">← 向左跑</option></select></div>
+</div>
+<div id="imagePane" class="modePane" hidden>
+  <button class="artPick" id="chooseArt"><canvas id="miniArt" width="104" height="88" hidden></canvas><svg><use href="#uploadIcon"/></svg><span><b id="imgName">导入图片或 Logo</b><small>PNG · JPG · WebP · SVG</small></span></button>
+  <input id="artInput" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.bmp,image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+  <div class="fontLine">
+    <select id="cutMode" aria-label="提取方式"><option value="auto">自动识别</option><option value="alpha">透明通道</option><option value="dark">提取深色</option><option value="light">提取浅色</option><option value="edge">边缘轮廓</option></select>
+    <select id="cleanArt" aria-label="轮廓简化"><option value="0">保留细节</option><option value="1" selected>轻度平滑</option><option value="3">简化轮廓</option></select>
+  </div>
+  <label class="threshold" for="cutLevel"><span id="cutText">阈值</span><input id="cutLevel" type="range" min="1" max="254" value="128"><output id="cutValue">128</output></label>
+</div>
+<div id="paintPane" class="modePane" hidden>
+  <button class="artPick" id="openPad"><svg viewBox="0 0 24 24"><path d="m4 17 13-13 3 3L7 20H4zM13 8l3 3M2 22h20"/></svg><span><b id="drawName">打开画板</b><small>画笔 · 橡皮 · 闭合填充</small></span></button>
+</div>
+<div id="textPane" hidden>
+<div class="edit"><textarea rows="2" id="words" aria-label="隐藏文字" dir="auto" placeholder="输入文字，回车可换行" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="count">风清气正</textarea><div class="count" id="count">4 / 40</div></div>
 <div class="fontLine">
   <select id="scriptPick" aria-label="文字语言" title="选择文字语言和排版方向">
     <option value="auto">自动识别</option><option value="zh-Hans">简体中文</option><option value="zh-Hant">繁體中文</option>
@@ -280,10 +330,11 @@ select:focus{outline:2px solid #afbdff}
   <button class="guide" id="addFont" title="选择本地 TTF、OTF、WOFF 或 WOFF2">导入字体</button>
   <input type="file" accept=".ttf,.otf,.woff,.woff2" id="fontFile" hidden>
 </div>
+</div>
 <p class="warning" role="status" hidden id="warning"></p>
-<div class="proof" title="字形预览，仅供排版，不会导出"><canvas id="typeview" role="img" aria-label="文字排版预览"></canvas><span class="corners"></span></div>
-<div class="row field"><label for="size">文字大小</label><output for="size" id="scale" class="val">100%</output></div>
-<div class="size"><input type="range" id="size" min="55" max="105" value="100" step="1" aria-label="文字大小"></div>
+<div class="proof" title="轮廓预览，不会导出"><canvas id="typeview" role="img" aria-label="隐藏轮廓预览"></canvas><span class="corners"></span></div>
+<div class="row field"><label id="sizeLabel" for="size">文字大小</label><output for="size" id="scale" class="val">100%</output></div>
+<div class="size"><input type="range" id="size" min="55" max="105" value="100" step="1" aria-labelledby="sizeLabel"></div>
 <div class="direction"><span class="field">噪点方向</span><div class="seg" role="group" aria-label="噪点方向"><button id="down" aria-pressed="true"><svg><use href="#fall"/></svg>向下</button><button id="up" aria-pressed="false"><svg style="transform:rotate(180deg)"><use href="#fall"/></svg>向上</button></div></div>
 <div class="auditRow row"><span class="summary"><svg><use href="#inspectIcon"/></svg><span id="auditText">正在检查噪点分布…</span></span><button id="details" disabled>查看结果</button></div>
 <div class="exportBox"><button id="optimize"><svg viewBox="0 0 24 24"><path d="m3 21 12-12 2 2L5 23ZM16 2v4M14 4h4M20 14v4m-2-2h4M5 6v6M2 9h6"/></svg>微信自动调参</button><button class="export" id="export"><svg><use href="#save"/></svg><span id="exportText">导出 MP4</span></button>
@@ -295,7 +346,7 @@ select:focus{outline:2px solid #afbdff}
 <input type="file" id="fileInput" hidden accept=".mp4,.mov,video/mp4,video/quicktime">
 <input type="file" id="refInput" hidden accept=".mp4,.mov,video/mp4,video/quicktime">
 <div class="row checkHeading">
-  <div><h2 id="checkName">压缩检测</h2><p id="metadata">检查暂停时是否露字，评估播放时的动态效果。</p></div>
+  <div><h2 id="checkName">压缩检测</h2><p id="metadata">检查暂停时是否露出轮廓，评估播放时的动态效果。</p></div>
   <div class="tools">
     <button class="guide" id="replaceClip" hidden>重选视频</button>
     <button class="guide" id="addReference"><svg><use href="#addIcon"/></svg><span id="refText">添加原片</span></button>
@@ -313,7 +364,7 @@ select:focus{outline:2px solid #afbdff}
     <div class="tiny">横版 MP4 / MOV · H.264 或 H.265 · 最多 1,800 帧 / 256 MB</div>
   </div>
   <div class="instructions">
-    <div><svg><use href="#inspectIcon"/></svg><div><b>只需压缩视频</b><p>从微信聊天里保存收到的视频。工具会尝试从运动中还原笔画，无需重新输入文字。</p></div></div>
+    <div><svg><use href="#inspectIcon"/></svg><div><b>只需压缩视频</b><p>从微信聊天里保存收到的视频。工具会尝试还原轮廓，自动识别完整的奔马动画。</p></div></div>
     <div><svg><use href="#compareIcon"/></svg><div><b>可选原片对照</b><p>添加发送前的同一段视频，可对照实测的运动反差。没有原片时，按理想噪点估算。</p></div></div>
   </div>
 </section>
@@ -343,7 +394,7 @@ select:focus{outline:2px solid #afbdff}
       <div class="viewerNote row"><span id="viewerNote"></span><button id="showBig" class="icon" title="放大画面" aria-label="放大画面"><svg><use href="#expand"/></svg></button></div>
     </section>
     <section class="panel findings">
-      <div class="row"><h2>暂停露字</h2><span class="signal" id="coverage"></span></div>
+      <div class="row"><h2>静帧暴露</h2><span class="signal" id="coverage"></span></div>
       <div class="resultTitle" id="staticVerdict"></div>
       <div class="row infoCells"><div>疑似帧数<b id="flagCount"></b></div><div>其中高风险<b id="highCount"></b></div><div>风险峰值<b id="peakRisk"></b></div></div>
       <div class="tools"><button class="guide" id="toWorst"></button><button class="guide" id="nextFlag">下一疑似帧<svg><use href="#forward"/></svg></button></div>
@@ -366,29 +417,30 @@ select:focus{outline:2px solid #afbdff}
 </div>
 <details class="methods">
   <summary>检测方法与局限</summary>
-  <p>仅适用于本工具生成、画面完整的横版噪点视频。自动模式从全片中寻找静止区域或区分两种运动方向，推断笔画位置。可查看「运动差分」确认字形。若还原有误，请添加同一段原片，或在视频制作页恢复相同文字和大小后按编辑区字形复核。</p>
-  <p>按照视频帧表和显示时间戳解码，每帧按原始 320 × 180 噪点网格取平均亮度。比较笔画与背景的亮度、黑白反差、纹理、轮廓边缘、边界反差及局部差异。风险值为各项差异相对经验阈值的最大倍数。达到 1 倍记为疑似，达到 2 倍记为高风险。点击图表或帧号可查看暂停画面。</p>
-  <p>常规模式取背景与笔画的平均帧间亮度变化之差。对流和交错模式在两区内比较沿不同方向预测上一帧的误差，取正确方向相对另一方向的平均误差优势。保留率为当前反差相对原片或理想值（常规 127.5，稀疏 95.625，满量程 255）的比例，可能超过 100%。保留率低于 80%、平均帧率低于 24 或近重复占比超过 7% 时提示减弱，低于 45%、低于 12 帧/秒或近重复占比超过 45% 时提示明显减弱。全画面平均变化低于 1% 算作近重复。连续停顿达到 0.25 秒且超过 2.5 个正常帧时长会提示减弱，达到 1 秒会提示明显减弱。动态指标与暂停风险需结合查看。</p>
+  <p>完整的 240 帧奔马动画会按步态周期分组，识别朝向、比例和步频，对每一帧使用对应轮廓。识别失败或有裁剪、丢帧时请勿套用静态结果。成功匹配时可在运动差分中逐帧查看重建效果。</p>
+  <p>仅适用于本工具生成、画面完整的横版噪点视频。自动模式从全片中寻找静止区域或区分两种运动方向，推断前景位置。可查看「运动差分」确认轮廓。若还原有误，请添加同一段原片，或在视频制作页恢复相同的静态内容和大小后按编辑区复核。</p>
+  <p>按照视频帧表和显示时间戳解码，每帧按原始 320 × 180 噪点网格取平均亮度。比较前景与背景的亮度、黑白反差、纹理、轮廓边缘、边界反差及局部差异。风险值为各项差异相对经验阈值的最大倍数。达到 1 倍记为疑似，达到 2 倍记为高风险。点击图表或帧号可查看暂停画面。</p>
+  <p>常规模式取背景与前景的平均帧间亮度变化之差。对流和交错模式在两区内比较沿不同方向预测上一帧的误差，取正确方向相对另一方向的平均误差优势。保留率为当前反差相对原片或理想值（常规 127.5，稀疏 95.625，满量程 255）的比例，可能超过 100%。保留率低于 80%、平均帧率低于 24 或近重复占比超过 7% 时提示减弱，低于 45%、低于 12 帧/秒或近重复占比超过 45% 时提示明显减弱。全画面平均变化低于 1% 算作近重复。连续停顿达到 0.25 秒且超过 2.5 个正常帧时长会提示减弱，达到 1 秒会提示明显减弱。动态指标与暂停风险需结合查看。</p>
   <p>统计筛查可能漏报或误报，无法保证人眼在任意设备上的观感。混帧、裁切、黑边、字幕和播放器图像增强都可能改变结果。建议用桌面 Chrome 或 Edge 打开本地文件，复看风险峰值和实际播放效果。视频仅在本机处理。</p>
 </details>
 </main>
 <dialog id="zoom" aria-label="放大查看"><div class="row"><h2 id="zoomTitle"></h2><button class="icon" aria-label="关闭放大" id="exitZoom"><svg><use href="#x"/></svg></button></div><canvas id="zoomView"></canvas></dialog>
 <dialog id="analysis" aria-labelledby="analysisTitle"><div class="row"><h2 id="analysisTitle">逐帧检查</h2><button class="icon" aria-label="关闭" id="closeAnalysis"><svg><use href="#x"/></svg></button></div>
 <p class="sub">根据当前的 240 帧预览计算，未计入平台二次压缩。</p>
-<div class="measure row"><span>笔画和背景的最大平均亮度差</span><b id="gap"></b></div>
+<div class="measure row"><span>前景和背景的最大亮度差</span><b id="gap"></b></div>
 <div class="measure row"><span>最低动态反差</span><b id="minMotion"></b></div>
 <div class="measure row"><span>风险峰值与疑似帧数</span><b id="rate"></b></div>
 <h3>运动差分</h3>
-<canvas width="320" height="180" id="difference" aria-label="标出通过运动分析还原的笔画"></canvas>
-<p class="sub">白色标示从前 60 帧运动中还原的笔画。这张分析图不会出现在视频里。点击下方按钮可查看风险最高的那一帧。</p>
+<canvas width="320" height="180" id="difference" aria-label="标出通过运动分析还原的轮廓"></canvas>
+<p class="sub" id="diffNote">白色标示从前 60 帧运动中还原的笔画。这张分析图不会出现在视频里。点击下方按钮可查看风险最高的那一帧。</p>
 <button class="export" id="jump">定位该帧</button></dialog>
 <dialog id="tuneDialog" aria-labelledby="tuneTitle">
 <div class="row"><h2 id="tuneTitle">微信视频自动调参</h2><button class="icon" id="closeTune" aria-label="关闭调参"><svg><use href="#x"/></svg></button></div>
 <p class="sub">以 720p、30 fps、约 1.5 Mbps 为目标，在本机用 H.264 模拟转码。不同设备的编码器和微信实际处理结果会有差异。</p>
 <label class="tuneLabel"><input id="allStyles" type="checkbox">同时比较全部 6 种噪点风格</label>
 <div class="tuneState"><p id="tuneState" role="status"></p><progress id="tuneMeter" value="0" max="100" hidden></progress></div>
-<div id="resultScroll" hidden><table><thead><tr><th>方案</th><th>实绘字号 · 字重 · 方向</th><th>试编 Mbps</th><th>疑似帧</th><th>峰值</th><th>反差保留</th><th>字形重合</th></tr></thead><tbody id="doneChoices"></tbody></table></div>
-<p class="sub">峰值达到 1× 视为疑似露字。反差保留与该组未压缩画面比较，字形重合度衡量从运动还原的笔画与原字形的吻合程度。导出后可在「压缩检测」中复核微信实收文件。</p>
+<div id="resultScroll" hidden><table><thead><tr><th>方案</th><th id="tuneSubject">实绘字号 · 字重 · 方向</th><th>试编 Mbps</th><th>疑似帧</th><th>峰值</th><th>反差保留</th><th>轮廓重合</th></tr></thead><tbody id="doneChoices"></tbody></table></div>
+<p class="sub">峰值达到 1× 视为疑似暴露。反差保留与该组未压缩画面比较，轮廓重合度衡量从运动还原的轮廓与原图形的吻合程度。导出后可在「压缩检测」中复核微信实收文件。</p>
 <div class="tuneActions"><button class="guide" id="backTune" hidden>保持原样</button><button class="guide" id="runTune">开始调参</button><button class="guide" id="cancelTune" hidden>取消</button><button class="export" id="applyTune" hidden>应用所选方案</button></div>
 </dialog>
 <dialog id="lab" aria-labelledby="labTitle">
@@ -414,7 +466,7 @@ select:focus{outline:2px solid #afbdff}
       <div class="row labInfo"><span id="labCaption"></span><button class="blueLink" id="labReveal" hidden>运动还原</button></div>
     </div>
     <div class="labRows">
-      <div class="labLine labLabels"><span>方案 · 每段 2 秒</span><span>疑似帧</span><span>反差保留</span><span>字形重合</span></div>
+      <div class="labLine labLabels"><span>方案 · 每段 2 秒</span><span>疑似帧</span><span>反差保留</span><span>轮廓重合</span></div>
       <div id="labOptions" role="group" aria-label="查看分段数据"></div>
       <canvas width="960" height="92" id="labChart" hidden aria-label="四组逐帧风险图，虚线表示疑似阈值"></canvas>
       <div id="labTip"></div>
@@ -424,18 +476,30 @@ select:focus{outline:2px solid #afbdff}
     <div class="labBottom"><div><b id="labDecision"></b><p id="labWhy"></p></div>
       <div class="labActions"><button class="guide" id="labJSON">导出 JSON</button><button class="export" id="labApply">应用推荐</button></div></div>
     <details><summary>怎么看这份结果？</summary>
-    <p>点击每行查看该段风险峰值帧，再切换运动还原。虚线为 1× 筛查阈值，橙色为疑似帧。每段单独评估，跨段的切换不计入反差。反差保留与同一段原片比较，字形重合用从运动估计的笔画与标准字形计算。</p>
-    <p>先排除有疑似帧、帧异常、反差保留低于 80% 或字形重合低于 90% 的组。与最高合格反差相差 2 个百分点内优先细颗粒，再看风险峰值。试压码率偏差超过 20%、未精确解码或原样回读时不给推荐。</p>
+    <p>点击每行查看该段风险峰值帧，再切换运动还原。虚线为 1× 筛查阈值，橙色为疑似帧。每段单独评估，跨段的切换不计入反差。反差保留与同一段原片比较，轮廓重合用从运动估计的笔画与标准字形计算。</p>
+    <p>先排除有疑似帧、帧异常、反差保留低于 80% 或轮廓重合低于 90% 的组。与最高合格反差相差 2 个百分点内优先细颗粒，再看风险峰值。试压码率偏差超过 20%、未精确解码或原样回读时不给推荐。</p>
     <p>JSON 只含测试编号、视频规格和测量数据，不含像素、文件名或编辑区内容。报告保存在本地，不会自动上传。</p></details>
   </div>
 </dialog>
+<dialog id="pad" aria-labelledby="padTitle">
+  <div class="row"><h2 id="padTitle">手绘轮廓</h2><button class="icon" id="padExit" aria-label="关闭画板"><svg><use href="#x"/></svg></button></div>
+  <div class="row padTools"><div class="seg" role="group" aria-label="绘制方式">
+    <button id="pen" aria-pressed="true">画笔</button><button id="solid" aria-pressed="false">闭合填充</button><button id="rubber" aria-pressed="false">橡皮</button>
+  </div><label>粗细 <input id="lineWidth" type="range" min="3" max="35" value="10"><output id="lineLabel">10</output></label></div>
+  <canvas id="board" width="960" height="540" aria-label="手绘画布，白色部分将成为隐藏轮廓"></canvas>
+  <div class="row padTools"><span id="padHint" role="status">白色部分会藏在噪点里。</span><div class="padOps"><button id="undo">撤销</button><button id="redo">重做</button><button id="emptyPad">清空</button></div></div>
+  <div class="tuneActions"><button class="guide" id="padCancel">取消</button><button class="export" id="padDone">使用轮廓</button></div>
+</dialog>
 <dialog id="manual"><div class="row"><h2>使用说明</h2><button class="icon" aria-label="关闭" id="close"><svg><use href="#x"/></svg></button></div>
+<h3>奔马动画</h3><p>蓝底是同步动作参考，只有左侧黑白噪点会写入视频。可选三档步频和两个朝向。打开「压缩检测」导入完整导出的视频，识别成功后可在「运动差分」逐帧查看各个姿势。</p>
+<h3>图片与 Logo</h3><p>选择「图像」后导入本机图片。透明素材优先提取透明通道，实底图可选深色、浅色或边缘。用阈值和平滑去掉杂点。会保留长宽比并居中，请核对蓝底轮廓。</p>
+<h3>手绘轮廓</h3><p>打开画板，用鼠标或触控笔画出轮廓。闭合填充会连接起点和终点。用橡皮擦出留白，完成后点「使用轮廓」。刷新页面会清空自定义素材。</p>
 <h3>输入想隐藏的文字</h3><p>支持多语种混排，最多 40 个字符、两行。语言选项用于选择字体回退和书写方向。长句会自动分行，回车可指定换行位置。建议每行 2 至 6 个汉字。蓝色区域只用于检查字形。</p>
-<h3>播放与暂停</h3><p>笔画与背景具有不同的运动方式。点击画面或按空格暂停，用左右方向键逐帧检查。点击「查看结果」，能定位到笔画与背景风险最高的那一帧。预览循环播放，导出始终从第 1 帧开始。</p>
+<h3>播放与暂停</h3><p>前景与背景具有不同的运动方式。点击画面或按空格暂停，用左右方向键逐帧检查。点击「查看结果」，能定位到前景与背景风险最高的那一帧。预览循环播放，导出始终从第 1 帧开始。</p>
 <h3>字体与风格</h3><p>可导入本地 TTF、OTF、WOFF、WOFF2 文件，仅本次打开有效。缺字会尝试使用系统字体，请在蓝色区域核对字形。阿拉伯文和希伯来文支持右起排版。像素方块固定使用 8 px 颗粒，适合粗体，长句建议分行。</p><h3>微信自动调参</h3><p>选择是否跨风格比较。默认保留输入和字体，比较尺寸、字重、颗粒、方向和随机噪点。按「应用所选方案」后才能影响导出。浏览器若无法编码 H.264，将仅检查原始帧。小于 1× 仅表示未触发统计阈值。</p><h3>导出与分享</h3><p>直接生成无声 H.264 视频，1280 × 720、30 帧/秒、8 秒。码率随字形略有浮动。建议直接分享原文件，平台转码、画面插帧可能影响效果。</p>
 <h3>回传标定</h3><p>用同一条标准测试片比较两种运动和两种颗粒。一次导入可得到四组数据。校准与当前文案无关。应用推荐后请再检查自己的成片。</p>
-<h3>导入微信压缩视频</h3><p>打开「压缩检测」，选择从微信保存的视频。可另加发送前原片作对照。查看「运动差分」确认字形，点击疑似帧号复核，或导出逐帧 CSV。数据仅用于筛查，具体方法见检测页下方。</p>
-<h3>离线使用</h3><p>文字和视频均在本机处理。若内嵌预览限制下载，请保存 HTML 文件后用浏览器打开。自定义文字使用本机字体。字体导入部分改编自 Veilocity（© 2025 NQR，MIT），完整许可见文件开头。</p></dialog>
+<h3>导入微信压缩视频</h3><p>打开「压缩检测」，选择从微信保存的视频。可另加发送前原片作对照。查看「运动差分」确认轮廓，点击疑似帧号复核，或导出逐帧 CSV。数据仅用于筛查，具体方法见检测页下方。</p>
+<h3>离线使用</h3><p>文字、图片和视频均在本机处理。若内嵌预览限制下载，请保存 HTML 文件后用浏览器打开。自定义文字使用本机字体。字体导入部分改编自 Veilocity（© 2025 NQR，MIT），完整许可见文件开头。</p></dialog>
 <div class="status" id="message" role="status" hidden><span id="msg"></span><a id="again" hidden>再次下载</a><button id="dismiss" aria-label="关闭提示"><svg><use href="#x"/></svg></button></div>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:-1px;top:0;width:0;height:0" aria-hidden="true">
 <symbol id="uploadIcon" viewBox="0 0 24 24"><path d="M4 15v4q0 2 2 2h12q2 0 2-2v-4M12 15V3M7 8l5-5 5 5"/></symbol>
@@ -619,15 +683,250 @@ function packMp4(sps,pps,frames,keys){
 }
 
 const styles={
-  classic:{name:'经典雪花',bg:320,fg:0,desc:'笔画静止，背景纵向移动'},
-  counter:{name:'双向对流',bg:320,fg:-320,desc:'笔画和背景向相反方向移动'},
-  cross:{name:'十字交错',bg:320,fg:1,desc:'笔画横向移动，背景纵向移动'},
-  pixel:{name:'像素方块',bg:640,fg:0,desc:'8 像素大颗粒，适合粗笔画'},
-  lateral:{name:'横向漂移',bg:1,fg:0,desc:'笔画静止，背景横向移动'},
+  classic:{name:'经典雪花',bg:320,fg:0,desc:'前景纹理固定，背景纵向移动'},
+  counter:{name:'双向对流',bg:320,fg:-320,desc:'前景和背景反向移动'},
+  cross:{name:'十字交错',bg:320,fg:1,desc:'前景横移，背景纵移'},
+  pixel:{name:'像素方块',bg:640,fg:0,desc:'8 像素大颗粒，适合粗轮廓'},
+  lateral:{name:'横向漂移',bg:1,fg:0,desc:'前景纹理固定，背景横向移动'},
   sparse:{name:'稀疏星点',bg:320,fg:0,desc:'约四分之一白点，深色背景'}
 };
+// A side-on gallop. Locations in 320 x 180 grid units. Each contact has
+// its own timing. A planted hoof stays on the ground as the trunk pitches.
+// Leave headroom for the tips of the ears at 101–105% zoom.
+function headroom(ratio){return Math.max(0,ratio-1)*86}
+function gallop(phase,ratio=1,flip=false){
+  const mask=new Uint8Array(57600),tau=2*Math.PI;
+  const p=phase-Math.floor(phase),wave=(x)=>Math.sin(tau*x);
+  const bounce=-4.0*wave(p*2+.27)+1.5*wave(p-.12);
+  const pitch=6.4*wave(p-.02),sway=2.3*wave(p*2-.24);
+  const lift=x=>bounce+pitch*(x-152)/105;
+  const joint=(x,y)=>[x+sway,y+lift(x)];
+  const map=([x,y])=>[160+(flip?-1:1)*(x-160)*ratio,90+(y-90)*ratio+headroom(ratio)];
+  // Binary scan conversion. The outline itself never reaches the MP4.
+  function poly(points){
+    const a=points.map(map),ys=a.map(v=>v[1]),hits=[];
+    const end=Math.min(180,Math.ceil(Math.max(...ys)));
+    for(let y=Math.max(0,Math.floor(Math.min(...ys)));y<end;y++){
+      const v=y+.5;hits.length=0;
+      for(let i=0,j=a.length-1;i<a.length;j=i++){
+        const A=a[i],B=a[j];
+        if((A[1]>v)!==(B[1]>v))hits.push(A[0]+(B[0]-A[0])*(v-A[1])/(B[1]-A[1]))
+      }
+      hits.sort((a,b)=>a-b);
+      for(let k=0;k+1<hits.length;k+=2){
+        const left=Math.max(0,Math.ceil(hits[k]-.5)),right=Math.min(320,Math.ceil(hits[k+1]-.5));
+        if(right>left)mask.fill(1,y*320+left,y*320+right)
+      }
+    }
+  }
+  // Cubic outlines, with straight segments for hoof walls and ear tips.
+  function path(transform,start,...curves){
+    const a=[start];
+    for(const c of curves){
+      if(c.length===2){a.push(c);continue}
+      const [x,y]=a[a.length-1];
+      for(let i=1;i<=10;i++){
+        const t=i/10,q=1-t;
+        a.push([q*q*q*x+3*q*q*t*c[0]+3*q*t*t*c[2]+t*t*t*c[4],
+                q*q*q*y+3*q*q*t*c[1]+3*q*t*t*c[3]+t*t*t*c[5]])
+      }
+    }
+    poly(a.map(([x,y])=>transform(x,y)))
+  }
+  function oval([x,y],a,b=a){
+    poly(Array.from({length:18},(_,i)=>[x+a*Math.cos(tau*i/18),y+b*wave(i/18)]))
+  }
+  function bone(a,b,r1,r2){
+    const x=b[0]-a[0],y=b[1]-a[1],len=Math.hypot(x,y)||1;
+    const edge=(v,r)=>[v[0]-y*r/len,v[1]+x*r/len];
+    poly([edge(a,r1),edge(b,r2),edge(b,-r2),edge(a,-r1)]);
+    oval(a,r1);oval(b,r2)
+  }
+  function lerp(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+  function pose(keys,t){
+    const z=(t%1)*keys.length,k=Math.floor(z),f=z-k;
+    const key=j=>keys[(k+j+keys.length)%keys.length];
+    return key(0).map((x,i)=>{
+      const a=key(-1)[i],b=key(1)[i],c=key(2)[i];
+      const next=x+.5*f*(b-a+f*(2*a-5*x+4*b-c+f*(3*x-3*b+c-a)));
+      return i===5?Math.min(157,next):next
+    })
+  }
+  // Elbow, carpus, toe, hoof rotation. The knee folds forward on recovery.
+  const fore=[
+    [193,89,225,105,267,119,-.35],[192,89,224,115,258,143,-.16],
+    [189,90,218,120,237,157,0],[184,91,202,122,202,157,0],
+    [180,91,182,121,168,157,0],[178,90,177,118,147,143,.76],
+    [182,89,190,119,155,119,1.43],[187,88,207,114,172,106,1.74],
+    [192,87,219,106,186,103,1.75],[196,85,229,96,200,108,1.48],
+    [198,84,233,90,227,121,.79],[197,86,231,94,258,112,-.32]
+  ];
+  // Stifle, hock, toe. The hock points back while the stifle comes forward.
+  const hind=[
+    [110,91,78,106,43,115,1.38],[111,94,81,112,51,128,1.06],
+    [117,96,91,116,72,141,.95],[124,98,98,120,101,141,1.03],
+    [134,95,110,117,132,132,.53],[139,91,123,111,157,133,-.18],
+    [144,92,131,117,164,153,-.05],[140,96,118,121,139,157,0],
+    [133,97,107,121,105,157,0],[121,97,93,121,71,157,.07],
+    [114,94,82,115,51,148,.55],[109,92,76,109,39,128,1.17]
+  ];
+  function leg(front,far){
+    const t=p+(far?.125:0);
+    let [x,y,kx,ky,tx,ty,angle]=pose(front?fore:hind,t);
+    const dx=far?(front?-5:5):0;
+    const root=front?joint(195+dx,73):joint(111+dx,73);
+    const upper=joint(x+dx,y),knee=[kx+dx+sway*.5,ky+lift(kx)*.47];
+    const toe=[tx+dx,ty];
+    const foot=(u,v)=>[toe[0]+u*Math.cos(angle)-v*Math.sin(angle),toe[1]+u*Math.sin(angle)+v*Math.cos(angle)];
+    const fetlock=foot(-6,-10);
+    bone(root,upper,front?15:18,front?9:11.5);
+    bone(upper,lerp(upper,knee,.48),front?8.5:10,front?6:7);
+    bone(lerp(upper,knee,.48),knee,front?6:7,4.3);
+    bone(knee,fetlock,3.35,2.8);oval(fetlock,3.65);
+    bone(fetlock,foot(-4,-5),2.9,3.1);
+    poly([foot(-8,-6),foot(-1,-6),foot(3,0),foot(-8,0),foot(-9,-2)])
+  }
+  leg(false,true);leg(true,true);
+  // Croup, loin, withers, point of shoulder, barrel and flank.
+  path(joint,[91,62],[95,49,109,46,126,50],[144,55,158,55,172,49],
+    [183,45,199,46,207,61],[218,78,209,91,197,96],
+    [183,100,174,105,157,104],[143,104,138,98,128,98],
+    [118,98,112,105,103,100],[93,94,84,78,91,62]);
+  leg(true,false);leg(false,false);
+  const headNod=4.3*wave(p-.09)+2*wave(p*2+.2),stretch=3.6*wave(p+.22);
+  const neck=(x,y)=>{
+    const f=Math.max(0,Math.min(1,(x-174)/64));
+    return [x+sway+stretch*f,y+lift(Math.min(x,216))+headNod*f]
+  };
+  path(neck,[164,53],[180,47,194,36,204,30],[215,23,227,21,241,27],
+    [251,31,251,47,240,52],[229,54,222,62,216,74],
+    [213,84,205,91,197,90],[193,70]);
+  // Poll, ears, forehead, muzzle, jaw and throat latch.
+  const tilt=.105*wave(p-.23);
+  const head=(x,y)=>{
+    const [hx,hy]=neck(238,35);
+    return [hx+(x-238)*Math.cos(tilt)-(y-35)*Math.sin(tilt),hy+(x-238)*Math.sin(tilt)+(y-35)*Math.cos(tilt)]
+  };
+  path(head,[227,32],[229,28],[222,16],[230,18,234,22,237,26],
+    [240,24],[240,13],[247,18,246,24,247,27],
+    [253,28,257,32,259,37],[262,42,267,47,275,53],
+    [281,57,280,63,276,66],[275,70,271,71,266,68],
+    [261,67,260,63,255,62],[249,61,246,56,241,55],
+    [233,56,228,51,227,43]);
+  // Wave propagation follows the crest and the free ends of mane and tail.
+  for(let j=0;j<8;j++){
+    const x=234-j*6.4,y=25+j*j*.36;
+    const d=wave(2*p-j*.12),l=19+(j%3)*5;
+    path(neck,[x+5,y+2],[x-6,y-8+d*4,x-14,y-1,x-l,y-4+d*4],
+      [x-l+7,y+3+d*3,x-15,y+5,x-5,y+9],[x+4,y+8])
+  }
+  const tail=(x,y)=>{
+    const f=Math.min(1,(98-x)/72);
+    return [x+sway,y+lift(96)*(1-f)+f*(8*wave(p*2-f*.52)+6*wave(p-f*.4))]
+  };
+  path(tail,[100,56],[82,51,69,64,54,58],[40,54,30,55,17,64],
+    [30,61,33,68,45,70],[36,70,24,77,14,74],[30,88,46,83,57,78],
+    [47,85,40,90,30,90],[58,95,64,78,79,74],[87,71,89,67,98,68]);
+  path(tail,[91,59],[62,55,52,44,30,51],[53,51,56,62,74,68],[88,67]);
+  return mask
+}
+
+function silhouette(s,n){return s.poses?s.poses[n%s.poses.length]:s.ink}
+function binaryMask(s,n=0){return silhouette(s,n).map(v=>+(v!==2))}
+function horseTexture(size,seed,dir,style,coarse,period,flip){
+  const s=makeTexture(new Uint8Array(57600).fill(1),seed,dir,style,coarse);
+  const pigment=s.ink,poses=[];
+  for(let i=0;i<period;i++){
+    const mask=gallop(i/period,size/100,flip);
+    if(s.block===2)for(let y=0;y<180;y+=2)for(let x=0;x<320;x+=2){
+      const j=320*y+x;
+      mask[j]=mask[j+1]=mask[j+320]=mask[j+321]=+(mask[j]+mask[j+1]+mask[j+320]+mask[j+321]>=2)
+    }
+    poses.push(mask.map((v,j)=>v?pigment[j]:2))
+  }
+  return {...s,ink:poses[0],scale:size,poses,period,flip}
+}
+// Scale a centered binary silhouette after image extraction or freehand edits.
+// Suppress isolated cells where compression would turn edges into speckles.
+function fitDrawing(mask,size,smooth=0){
+  const out=new Uint8Array(57600),scale=size/100;
+  for(let y=0;y<180;y++)for(let x=0;x<320;x++){
+    const u=Math.floor(160+(x+.5-160)/scale),v=Math.floor(90+(y+.5-90)/scale);
+    if(u>=0&&u<320&&v>=0&&v<180)out[y*320+x]=mask[v*320+u]
+  }
+  for(let pass=0;pass<smooth;pass++){
+    const src=out.slice();
+    for(let y=1;y<179;y++)for(let x=1;x<319;x++){
+      const i=y*320+x;
+      let count=0;
+      for(let j=i-320;j<=i+320;j+=320)count+=src[j-1]+src[j]+src[j+1];
+      out[i]=+(count>=5)
+    }
+  }
+  return out
+}
+function buildArtwork(size,seed,dir,probe,opt){
+  const horse=opt.kind==='horse';
+  const fail=error=>({scene:makeTexture([],seed,dir,'classic'),error});
+  if(!horse&&!opt.bitmap)return fail(opt.kind==='image'?'导入图片后预览轮廓。':'点击「打开画板」绘制图形。');
+  let scale=size;
+  for(let t=0;t<8;t++){
+    const s=horse?horseTexture(scale,seed,dir,opt.style,opt.coarse,opt.period,opt.flip):
+      makeTexture(fitDrawing(opt.bitmap,scale,opt.smooth),seed,dir,opt.style,opt.coarse);
+    s.scale=scale;s.kind=opt.kind;
+    const area=s.ink.reduce((n,x)=>n+(x!==2),0);
+    if(area<65)return fail('轮廓太少，请加粗、放大或调整提取方式。');
+    const est=budget(s,probe,horse?24:10).min;
+    if(est<1.46&&area<33400)return {scene:s,factor:scale/size};
+    if(scale<=45)break;
+    scale=Math.max(45,Math.floor(scale*Math.max(.70,Math.min(.94,1.36/est))))
+  }
+  return fail('当前轮廓太复杂，建议简化轮廓或使用较粗颗粒。')
+}
+
+// All input pixels are local. The crop is downsampled before any analysis.
+// Alpha works for transparent marks. For a photograph, use tone or edges.
+function readShape(rgba,w,h,mode,threshold){
+  let transparent=0,border=0,light=0;
+  const tone=new Uint8Array(w*h),a=new Uint8Array(w*h);
+  for(let i=0;i<tone.length;i++){
+    const k=i*4;
+    a[i]=rgba[k+3];tone[i]=Math.round(.2126*rgba[k]+.7152*rgba[k+1]+.0722*rgba[k+2]);
+    transparent+=a[i]<64;
+    if(i<w||i>=w*(h-1)||i%w===0||i%w===w-1){border++;light+=tone[i]>128}
+  }
+  if(mode==='auto')mode=transparent>tone.length*.025?'alpha':light>=border/2?'dark':'light';
+  const bits=new Uint8Array(w*h);
+  let x0=w,x1=-1,y0=h,y1=-1;
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+    let yes=false;
+    if(mode==='edge'){
+      if(x>=2&&y>=2&&x<w-2&&y<h-2){
+        const grad=v=>Math.abs(v[i-2]-v[i+2])+Math.abs(v[i-2*w]-v[i+2*w]);
+        yes=grad(a)>=threshold||a[i]>=64&&grad(tone)>=threshold
+      }
+    }else if(mode==='alpha')yes=a[i]>=threshold;
+    else yes=a[i]>=48&&(mode==='dark'?tone[i]<=threshold:tone[i]>=threshold);
+    if(yes){bits[i]=1;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  }
+  const out=new Uint8Array(57600);
+  if(x1>=x0){
+    const u=x1-x0+1,v=y1-y0+1,fit=Math.min(282/u,148/v);
+    for(let y=0;y<180;y++)for(let x=0;x<320;x++){
+      const cx=x0+u/2+(x+.5-160)/fit,cy=y0+v/2+(y+.5-90)/fit;
+      let hits=0;
+      for(const dx of [-.28,.28])for(const dy of [-.28,.28]){
+        const xx=Math.floor(cx+dx/fit),yy=Math.floor(cy+dy/fit);
+        if(xx>=0&&xx<w&&yy>=0&&yy<h)hits+=bits[yy*w+xx]
+      }
+      out[y*320+x]=+(hits>=2)
+    }
+  }
+  return {mode,mask:out}
+}
+
 function raster(s,n,out=new Uint8Array(57600)){
-  const {ink,flow,fg=0,bg=s.dir*320,layer}=s;
+  const ink=silhouette(s,n),{flow,fg=0,bg=s.dir*320,layer}=s;
   const sh=(d,len)=>((len-(n*d)%len)%len);
   const bOff=sh(bg,flow.length),aOff=layer?sh(fg,layer.length):0;
   if(bg%320===0&&fg%320===0){
@@ -701,7 +1000,7 @@ function randomizer(seed){
 function makeTexture(input,seed,dir,style='classic',coarse=false){
   const mode=styles[style],rand=randomizer(seed||58929),ink=new Uint8Array(57600).fill(2);
   const block=style==='pixel'||coarse?2:1,sparse=style==='sparse',step=coarse&&style!=='pixel'?2:1;
-  const bg=mode.bg*dir*step,fg=mode.fg*dir*step;
+  const bg=mode.bg*dir*step,fg=mode.fg?mode.fg*dir*step:0;
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}};
   function plane(m){
     const horiz=Math.abs(m)<320,W=horiz?480:320,H=horiz?180:240*block;
@@ -793,6 +1092,7 @@ function splitWords(t,lang){
 }
 
 function buildScene(text,size,seed,dir,base,probe,opt){
+  if(opt.kind&&opt.kind!=='text')return buildArtwork(size,seed,dir,probe,opt);
   const lines=splitWords(text,opt.lang);
   const fail=error=>({scene:makeTexture([],seed,dir,'classic'),error});
   if(!text.trim())return fail('请输入要隐藏的文字。');
@@ -859,7 +1159,7 @@ const scripts={
 };
 const rtlText=(lang,text)=>lang==='ar'||lang==='he'||(lang==='auto'&&/^[^\p{Letter}]*[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(text));
 function look(){
-  return {coarse:byId('grain').value==='8',style:byId('stylePick').value,lang:byId('scriptPick').value,family:byId('fontFamily').value,weight:+byId('weightPick').value}
+  return {...projectOptions(),coarse:byId('grain').value==='8',style:byId('stylePick').value,lang:byId('scriptPick').value,family:byId('fontFamily').value,weight:+byId('weightPick').value}
 }
 
 const byId=id=>document.getElementById(id);
@@ -871,11 +1171,140 @@ const pixels=new Uint32Array(grid.data.buffer),dots=new Uint8Array(57600),probe=
 const dark=new Uint32Array(new Uint8Array([0,0,0,255]).buffer)[0];
 let seed=0,dir=1,scene=original,playing=false,frame=0,epoch=0,raf=0,job=0,editPending=0;
 let url=null,toastTimer=0,valid=true,exporting=false;
+let kind='horse',inputPixels=null,artwork=null,handMask=null,imageTicket=0;
+const presets=new Map(),settings=document.querySelector('.settings');
+const kindButtons=[...byId('kindBar').children];
+const artControls=['kindBar','cutMode','cutLevel','cleanArt','chooseArt','openPad','facing','pace'];
+function projectOptions(){
+  return {kind,bitmap:kind==='paint'?handMask:artwork,smooth:kind==='image'?+byId('cleanArt').value:0,
+    flip:byId('facing').value==='left',period:+byId('pace').value}
+}
+function switchKind(next,reset=false){
+  if(exporting)return;
+  if(!reset&&kind!==next)presets.set(kind,{seed,dir,size:+size.value,style:byId('stylePick').value,grain:byId('grain').value});
+  kind=next;settings.dataset.mode=kind;
+  const cfg=!reset&&presets.get(kind)||{seed:kind==='text'?0:12345,dir:1,size:100,style:'classic',grain:'4'};
+  seed=cfg.seed;dir=cfg.dir;size.value=cfg.size;frame=0;
+  byId('stylePick').value=cfg.style;byId('grain').value=cfg.grain;
+  for(const b of kindButtons){
+    const show=b.dataset.kind===kind;
+    byId(b.dataset.kind+'Pane').hidden=!show;b.setAttribute('aria-pressed',String(show))
+  }
+  if(reset){
+    if(kind==='text'){
+      byId('scriptPick').value=byId('fontFamily').value='auto';
+      byId('weightPick').value='900';words.value='风清气正'
+    }else if(kind==='image'){
+      byId('cutMode').value='auto';byId('cutLevel').value=128;byId('cleanArt').value='1';extractShape()
+    }else if(kind==='horse'){byId('pace').value='20';byId('facing').value='right'}
+  }
+  byId('sizeLabel').textContent=kind==='text'?'文字大小':'轮廓大小';
+  byId('previewTip').textContent=kind==='horse'?'看马腿的收放和马鬃的起伏。点击画面暂停，对照蓝底轮廓。':'注视画面中央，播放时图形浮现，暂停时隐入噪点。';
+  byId('tuneSubject').textContent=kind==='text'?'实绘字号 · 字重 · 方向':'实绘比例 · 方向';
+  dismiss();render();setPlaying(!matchMedia('(prefers-reduced-motion:reduce)').matches&&valid)
+}
+kindButtons.forEach(b=>b.onclick=()=>{if(kind!==b.dataset.kind)switchKind(b.dataset.kind)});
+byId('reset').onclick=()=>switchKind(kind,true);
+byId('pace').onchange=byId('facing').onchange=change;
+const sourceButton=byId('chooseArt'),artInput=byId('artInput');
+function extractShape(){
+  const mode=byId('cutMode').value,th=+byId('cutLevel').value;
+  const result=inputPixels&&readShape(inputPixels.data,inputPixels.width,inputPixels.height,mode,th);
+  artwork=result?.mask||null;
+  byId('cutText').textContent=({dark:'深色',light:'浅色',alpha:'透明度',edge:'边缘'})[result?.mode]||'阈值';
+  byId('cutValue').textContent=th;progress(byId('cutLevel'))
+}
+async function importArt(file){
+  if(exporting||!file)return;
+  const ticket=++imageTicket;
+  if(file.size>24*1024*1024||!(/image\/(png|jpeg|webp|svg\+xml|bmp)/i.test(file.type)||/\.(png|jpe?g|webp|svg|bmp)$/i.test(file.name))){
+    toast('请选择 24 MB 以内的 PNG、JPG、WebP、BMP 或 SVG 图片。');return
+  }
+  const src=URL.createObjectURL(file),img=new Image();
+  try{
+    img.src=src;await img.decode();
+    if(ticket!==imageTicket||exporting)return;
+    const w=img.naturalWidth,h=img.naturalHeight;
+    if(!w||!h||w*h>64000000)throw Error('Image dimensions');
+    const c=document.createElement('canvas'),r=Math.min(960/w,540/h);
+    c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
+    const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);
+    inputPixels=g.getImageData(0,0,c.width,c.height);
+    const mini=byId('miniArt'),ctx=mini.getContext('2d'),factor=Math.min(104/w,88/h);
+    ctx.clearRect(0,0,104,88);ctx.drawImage(img,(104-w*factor)/2,(88-h*factor)/2,w*factor,h*factor);mini.hidden=false;
+    byId('imgName').textContent=file.name;byId('cutMode').value='auto';byId('cutLevel').value='128';
+    extractShape();
+    if(kind==='image'){render();if(valid)setPlaying(!matchMedia('(prefers-reduced-motion:reduce)').matches)}
+  }catch{if(ticket===imageTicket)toast('图片未能解码，请使用完整的本地图片或将 Logo 导出为透明 PNG。')}
+  finally{URL.revokeObjectURL(src)}
+}
+sourceButton.onclick=()=>artInput.click();
+artInput.onchange=()=>{const f=artInput.files[0];artInput.value='';importArt(f)};
+for(const type of ['dragenter','dragover','dragleave','drop'])sourceButton.addEventListener(type,e=>{
+  e.preventDefault();sourceButton.classList.toggle('over',type==='dragover'||type==='dragenter');
+  if(type==='drop')importArt(e.dataTransfer.files[0])
+});
+byId('cutMode').onchange=byId('cutLevel').oninput=()=>{extractShape();change()};
+byId('cleanArt').onchange=change;
+;(()=>{
+  const $=byId,pad=$('pad'),board=$('board'),g=board.getContext('2d',{willReadFrequently:true});
+  let tool='pen',saved=[],strokes=[],redo=[],active=null,resume=false;
+  function repaint(){
+    g.clearRect(0,0,960,540);g.lineCap=g.lineJoin='round';
+    for(const stroke of active?[...strokes,active]:strokes){
+      if(stroke.kind==='clear'){g.clearRect(0,0,960,540);continue}
+      g.globalCompositeOperation=stroke.kind==='rubber'?'destination-out':'source-over';
+      g.strokeStyle=g.fillStyle='white';g.lineWidth=stroke.width*3;
+      const points=stroke.points;g.beginPath();g.moveTo(...points[0]);
+      if(points.length===1)g.lineTo(points[0][0]+.01,points[0][1]);
+      for(let i=1;i<points.length;i++)g.lineTo(...points[i]);
+      if(stroke.kind==='solid'&&points.length>2){g.closePath();g.fill('evenodd')}
+      g.stroke()
+    }
+    $('undo').disabled=!strokes.length;$('redo').disabled=!redo.length;
+    $('emptyPad').disabled=!strokes.length||strokes[strokes.length-1].kind==='clear'
+  }
+  function point(e){const b=board.getBoundingClientRect();return [(e.clientX-b.left)*960/b.width,(e.clientY-b.top)*540/b.height]}
+  board.onpointerdown=e=>{
+    if(active||e.button!==0)return;
+    board.setPointerCapture(e.pointerId);active={kind:tool,width:+$('lineWidth').value,points:[point(e)],id:e.pointerId};repaint()
+  };
+  board.onpointermove=e=>{
+    if(active?.id!==e.pointerId)return;active.points.push(point(e));repaint()
+  };
+  board.onpointerup=e=>{
+    if(active?.id!==e.pointerId)return;
+    active.points.push(point(e));strokes.push(active);active=null;redo=[];repaint()
+  };
+  board.onpointercancel=board.onlostpointercapture=e=>{if(active?.id===e.pointerId){active=null;repaint()}};
+  for(const name of ['pen','solid','rubber'])$(name).onclick=()=>{
+    tool=name;for(const n of ['pen','solid','rubber'])$(n).setAttribute('aria-pressed',String(n===name));
+    $('padHint').textContent=name==='solid'?'松手后自动闭合并填充。':name==='rubber'?'擦去不需要的部分。':'白色部分会藏在噪点里。'
+  };
+  $('lineWidth').oninput=()=>{$('lineLabel').textContent=$('lineWidth').value;progress($('lineWidth'))};
+  $('undo').onclick=()=>{if(strokes.length)redo.push(strokes.pop());repaint()};
+  $('redo').onclick=()=>{if(redo.length)strokes.push(redo.pop());repaint()};
+  $('emptyPad').onclick=()=>{strokes.push({kind:'clear'});redo=[];repaint()};
+  $('openPad').onclick=()=>{
+    resume=playing;setPlaying(false);redo=[];active=null;strokes=saved.slice();repaint();
+    $('pen').click();$('lineWidth').oninput();pad.showModal()
+  };
+  $('padDone').onclick=()=>{
+    const s=readShape(g.getImageData(0,0,960,540).data,960,540,'alpha',128).mask;
+    if(!s.some(Boolean)){$('padHint').textContent='先画一个轮廓，再使用。';return}
+    handMask=s;saved=strokes.slice();$('drawName').textContent='继续编辑手绘轮廓';
+    render();resume=valid&&!matchMedia('(prefers-reduced-motion:reduce)').matches;pad.close()
+  };
+  $('padExit').onclick=$('padCancel').onclick=()=>pad.close();
+  pad.onclose=()=>setPlaying(resume)
+})();
+
 function progress(el){el.style.setProperty('--progress',(100*(+el.value-el.min)/(el.max-el.min))+'%')}
 function formatTime(i){return '00:'+String(Math.floor(i/30)).padStart(2,'0')}
 function drawFrame(n){
   frame=(n+240)%240;
   raster(scene,frame,dots);
+  if(scene.poses)drawProof();
   for(let p=0;p<dots.length;p++)pixels[p]=dots[p]?0xffffffff:dark;
   ctx.putImageData(grid,0,0);
   seek.value=frame;progress(seek);
@@ -889,18 +1318,21 @@ function drawFrame(n){
 function drawProof(){
   const rect=proof.getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1);
   if(!rect.width||!rect.height)return;
-  proof.width=Math.round(rect.width*dpr);proof.height=Math.round(rect.height*dpr);
-  const g=proof.getContext('2d');
+  const w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
+  if(proof.width!==w||proof.height!==h){proof.width=w;proof.height=h}
+  const ink=silhouette(scene,frame);
+  const g=proof.getContext('2d');g.clearRect(0,0,w,h);
   let top=180,bottom=-1;
-  for(let i=0;i<57600;i++)if(scene.ink[i]!==2){top=Math.min(top,Math.floor(i/320));bottom=Math.max(bottom,Math.floor(i/320))}
+  for(let i=0;i<57600;i++)if(ink[i]!==2){top=Math.min(top,Math.floor(i/320));bottom=Math.max(bottom,Math.floor(i/320))}
   if(bottom<0)return;
+  if(scene.poses){top=0;bottom=179}
   const s=Math.min(proof.width/320,proof.height/Math.max(100,bottom-top+1));
   const dx=(proof.width-320*s)/2,dy=(proof.height-(top+bottom+1)*s)/2;
   g.fillStyle='#fff';
   for(let y=0;y<180;y++){
     for(let x=0;x<320;){
-      if(scene.ink[y*320+x]===2){x++;continue}
-      const x0=x;while(x<320&&scene.ink[y*320+x]!==2)x++;
+      if(ink[y*320+x]===2){x++;continue}
+      const x0=x;while(x<320&&ink[y*320+x]!==2)x++;
       const a=Math.round(x0*s+dx),b=Math.round(y*s+dy);
       g.fillRect(a,b,Math.round(x*s+dx)-a,Math.round((y+1)*s+dy)-b)
     }
@@ -931,11 +1363,14 @@ function render(){
   const note=build.error||(build.factor&&build.factor<1?'为控制码率，实际绘制大小为 '+build.scene.scale+'%。':'');
   byId('optimize').disabled=!valid||exporting;
   byId('warning').textContent=note;byId('warning').hidden=!note;
-  words.setAttribute('aria-invalid',String(!valid));exportBtn.disabled=!valid||exporting;
+  words.setAttribute('aria-invalid',String(kind==='text'&&!valid));exportBtn.disabled=!valid||exporting;
   byId('count').textContent=lettersOf(words.value.replace(/[\r\n]/g,'')).length+' / 40';
   byId('scale').textContent=size.value+'%';progress(size);
   byId('down').setAttribute('aria-pressed',String(dir===1));byId('up').setAttribute('aria-pressed',String(dir===-1));
-  scene=build.scene;drawProof();drawFrame(frame);scheduleInspection();
+  scene=build.scene;
+  byId('strideLabel').textContent=(240/+byId('pace').value)+' 个步态周期 · 8 秒';
+  if(!scene.poses)drawProof();
+  drawFrame(frame);scheduleInspection();
 }
 function change(){
   dismiss();
@@ -948,6 +1383,7 @@ function toast(m,download=false){
 }
 function lock(v){
   exporting=v;
+  for(const id of artControls)byId(id).inert=v;
   for(const el of [words,size,byId('shuffle'),byId('reset'),byId('down'),byId('up'),byId('addFont'),byId('optimize'),...picks.map(byId),...byId('swatches').children])el.disabled=v;
   exportBtn.disabled=!valid;
   if(!v)renderSwatches();
@@ -958,7 +1394,7 @@ async function save(){
   if(exporting){job++;lock(false);toast('导出已取消');return}
   if(editPending)render();if(!valid)return;
   dismiss();const id=++job;lock(true);
-  const filename='黑白噪点_'+new Date().toTimeString().slice(0,8).replaceAll(':','')+'.mp4';
+  const filename=({horse:'NoiseGlyph-奔马_',text:'黑白噪点_',paint:'NoiseGlyph-手绘_',image:'NoiseGlyph-图像_'})[kind]+new Date().toTimeString().slice(0,8).replaceAll(':','')+'.mp4';
   try{
     const data=await encodeMovie(scene,n=>{
       if(job===id)byId('exportText').textContent='取消导出 · '+Math.round(100*n/240)+'%'
@@ -992,13 +1428,12 @@ seek.onpointerdown=()=>setPlaying(false);seek.oninput=()=>{setPlaying(false);dra
 words.oninput=size.oninput=change;
 byId('shuffle').onclick=()=>{seed=(Math.random()*4294967295>>>0)||1;change()};
 byId('up').onclick=()=>{dir=-1;change()};byId('down').onclick=()=>{dir=1;change()};
-byId('reset').onclick=()=>{byId('scriptPick').value=byId('fontFamily').value='auto';byId('weightPick').value='900';byId('stylePick').value='classic';byId('grain').value='4';words.value='风清气正';size.value=100;seed=0;dir=1;frame=0;dismiss();render();setPlaying(!matchMedia('(prefers-reduced-motion:reduce)').matches)};
 byId('help').onclick=()=>manual.showModal();byId('close').onclick=()=>manual.close();
 manual.addEventListener('click',e=>{if(e.target!==manual)return;const b=manual.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)manual.close()});
 byId('full').onclick=fullscreen;document.addEventListener('fullscreenchange',fsState);
 byId('dismiss').onclick=dismiss; exportBtn.onclick=save;
 document.addEventListener('keydown',e=>{
-  if(byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.tagName==='SELECT'||tuneDialog.open)return;
+  if(byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
   if(e.code==='Space'&&(!e.target.matches('button')||e.target===play)){e.preventDefault();if(!e.repeat)setPlaying(!playing)}
   else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target!==size){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
   else if(e.key==='Enter'&&e.target===screen){e.preventDefault();setPlaying(!playing)}
@@ -1010,17 +1445,17 @@ let inspection=null,scanTimer=0,auditSerial=0;
 function scheduleInspection(){
   clearTimeout(scanTimer);inspection=null;
   const ticket=++auditSerial;
-  byId('auditText').textContent=valid?'正在检查噪点分布…':'等待有效文字';
+  byId('auditText').textContent=valid?'正在检查噪点分布…':'等待有效内容';
   byId('details').disabled=true;
   if(!valid)return;
   const s=scene;
   scanTimer=setTimeout(async()=>{
-    const mask=s.ink.map(x=>+(x!==2)),part=parts(mask,s.block||1);
-    const dirProbe=s.fg?directionProbe(mask,s):null;
+    const profiles=frameProfiles(s.poses?strideTrack(s).poses:[binaryMask(s)],s.block||1,s.fg?s:null);
     let worst=0,maxDelta=0,peak=-1,count=0,minGap=Infinity,previous=null;
     for(let n=0;n<240;n++){
       if(ticket!==auditSerial)return;
       const f=raster(s,n).map(x=>x*255);
+      const {mask,part,probe:dirProbe}=profiles[n%profiles.length];
       const row=oneFrame(f,previous,mask,part);
       maxDelta=Math.max(maxDelta,row.lum);
       if(row.risk>peak){peak=row.risk;worst=n}
@@ -1045,7 +1480,9 @@ byId('details').onclick=()=>{
   byId('jump').textContent='暂停在第 '+(worst+1)+' 帧';
   const el=byId('difference'),g=el.getContext('2d'),image=g.createImageData(320,180);
   const map=new Uint32Array(image.data.buffer);
-  const reconstructed=findInk(Array.from({length:60},(_,i)=>raster(scene,i).map(x=>x*255)));
+  const reconstructed=scene.poses?{mask:phaseFields(planeFrames(scene),scene.bg,scene.period,scene.block,scene.style==='sparse')[worst%scene.period]}:
+    findInk(Array.from({length:60},(_,i)=>raster(scene,i).map(x=>x*255)));
+  byId('diffNote').textContent=scene.poses?'白色是从相同步态的多帧中恢复的峰值帧轮廓。该图不会写入视频。':'白色是从前 60 帧运动中还原的轮廓。该图不会写入视频。';
   for(let i=0;i<map.length;i++)map[i]=reconstructed.mask[i]?0xffffffff:dark;
   g.putImageData(image,0,0);
   auditDialog.showModal()
@@ -1152,7 +1589,8 @@ function planeFrames(s){return Array.from({length:240},(_,k)=>raster(s,k).map(x=
 function knownTrack(s){return {block:s.block||1,directional:!!s.fg,bg:s.bg,fg:s.fg,sparse:s.style==='sparse'}}
 async function evaluateChoice(choice,simulate,signal,notify){
   const s=choice.scene,mask=s.ink.map(x=>+(x!==2)),known=knownTrack(s);
-  const raw=planeFrames(s),baseline=quickBaseline(raw,mask,known);
+  const raw=planeFrames(s),track=s.poses?strideTrack(s):null;
+  const baseline=track?strideBaseline(raw,track):quickBaseline(raw,mask,known);
   aborted(signal);
   let frames=raw,mbps=null;
   if(simulate){
@@ -1167,8 +1605,9 @@ async function evaluateChoice(choice,simulate,signal,notify){
     ({frames,mbps}=trial)
   }
   aborted(signal);
-  const recovered=findInk(frames);
-  const overlap=recovered.good?similarity(mask,recovered.mask):0;
+  const recovered=track||findInk(frames);
+  const overlap=track?sequenceDice(track.poses,phaseFields(frames,s.bg,s.period,s.block,known.sparse)):recovered.good?similarity(mask,recovered.mask):0;
+  if(track)Object.assign(track,{ideal:baseline,sim:overlap});
   const target={movie:trialMovie(),frames,motion:{...recovered,...known}};
   const res=await measureTarget(target,null,mask,true,signal,(k,n)=>notify((simulate?.85:0)+(simulate?.15:1)*k/n));
   const rate=Math.max(0,res.retention*res.baseline/Math.max(1,baseline));
@@ -1181,7 +1620,7 @@ async function evaluateChoice(choice,simulate,signal,notify){
 }
 function tuneChoices(all){
   const opt=look(),a=+size.value,v=words.value;
-  const alt=opt.weight===900?700:900;
+  const alt=kind==='text'?(opt.weight===900?700:900):opt.weight;
   const cases=[[opt.style,a,opt.weight,seed,dir,opt.coarse],[opt.style,a,opt.weight,48347,-dir,!opt.coarse],
     [opt.style,Math.max(55,a-8),alt,25127,dir,opt.coarse],[opt.style,Math.min(105,a+6),opt.weight,95731,dir,!opt.coarse]];
   if(all)for(const name of Object.keys(styles))if(name!==opt.style)cases.push([name,a,opt.weight,37135,dir,!!styles[name].fg]);
@@ -1210,7 +1649,7 @@ function fillTable(list){
     radio.setAttribute('aria-label','选择第 '+(i+1)+' 组');
     const label=document.createElement('label');label.append(radio,styles[p.style].name+" · "+(p.scene.block===2?8:4)+"px");
     const a=document.createElement('td');a.append(label);tr.append(a);
-    const vals=[p.scene.scale+'% · '+p.weight+' · '+(p.d>0?'正':'反'),p.mbps==null?'—':p.mbps.toFixed(2),p.cut+' / 240',p.max.toFixed(2)+'×',p.rate.toFixed(1)+'%',(100*p.overlap).toFixed(1)+'%'];
+    const vals=[p.scene.scale+'% · '+(kind==='text'?p.weight+' · ':'')+(p.d>0?'正':'反'),p.mbps==null?'—':p.mbps.toFixed(2),p.cut+' / 240',p.max.toFixed(2)+'×',p.rate.toFixed(1)+'%',(100*p.overlap).toFixed(1)+'%'];
     vals.forEach((v,k)=>{const td=document.createElement('td');td.textContent=v;tr.append(td);if(k===2&&p.cut||k===5&&p.overlap<.72||k===1&&p.mbps!=null&&Math.abs(p.mbps-1.5)>.3)td.className='danger'});
     tr.onclick=()=>{radio.checked=true};tr.className=flag?'dubious':'';body.append(tr)
   });
@@ -1221,13 +1660,13 @@ async function autoTune(){
   tuning=new AbortController();const {signal}=tuning;
   ranked=[];fillTable([]);tuneButtons(true);
   const state=byId('tuneState'),meter=byId('tuneMeter');
-  meter.value=0;state.textContent='正在筛选字号、字重、方向和随机排列…';
+  meter.value=0;state.textContent='正在筛选大小、颗粒、方向和随机排列…';
   byId('applyTune').hidden=true;byId('backTune').hidden=true;
   let simulate=true,why='';
   try{
     await pauseWork();
     const choices=tuneChoices(byId('allStyles').checked);
-    if(!choices.length)throw Error('没有符合目标码率的组合，请减少字数或改用较粗颗粒。');
+    if(!choices.length)throw Error('没有符合目标码率的组合，请简化轮廓或改用较粗颗粒。');
     for(let i=0;i<choices.length;i++){
       aborted(signal);
       const choice=choices[i];
@@ -1251,7 +1690,7 @@ async function autoTune(){
     ranked.sort((a,b)=>((a.cut>0)-(b.cut>0))||((a.overlap<.72)-(b.overlap<.72))||b.score-a.score);
     fillTable(ranked);
     const best=ranked[0];
-    state.textContent=(why||'已对每组完成本地 H.264 试编码及 240 帧回读。')+' '+(best.cut||best.overlap<.72||best.rate<80||simulate&&Math.abs(best.mbps-1.5)>.3?'最优组仍需复核。':'已按露字风险、字形重合度和动态反差排序。')+(simulate&&ranked.some(q=>Math.abs(q.mbps-1.5)>.3)?' 红色码率偏差超过 20%，已重试并降低推荐分。':'');
+    state.textContent=(why||'已对每组完成本地 H.264 试编码及 240 帧回读。')+' '+(best.cut||best.overlap<.72||best.rate<80||simulate&&Math.abs(best.mbps-1.5)>.3?'最优组仍需复核。':'已按露字风险、轮廓重合度和动态反差排序。')+(simulate&&ranked.some(q=>Math.abs(q.mbps-1.5)>.3)?' 红色码率偏差超过 20%，已重试并降低推荐分。':'');
     byId('applyTune').hidden=false;byId('backTune').hidden=false
   }catch(e){
     state.textContent=signal.aborted?'已取消，保留原参数。':e.message;ranked=[];fillTable([])
@@ -1260,7 +1699,7 @@ async function autoTune(){
 function openTune(){
   if(editPending)render();if(!valid||exporting||fontPending)return;
   tuneBackup=playing;setPlaying(false);ranked=[];fillTable([]);
-  byId('tuneState').textContent='默认测试当前风格的 4 组设置。可加入另外 5 种风格，保留所选语言、字体和文字。';
+  byId('tuneState').textContent='默认测试当前风格的 4 组设置。可加入另外 5 种风格，保留当前的内容和动画设置。';
   byId('applyTune').hidden=byId('backTune').hidden=true;
   tuneButtons(false);tuneDialog.showModal()
 }
@@ -1279,7 +1718,7 @@ byId('applyTune').onclick=()=>{
   toast('已应用 '+styles[choice.style].name+' · '+choice.scene.scale+'% · '+(choice.simulated?'试转码':'原始帧')+'疑似 '+choice.cut+' 帧')
 };
 
-render();setPlaying(!matchMedia('(prefers-reduced-motion:reduce)').matches);
+switchKind('horse',true);
 
 // Non-fragmented ISO BMFF. Follow sample tables in decoding order, then put
 // B-frames back in presentation order using ctts and the decoder timestamps.
@@ -1685,6 +2124,154 @@ function oneFrame(y,prev,mask,part){
   return {lum,con,grad,contour,bandGap,spotY,spotC,risk,cause,inner,outer,motion:outer-inner,
     flat:prev!==null&&(moveI+moveO)/57600<2.55}
 }
+// Estimate the velocity of the larger background from multiple short pairs.
+function fieldVelocity(frames,mask=null,bg=null){
+  const choices=[0,320,-320,640,-640,1,-1,2,-2].filter(x=>x!==bg);
+  const losses=choices.map(d=>{
+    let sum=0,count=0;
+    for(let k=3;k<frames.length;k+=13){
+      const a=frames[k],b=frames[k-1],m=mask?.[k%mask.length];
+      for(let i=645;i<56950;i+=29){
+        if(m&&(!m[i]||!m[i-d]))continue;
+        sum+=Math.abs(a[i]-b[i-d]);count++
+      }
+    }
+    return {d,loss:sum/Math.max(1,count)}
+  });
+  return losses.sort((a,b)=>a.loss-b.loss)[0]
+}
+// Fold residuals by stride phase, not across the whole clip. Estimate both
+// temporal directions so newly revealed background isn't counted as a leg.
+function phaseFields(frames,bg,period,block,sparse,subset=false){
+  const planes=[];
+  for(let phase=0;phase<period;phase++){
+    if(subset&&phase%3)continue;
+    const fwd=new Uint16Array(57600),rev=new Uint16Array(57600),cycle=new Uint16Array(57600);
+    let na=0,nb=0;
+    for(let k=phase;k<frames.length;k+=period){
+      const y=frames[k],a=frames[k-1],b=frames[k+1];
+      if(k>=period){const prev=frames[k-period];for(let i=0;i<57600;i++)cycle[i]+=Math.abs(y[i]-prev[i])}
+      if(a){na++;for(let i=640;i<56960;i++)fwd[i]+=Math.abs(y[i]-a[i-bg])}
+      if(b){nb++;for(let i=640;i<56960;i++)rev[i]+=Math.abs(y[i]-b[i+bg])}
+    }
+    let stable=0;
+    const limit=(frames.length/period-1)*15;
+    for(let i=0;i<57600;i++)stable+=cycle[i]<limit;
+    if(stable>950){
+      planes[phase]=new Uint8Array(cycle.map(v=>+(v<limit)));continue
+    }
+    const vals=new Float32Array(57600),integral=new Float32Array(321*181);
+    const r=block===2?2:1,box=(2*r+1)**2,cut=sparse?36:50;
+    for(let y=0;y<180;y++){
+      let sum=0;
+      for(let x=0;x<320;x++){
+        const i=y*320+x,j=(y+1)*321+x+1;
+        sum+=Math.min(fwd[i]/na,rev[i]/nb);
+        integral[j]=sum+integral[j-321]
+      }
+    }
+    for(let y=r;y<180-r;y++)for(let x=r+2;x<318-r;x++){
+      const a=(y-r)*321+x-r,b=a+2*r+1,c=(2*r+1)*321;
+      const mean=(integral[b+c]-integral[a+c]-integral[b]+integral[a])/box;
+      vals[y*320+x]=+(mean>=cut)
+    }
+    planes[phase]=new Uint8Array(vals)
+  }
+  return planes
+}
+function sequenceDice(a,b){
+  if(a.length!==b.length)return 0;
+  let sum=0;
+  for(let k=0;k<a.length;k++)sum+=similarity(a[k],b[k]);
+  return sum/a.length
+}
+function strideTrack(s){
+  const poses=s.poses.map((_,k)=>binaryMask(s,k));
+  return {period:s.period,scale:s.scale,flip:s.flip,poses,mask:poses[0],good:true,
+    bg:s.bg,fg:s.fg,block:s.block,directional:!!s.fg,sparse:s.style==='sparse'}
+}
+function strideReference(track){
+  const style=track.sparse?'sparse':Math.abs(track.bg)<320?'lateral':!track.fg?'classic':Math.abs(track.fg)<320?'cross':'counter';
+  return horseTexture(track.scale,12345,Math.sign(track.bg),style,track.block===2,track.period,track.flip)
+}
+function strideBaseline(frames,t){
+  let sum=0;
+  const probes=t.directional?t.poses.map(m=>directionProbe(m,t)):null;
+  for(let k=1;k<frames.length;k++){
+    const j=k%t.period;
+    if(probes){sum+=probes[j](frames[k],frames[k-1]);continue}
+    const m=t.poses[j],a=frames[k],b=frames[k-1];
+    let inner=0,outer=0,n=0;
+    for(let i=0;i<57600;i++){
+      const v=Math.abs(a[i]-b[i]);
+      if(m[i]){inner+=v;n++}else outer+=v
+    }
+    sum+=outer/(57600-n)-inner/n
+  }
+  return sum/(frames.length-1)
+}
+function detectStride(frames){
+  if(frames.length!==240)return null;
+  const {d:bg,loss}=fieldVelocity(frames);
+  if(!bg||loss>57||loss<3)return null;
+  const block=Math.abs(bg)===2||Math.abs(bg)===640?2:1;
+  const sparse=inferGrid(frames[12]).sparse;
+  // Reject static silhouettes, even if they happen to resemble a horse.
+  let best={fit:0};
+  for(const period of [20,16,24]){
+    const sample=phaseFields(frames,bg,period,block,sparse,true);
+    const poses=sample.map((_,k)=>gallop(k/period));
+    for(let scale=45;scale<=105;scale+=3)for(const flip of [false,true]){
+      const step=100/scale,offset=headroom(scale/100);
+      let common=0,total=0;
+      for(let k=0;k<period;k+=3){
+        const a=sample[k],b=poses[k];
+        for(let y=2;y<180;y+=4){
+          const v=Math.floor(90+(y+.5-90-offset)*step);
+          for(let x=2;x<320;x+=4){
+            const u=Math.floor(160+(x+.5-160)*step*(flip?-1:1));
+            const value=u>=0&&u<320&&v>=0&&v<180?b[v*320+u]:0,measured=a[y*320+x];
+            common+=value&measured;total+=value+measured
+          }
+        }
+      }
+      const fit=2*common/Math.max(total,1);
+      if(fit>best.fit)best={fit,period,scale,flip}
+    }
+  }
+  if(best.fit<.72)return null;
+  const {period,flip}=best,fields=phaseFields(frames,bg,period,block,sparse);
+  let top=0,winner;
+  for(let scale=Math.max(45,best.scale-3);scale<=Math.min(105,best.scale+3);scale++){
+    const s=horseTexture(scale,12345,1,'classic',block===2,period,flip);
+    const t=strideTrack(s),score=sequenceDice(t.poses,fields);
+    if(score>top){top=score;winner=t}
+  }
+  if(top<.74)return null;
+  const shifted=fields.map((_,i)=>fields[(i+period/2)%period]);
+  if(top-sequenceDice(winner.poses,shifted)<.055)return null;
+  const fg=fieldVelocity(frames,winner.poses,bg).d;
+  Object.assign(winner,{bg,fg,directional:!!fg,fields,sparse,sim:top});
+  const s=strideReference(winner);
+  if(s.bg!==bg||s.fg!==fg)return null;
+  const ref=Array.from({length:240},(_,i)=>raster(s,i).map(v=>v*255));
+  winner.ideal=strideBaseline(ref,winner);
+  return winner
+}
+function inspectMotion(frames){return detectStride(frames)||findInk(frames)}
+function stridePick(target,source,manual){
+  const a=target.motion,b=source?.motion;
+  const label='奔马 · '+(a.flip?'向左':'向右')+' · '+a.period+' 帧一周期 · '+a.scale+'%';
+  if(b&&!manual&&(!b.poses||a.flip!==b.flip||a.period!==b.period||a.scale!==b.scale||a.bg!==b.bg||a.fg!==b.fg||a.sparse!==b.sparse)){
+    return {mask:a.mask,label,ideal:a.ideal,sim:a.sim,uncertain:true,note:'原片与当前动画不匹配，请重新选择原片。'}
+  }
+  return {mask:a.mask,label,ideal:a.ideal,baseline:!manual&&source?source.baseline:null,sim:a.sim,uncertain:a.sim<.8,
+    note:(!manual&&source?'对照发送前原片。':'对照同动作的标准噪点。')+'按步态相位分别检查每帧轮廓。'}
+}
+
+function frameProfiles(poses,block,track){
+  return poses.map(mask=>({mask,part:parts(mask,block),probe:track?directionProbe(mask,track):null}))
+}
 function quickBaseline(frames,mask,track){
   if(track?.directional){
     const score=directionProbe(mask,track);
@@ -1704,36 +2291,42 @@ function quickBaseline(frames,mask,track){
   return (b/(57600-size)-a/size)/(frames.length-1)
 }
 function chooseMask(target,source,template,manual){
+  if(target.motion.poses)return stridePick(target,source,manual);
+  if(source?.motion.poses&&!manual){
+    const basic=chooseMask(target,null,template,false);
+    return {...basic,uncertain:true,note:'未能匹配原片的奔马步态，静态结果仅供参考。'}
+  }
   const track=target.motion,matchTemplate=template&&track.good?similarity(track.mask,template):null;
   const manualOK=template&&template.some(x=>x);
   if(manual&&manualOK){
     const bad=matchTemplate!==null&&matchTemplate<.72;
-    return {mask:template,label:'编辑区字形',note:bad?'编辑区字形与检测到的笔画区域不吻合，请核对文字和大小。':!track.good?'无法从视频中核验笔画，已按编辑区字形复核，请确认文字和字号一致。':'按当前编辑区字形检查，请确认文字和字号与发送前一致。',uncertain:bad||!track.good}
+    return {mask:template,label:'编辑区轮廓',note:bad?'编辑区轮廓与检测到的前景区域不吻合，请核对内容和大小。':!track.good?'无法从视频中核验前景，已按编辑区轮廓复核，请确认内容和大小一致。':'按当前编辑区轮廓检查，请确认内容和大小与发送前一致。',uncertain:bad||!track.good}
   }
   if(source){
     const similarityScore=track.good?similarity(track.mask,source.motion.mask):null;
     if(similarityScore!==null&&(similarityScore<.72||!!track.directional!==!!source.motion.directional||track.block!==source.motion.block||track.sparse!==source.motion.sparse)){
-      return {mask:track.mask,label:'自动识别',note:'原片与压缩视频的笔画位置或噪点模式不匹配，暂按视频自身估算。请更换原片。',mismatch:true,sim:similarityScore,uncertain:true}
+      return {mask:track.mask,label:'自动识别',note:'原片与压缩视频的前景位置或噪点模式不匹配，暂按视频自身估算。请更换原片。',mismatch:true,sim:similarityScore,uncertain:true}
     }
     return {mask:source.motion.mask,label:'发送前原片',baseline:source.baseline,sim:similarityScore,
-      note:similarityScore===null?'已沿用原片的笔画位置，压缩视频中未识别出稳定字形。':'已按原片笔画位置及运动反差进行对照。',uncertain:similarityScore===null}
+      note:similarityScore===null?'已沿用原片的前景位置，压缩视频中未识别出稳定轮廓。':'已按原片前景位置及运动反差进行对照。',uncertain:similarityScore===null}
   }
-  if(track.good)return {mask:track.mask,label:'自动识别',note:track.directional?'根据两个运动方向还原字形，按理想方向反差估算。':'从变化较小的区域推断笔画，按理想噪点估算。'};
-  if(manualOK)return {mask:template,label:'编辑区字形（待确认）',uncertain:true,note:'未能可靠还原字形。暂时使用编辑区字形，请添加原片或确认文字与大小一致。'};
-  return {mask:null,label:'无法定位',note:'未检测到稳定字形，请添加发送前原片。',uncertain:true}
+  if(track.good)return {mask:track.mask,label:'自动识别',note:track.directional?'根据两个运动方向还原轮廓，按理想方向反差估算。':'从变化较小的区域推断前景，按理想噪点估算。'};
+  if(manualOK)return {mask:template,label:'编辑区轮廓（待确认）',uncertain:true,note:'未能可靠还原轮廓。暂时使用编辑区轮廓，请添加原片或确认内容与大小一致。'};
+  return {mask:null,label:'无法定位',note:'未检测到稳定轮廓。请匹配编辑区内容或添加原片，奔马需要完整的 240 帧。',uncertain:true}
 }
 async function measureTarget(target,source,template,manual,signal,update){
   const pick=chooseMask(target,source,template,manual);
   if(!pick.mask)throw new Error(pick.note);
-  const {frames,movie}=target,m=pick.mask,p=parts(m,target.motion.block),rows=[];
+  const {frames,movie}=target,rows=[];
   const track=target.motion.directional?target.motion:(pick.baseline&&source?.motion.directional&&!target.motion.good?source.motion:null);
-  const probe=track?directionProbe(m,track):null;
+  const profiles=frameProfiles(target.motion.poses||[pick.mask],target.motion.block,track);
   let dynamic=0;
   let worst=0,nHigh=0,duplicates=0,avgIn=0,avgOut=0;
   const suspect=[];
   for(let k=0;k<frames.length;k++){
     aborted(signal);
-    const row=oneFrame(frames[k],k?frames[k-1]:null,m,p);rows.push(row);
+    const {mask,part,probe}=profiles[k%profiles.length];
+    const row=oneFrame(frames[k],k?frames[k-1]:null,mask,part);rows.push(row);
     if(probe)row.motion=k&&!row.flat?probe(frames[k],frames[k-1]):0;
     dynamic+=row.motion;
     if(row.risk>=1)suspect.push(k);
@@ -1745,7 +2338,7 @@ async function measureTarget(target,source,template,manual,signal,update){
   }
   avgIn/=frames.length-1;avgOut/=frames.length-1;
   const contrast=Math.max(0,dynamic/(frames.length-1));
-  const baseline=pick.baseline||(target.motion.sparse?95.625:127.5);
+  const baseline=pick.baseline||pick.ideal||(target.motion.sparse?95.625:127.5);
   const retention=100*contrast/baseline;
   // Consecutive near-still frames and long sample durations both cause holds.
   const hold={start:0,end:0,seconds:0};
@@ -1758,7 +2351,7 @@ async function measureTarget(target,source,template,manual,signal,update){
   const sustained=hold.seconds>=.25-1e-6&&hold.seconds>2.5/movie.fps;
   const weak=target.motion.stationary||retention<45||duplicates>(frames.length-1)*.45||movie.fps<12||(sustained&&hold.seconds>=1);
   const assessment=weak?'明显减弱':retention<80||movie.fps<24||duplicates>(frames.length-1)*.07||sustained?'有所减弱':'保留良好';
-  return {directional:!!probe,pick,rows,worst,nHigh,suspect,duplicates,sustained,hold,avgIn,avgOut,retention,baseline,assessment,weak}
+  return {directional:!!track,pick,rows,worst,nHigh,suspect,duplicates,sustained,hold,avgIn,avgOut,retention,baseline,assessment,weak}
 }
 
 // The NG-1 sample is independent of installed fonts and the current editor.
@@ -1924,7 +2517,7 @@ function busy(on){
     txt('checkName',target.file.name);
     txt('metadata',[m.width+' × '+m.height,m.format,tidy(m.duration)+' 秒',tidy(m.fps)+' fps',tidy(m.mbps,3)+' Mbps',m.count+' 帧'].join('  ·  '))
   }else{
-    txt('checkName','压缩检测');txt('metadata','检查暂停时是否露字，评估播放时的动态效果。')
+    txt('checkName','压缩检测');txt('metadata','检查暂停时是否露出轮廓，评估播放时的动态效果。')
   }
 }
 async function run(file,role,force=false){
@@ -1944,21 +2537,21 @@ async function run(file,role,force=false){
     if(file){
       const loaded=await fileFrames(file,signal,(n,total,approx)=>state(approx?'按时间戳定位画面':'逐帧解码',n,total,0,75));
       aborted(signal);state('正在提取运动差分',0,0,76,0);await pauseWork();aborted(signal);
-      loaded.motion=findInk(loaded.frames);
+      loaded.motion=inspectMotion(loaded.frames);
       if(usingRef){
-        if(!loaded.motion.good)throw new Error('原片中未找到可靠的静止笔画，请添加发送前由本工具导出的完整视频。');
-        const baseline=quickBaseline(loaded.frames,loaded.motion.mask,loaded.motion);
+        if(!loaded.motion.good)throw new Error('原片中未找到可靠的轮廓，请添加发送前由本工具导出的完整视频。');
+        const baseline=loaded.motion.poses?strideBaseline(loaded.frames,loaded.motion):quickBaseline(loaded.frames,loaded.motion.mask,loaded.motion);
         if(baseline<=5)throw new Error('原片的运动反差过低，请选择发送前原片。');
         s={file,motion:loaded.motion,baseline,precise:loaded.precise,fps:loaded.movie.fps};
       }else t=loaded
     }else if(role==='remove')s=null;
-    const pattern=valid?scene.ink.map(x=>+(x!==2)):null;
-    if(force&&!pattern)throw new Error('请先在视频制作页输入有效文字。');
+    const pattern=valid&&!scene.poses?binaryMask(scene):null;
+    if(force&&!pattern)throw new Error('请在视频制作页选择对应的静态文字、图片或手绘轮廓。');
     let report=null;
     if(t){
       const base=file?78:0;
-      state('检查暂停露字',0,t.frames.length,base,100-base);
-      report=await measureTarget(t,s,pattern,force,signal,(n,total)=>state('检查暂停露字',n,total,base,100-base));
+      state('检查静帧暴露',0,t.frames.length,base,100-base);
+      report=await measureTarget(t,s,pattern,force,signal,(n,total)=>state('检查静帧暴露',n,total,base,100-base));
       aborted(signal)
     }
     if(t!==target){
@@ -1979,6 +2572,9 @@ async function run(file,role,force=false){
     if(signal.aborted&&!main.hidden)toast('已取消本次检测')
   }
 }
+function basisName(pick){
+  return pick.baseline?'原片对照':pick.ideal?'同动作基准':'理想估算'
+}
 function renderReport(){
   const {rows,pick,nHigh,suspect,duplicates,worst,retention,assessment,weak,avgOut,avgIn,hold,sustained}=result;
   const n=rows.length;
@@ -1989,36 +2585,37 @@ function renderReport(){
   if(source&&!source.precise&&pick.baseline)warnings.push('原片按时间定位，对照数据仅供参考。');
   if(pick.uncertain)warnings.push(pick.note);
   if(source&&pick.baseline&&source.file.size===target.file.size&&source.file.name===target.file.name&&source.file.lastModified===target.file.lastModified)warnings.push('两份视频的名称、大小和修改时间相同，请确认没有重复导入同一份文件。');
-  if(suspect.length&&assessment==='保留良好')warnings.push('暂停时可能看出文字。请优先复核标记的画面，再结合动态反差判断。');
-  if(target.motion.stationary)warnings.push('全片几乎没有运动，无法形成预期的动态显字效果。');
+  if(suspect.length&&assessment==='保留良好')warnings.push('暂停时可能看出轮廓。请优先复核标记的画面，再结合动态反差判断。');
+  if(target.motion.stationary)warnings.push('全片几乎没有运动，无法形成预期的动态效果。');
   setMsg('caution',warnings.join(' '));
   txt('coverage',target.precise?'已解码 '+n+' / '+n+' 帧':'按时间定位 '+n+' 次');
   $('coverage').className='signal'+(target.precise?'':' review');
-  txt('staticVerdict',suspect.length?(nHigh?'发现高风险帧':'发现疑似露字帧'):(pending?'需人工确认':'未发现明显露字'));
+  txt('staticVerdict',suspect.length?(nHigh?'发现高风险帧':'发现疑似暴露帧'):(pending?'需人工确认':'未发现明显轮廓'));
   $('staticVerdict').className='resultTitle '+(nHigh?'danger':pending||suspect.length?'review':'safe');
   txt('flagCount',suspect.length);txt('highCount',nHigh);
   txt('peakRisk',rows[worst].risk.toFixed(2)+'×');
   txt('toWorst','查看峰值 #'+digits(worst+1));
   $('nextFlag').disabled=!suspect.length;
   const uncertainMotion=pending&&!target.motion.stationary;
-  txt('motionVerdict',uncertainMotion?'需确认字形与画面':assessment);
+  txt('motionVerdict',uncertainMotion?'需确认轮廓与画面':assessment);
   $('motionVerdict').className='signal '+(uncertainMotion?'review':weak?'danger':assessment==='保留良好'?'safe':'review');
   txt('retain',retention.toFixed(1)+'%');
-  txt('basis',(result.directional?'方向反差 · ':'反差保留 · ')+(pick.baseline?'原片对照':'理想估算')+(pending?'（参考）':''));
+  txt('basis',(target.motion.poses?'步态反差 · ':result.directional?'方向反差 · ':'反差保留 · ')+basisName(pick)+(pending?'（参考）':''));
   $('retainBar').style.width=Math.min(100,retention)+'%';
   $('retainBar').style.background=weak?'#df7050':'';
-  txt('motionInfo',(result.directional?'按方向差异评分。':'')+'帧间平均变化  ·  背景 '+pct(avgOut)+'，笔画 '+pct(avgIn)+'。共 '+duplicates+' 对近重复帧'+(duplicates?'（'+(100*duplicates/(n-1)).toFixed(1)+'%）':'')+'。'+(target.movie.fps<24?'帧率偏低，播放可能不连贯。':''));
+  txt('motionInfo',(result.directional?'按方向差异评分。':'')+'帧间平均变化  ·  背景 '+pct(avgOut)+'，前景 '+pct(avgIn)+'。共 '+duplicates+' 对近重复帧'+(duplicates?'（'+(100*duplicates/(n-1)).toFixed(1)+'%）':'')+'。'+(target.movie.fps<24?'帧率偏低，播放可能不连贯。':''));
   $('holdJump').hidden=!sustained;
   if(sustained){
     txt('holdJump','最长停顿约 '+hold.seconds.toFixed(2)+' 秒 · 查看第 '+(hold.start+1)+(hold.end===hold.start?'':'–'+(hold.end+1))+' 帧');
     $('holdJump').onclick=()=>locate(hold.start)
   }
-  txt('maskLabel','笔画来源 · '+pick.label.replace('（待确认）',''));
+  txt('maskLabel','轮廓来源 · '+pick.label.replace('（待确认）',''));
+  $('switchMask').hidden=!!target.motion.poses;
   txt('switchMask',override?'恢复自动识别':'按编辑区复核');
-  $('switchMask').title=override?'自动识别字形，优先使用原片':'使用视频制作页的文字和字号重新检测';
-  let note=pick.uncertain?'请查看运动差分，核对笔画位置。':pick.note;
-  if(pick.sim!=null)note+='字形重合度 '+(100*pick.sim).toFixed(1)+'%。';
-  if(override||pick.label.includes('编辑区'))note+=' 当前为「'+words.value.replace(/\n/g,' / ')+'」'+size.value+'%。';
+  $('switchMask').title=override?'自动识别轮廓，优先使用原片':'使用制作页的静态轮廓重新检测';
+  let note=pick.uncertain?'请查看运动差分，核对前景位置。':pick.note;
+  if(pick.sim!=null)note+='轮廓重合度 '+(100*pick.sim).toFixed(1)+'%。';
+  if(override||pick.label.includes('编辑区'))note+=' 当前为'+(kind==='text'?'「'+words.value.replace(/\n/g,' / ')+'」':kind==='paint'?'手绘轮廓':'图像轮廓')+size.value+'%。';
   if(override&&source)note+=' 手动复核时未使用原片。';
   txt('maskInfo',note);
   slider.max=n-1;
@@ -2100,14 +2697,18 @@ function showMode(next){
   stopReview();mode=next;
   for(const name of ['still','motion','clip'])$(name+'Mode').setAttribute('aria-pressed',String(name===next));
   player.hidden=next!=='clip';canvas.hidden=next==='clip';
-  $('showBig').hidden=next==='clip';$('reviewBar').hidden=next!=='still';
+  $('showBig').hidden=next==='clip';$('reviewBar').hidden=next!=='still'&&!(next==='motion'&&target.motion.poses);
   if(next!=='clip')player.pause();
   markFrame(selected);
   if(next==='still')drawRaw();
   if(next==='motion'){
+    if(target.motion.poses){
+      imageOf(target.motion.fields[selected%target.motion.period].map(v=>v*255));
+      txt('viewerNote','第 '+(selected+1)+' 帧 · 按步态相位还原，拖动时间条查看动作。');return
+    }
     const field=target.motion.energy;
     imageOf(field.map(x=>Math.max(0,255-255*x/127.5)));
-    txt('viewerNote','整段运动分析 · 亮色标示推断出的笔画，请核对字形是否完整。')
+    txt('viewerNote','整段运动分析 · 亮色标示推断出的前景，请核对轮廓是否完整。')
   }
   if(next==='clip'){
     txt('viewerNote','正在查看导入的视频。切回「暂停帧」可精确定位。');
@@ -2116,13 +2717,13 @@ function showMode(next){
   }
 }
 function locate(k){
-  jump(k);
+  mode='still';jump(k);
   if(matchMedia('(max-width:919px)').matches)$('review').scrollIntoView({block:'center'})
 }
 function jump(k){
   if(!target||job)return;
   selected=Math.min(Math.max(0,k),result.rows.length-1);
-  showMode('still')
+  showMode(mode==='motion'&&target.motion.poses?'motion':'still')
 }
 for(const name of ['still','motion','clip'])$(name+'Mode').onclick=()=>{
   if(mode==='clip')player.ontimeupdate();
@@ -2155,11 +2756,11 @@ document.addEventListener('keydown',e=>{
 $('saveRows').onclick=()=>{
   const {rows,assessment,retention,pick,baseline}=result;
   const m=target.movie;
-  const lines=['帧号,时间秒,亮度差,黑白反差之差,纹理差,轮廓差,边界反差之差,局部亮度差,局部反差差,风险倍数,最大偏差项,帧风险,笔画变化,背景变化,动态反差,近重复,逐帧方式,笔画来源,基准类型,基准反差,全片反差保留率%,全片动态评估,需人工确认,平均帧率,视频码率Mbps,分辨率,显示时长秒,最长停顿区间内,笔画重合率%,原片参考方式,动态指标'];
+  const lines=['帧号,时间秒,亮度差,黑白反差之差,纹理差,轮廓差,边界反差之差,局部亮度差,局部反差差,风险倍数,最大偏差项,帧风险,前景变化,背景变化,动态反差,近重复,逐帧方式,前景来源,基准类型,基准反差,全片反差保留率%,全片动态评估,需人工确认,平均帧率,视频码率Mbps,分辨率,显示时长秒,最长停顿区间内,轮廓重合率%,原片参考方式,动态指标'];
   const num=x=>x.toFixed(4);
   rows.forEach((r,k)=>{
-    const needs=pick.uncertain||!target.precise||!!(pick.baseline&&!source?.precise);
-    lines.push([k+1,m.view[k].pts.toFixed(6),...[r.lum,r.con,r.grad,r.contour,r.bandGap,r.spotY,r.spotC,r.risk].map(num),r.cause,r.risk>=2?'高风险':r.risk>=1?'疑似':'低于阈值',...(k?[num(r.inner),num(r.outer),num(r.motion),r.flat?'是':'否']:['','','','']),target.precise?'逐帧解码':'按时间定位',pick.label,pick.baseline?'原片对照':'理想估算',num(baseline),num(retention),needs&&!target.motion.stationary?'待确认':assessment,needs||r.risk>=1?'是':'否',num(m.fps),num(m.mbps),m.width+'×'+m.height,m.view[k].span.toFixed(6),result.sustained&&k>=result.hold.start&&k<=result.hold.end?'是':'否',pick.sim==null?'':num(100*pick.sim),pick.baseline?(source.precise?'逐帧解码':'按时间定位'):'未使用',result.directional?'方向反差':'帧间反差'].join(','))
+    const needs=pick.uncertain||!target.precise||!!(pick.baseline&&source&&!source.precise);
+    lines.push([k+1,m.view[k].pts.toFixed(6),...[r.lum,r.con,r.grad,r.contour,r.bandGap,r.spotY,r.spotC,r.risk].map(num),r.cause,r.risk>=2?'高风险':r.risk>=1?'疑似':'低于阈值',...(k?[num(r.inner),num(r.outer),num(r.motion),r.flat?'是':'否']:['','','','']),target.precise?'逐帧解码':'按时间定位',pick.label,basisName(pick),num(baseline),num(retention),needs&&!target.motion.stationary?'待确认':assessment,needs||r.risk>=1?'是':'否',num(m.fps),num(m.mbps),m.width+'×'+m.height,m.view[k].span.toFixed(6),result.sustained&&k>=result.hold.start&&k<=result.hold.end?'是':'否',pick.sim==null?'':num(100*pick.sim),pick.baseline&&source?(source.precise?'逐帧解码':'按时间定位'):'未使用',target.motion.poses?'步态反差':result.directional?'方向反差':'帧间反差'].join(','))
   });
   const link=document.createElement('a');
   const href=URL.createObjectURL(new Blob(['\ufeff',lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
@@ -2322,7 +2923,7 @@ $('saveRows').onclick=()=>{
     if($('createMain').hidden)$('editorTab').click();
     dir=s.dir;seed=s.seed;$('stylePick').value=s.style;$('grain').value=String(4*s.block);
     render();resume=!matchMedia('(prefers-reduced-motion:reduce)').matches;
-    lab.close();toast('已应用 '+report.best+' 组参数，请核对你自己的文字和实际字号。')
+    lab.close();toast('已应用 '+report.best+' 组参数，请核对当前轮廓和大小。')
   };
   display()
 })();
