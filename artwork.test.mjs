@@ -14,8 +14,8 @@ assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='createPointTracker,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {createPointTracker,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='createPointTracker,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {createPointTracker,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -317,12 +317,113 @@ async function davisSample(root){
     assert.ok(mean>.72,'Target tracking regression: '+name)
   }
 }
+// Use visible alpha as ground truth, independently of the predicted masks.
+// A high union score alone would not detect swapped identities.
+async function multiScene(tmp){
+  const model=await offlineTracker()
+  function rgba(name,filter=[]){
+    return ff(['-i','pipe:0',...filter,'-fps_mode','passthrough','-pix_fmt','rgba','-f','rawvideo','pipe:1'],
+      readFileSync(new URL(name,import.meta.url)))
+  }
+  const pixels=rgba('crossing.mp4',['-vf','scale=320:180:flags=area']),fish=rgba('koi.gif')
+  assert.equal(pixels.length,36*230400)
+  const frame=k=>pixels.subarray(230400*k,(k+1)*230400)
+  const start=[{x:74,y:90},{x:255,y:84}]
+  function truth(k,i){
+    const width=i?144:272,height=width*5/8
+    const x0=i?452-12*k:9+10*k,y0=i?128:95
+    return new Uint8Array(57600).map((_,p)=>{
+      let x=Math.floor((2*(p%320)+1-x0)*480/width)
+      const y=Math.floor((2*(p/320|0)+1-y0)*300/height)
+      if(i)x=479-x
+      return +(x>=0&&x<480&&y>=0&&y<300&&fish[4*(((k+10*i)%36*300+y)*480+x)+3]>=128)
+    })
+  }
+  const iou=(a,b)=>{
+    let common=0,union=0
+    for(let p=0;p<a.length;p++){common+=a[p]&b[p];union+=a[p]|b[p]}
+    return union?common/union:1
+  }
+  const run=model.group(),scores=[],poses=[],perId=[],hidden=[],recovered=[]
+  for(let k=0;k<36;k++){
+    const r=run(frame(k),k?[null,null]:start)
+    assert.equal(r.items.length,2)
+    const [a,b]=r.items.map(item=>item.mask.map(v=>+(v>=128)))
+    assert.ok(!a.some((v,p)=>v&&b[p]),'Double assignment at '+k)
+    const big=truth(k,0),small=truth(k,1).map((v,p)=>v&!big[p])
+    const expected=big.map((v,p)=>v|small[p])
+    const merged=subjectPlane(r,320,180,128,'tidy')
+    scores.push(iou(merged,expected));poses.push(merged)
+    perId.push([iou(a,big),iou(b,small)])
+    if(k<10||k>=26){
+      assert.ok(Math.min(...perId[k])>.80,'Identity drift at '+k)
+      assert.ok(iou(subjectPlane(r,320,180,128,'largest'),expected)>.8,'Smaller target removed')
+    }
+    if(r.items[1].hidden){hidden.push(k+1);assert.equal(b.some(Boolean),false)}
+    if(r.items[1].recovered)recovered.push(k+1)
+  }
+  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length
+  console.log('Multi · hidden',hidden,'recovered',recovered,'union IoU',mean(scores).toFixed(4),
+    'minimum',Math.min(...scores).toFixed(4),'last 10 by ID',
+    [0,1].map(i=>mean(perId.slice(-10).map(s=>s[i])).toFixed(4)))
+  assert.ok(hidden.includes(17)&&recovered.some(k=>k>17&&k<=27))
+  assert.ok(mean(scores)>.88&&Math.min(...scores)>.70)
+  const plan=clipTimes(0,2,'loop')
+  const ids=sourceIndices(poses.map((_,i)=>i/18),plan.times)
+  const clip=composeClip(ids.map(i=>poses[i]),320,180,plan.order)
+  assert.equal(clip.missing,0,clip.error)
+  await checkAnimation(tmp,clip,'classic')
+  // Original non-intersecting reef. Reverse the click order, hide one fish
+  // for three frames, then restore it without a new prompt.
+  const reef=rgba('reef.mp4',['-vf','scale=320:180:flags=area'])
+  const f=k=>new Uint8ClampedArray(reef.subarray(230400*k,230400*(k+1)))
+  const prompts=[{x:252,y:32},{x:65,y:108}]
+  assert.throws(()=>model.group()(f(0),[prompts[0],prompts[0]]),/重合/)
+  const next=model.group()
+  for(let k=0;k<30;k++){
+    const image=f(k),covered=k>=5&&k<=7
+    if(covered)for(let i=0;i<69*320;i++)image.set([21,86,121,255],4*i)
+    const r=next(image,k?[null,null]:prompts)
+    assert.ok(!r.items[1].hidden&&r.items[1].point.y>70,'Lower fish lost at '+k)
+    if(covered)assert.ok(r.items[0].hidden,'Occluder misidentified at '+k)
+    else assert.ok(!r.items[0].hidden&&r.items[0].point.y<70,'Upper fish lost at '+k)
+    if(k===8)assert.ok(r.items[0].recovered)
+  }
+  console.log('PASS reef · independent trajectories, duplicate prompt, 3-frame occluder, automatic recovery')
+  // Four transparent quadrants exercise the upper limit and point correction.
+  const four=model.group(),seeds=[{x:70,y:45},{x:230,y:45},{x:70,y:135},{x:230,y:135}]
+  function tiles(k){
+    const data=new Uint8ClampedArray(230400)
+    for(let i=0;i<57600;i++){
+      const u=(i%160)*3,v=Math.floor(((i/320|0)%90)*300/90)
+      const p=((k*300+v)*480+u)*4
+      data.set(fish.subarray(p,p+4),i*4)
+    }
+    return data
+  }
+  for(let k=0;k<3;k++){
+    const row=four(tiles(k),k===0?seeds:k===1?[null,seeds[1],null,null]:Array(4).fill(null))
+    for(const [i,r] of row.items.entries()){
+      assert.ok(!r.hidden&&Math.floor(r.point.x/160)===i%2)
+      assert.equal(Math.floor(r.point.y/90),i>>1)
+    }
+  }
+  const expired=model.group()
+  expired(frame(0),start)
+  for(let j=0;j<18;j++)assert.ok(expired(new Uint8ClampedArray(230400),[null,null]).invalid)
+  assert.ok(expired(frame(0),[null,null]).items.every(a=>a.expired))
+  assert.ok(expired(frame(0),start).items.every(a=>!a.hidden))
+  console.log('PASS four IDs, manual correction, timeout and re-anchor')
+}
+
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
+  const multiOnly=process.argv.includes('--multi')
+  if(multiOnly||process.argv.includes('--full'))await multiScene(tmp)
   if(process.argv.includes('--davis'))await davisSample(process.argv[process.argv.indexOf('--davis')+1])
   if(process.argv.includes('--ai')||process.argv.includes('--full'))await aiScene(tmp)
-  if(!process.argv.includes('--ai')&&!process.argv.includes('--davis'))await runClips(tmp)
-  if(!process.argv.includes('--clips-only')&&!process.argv.includes('--ai')&&!process.argv.includes('--davis')){
+  if(!multiOnly&&!process.argv.includes('--ai')&&!process.argv.includes('--davis'))await runClips(tmp)
+  if(!multiOnly&&!process.argv.includes('--clips-only')&&!process.argv.includes('--ai')&&!process.argv.includes('--davis')){
     for(const n of [16,20,24])for(let k=0;k<n;k++){
       const pose=gallop(k/n,1.05)
       assert.ok(pose.every((v,i)=>!v||i>=320&&i<57600-320&&i%320>0&&i%320<319),'Pose hits an edge')

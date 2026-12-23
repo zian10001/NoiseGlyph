@@ -273,6 +273,13 @@ select:focus{outline:2px solid #afbdff}
 .aiTools span{flex:1;line-height:1.5}
 .aiTools button{color:var(--blue);background:#edf2ff;border-radius:9px;padding:8px 12px;font-weight:600;white-space:nowrap}
 .aiTools button:hover:not(:disabled){background:#e0e8ff}
+#groupBar:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 12px;padding:8px 10px;border-radius:10px;color:#41506c;background:#f1f5fc;font-size:13px}
+#groupIds{display:flex;gap:5px}
+#groupBar button{min-height:30px;padding:0 9px;font-size:13px;font-weight:600;border-radius:7px}
+#groupBar #groupIds button{width:30px;border-radius:50%;color:#112642;background:var(--mark);opacity:1}
+#groupIds button[aria-pressed=true]{outline:2px solid #253f88;outline-offset:1px}
+#groupRun{background:var(--blue);color:white}
+#groupNote{margin-left:auto;color:#97500e;font-size:12px}
 #aiStart svg{width:17px;height:17px;vertical-align:-4px;margin-right:6px}
 #aiNext{background:#fff1db;color:#9d4b12}
 #clipOriginal.targeting{cursor:crosshair;outline:2px solid var(--blue);outline-offset:2px}
@@ -333,7 +340,7 @@ select:focus{outline:2px solid #afbdff}
   <button data-kind="clip" aria-pressed="false">动画</button>
 </div>
 <div id="clipPane" class="modePane" hidden>
-  <button class="artPick" id="clipPick"><svg><use href="#film"/></svg><span><b id="clipName">导入 GIF 或视频</b><small id="clipFacts">支持 AI 点选跟踪 · 可拖入文件</small></span></button>
+  <button class="artPick" id="clipPick"><svg><use href="#film"/></svg><span><b id="clipName">导入 GIF 或视频</b><small id="clipFacts">支持单主体和多主体 AI 跟踪</small></span></button>
   <div class="row" id="clipTools" hidden><button id="editClip">调整轮廓与选段</button><button id="forgetClip">移除</button></div>
   <input type="file" id="clipFile" accept="image/gif,video/*,.gif,.webm,.mp4,.mov,.m4v" hidden>
 </div>
@@ -527,9 +534,16 @@ select:focus{outline:2px solid #afbdff}
   <div class="row clipFileLine"><span id="clipSource"></span><button id="clipReplace">更换素材</button></div>
   <div class="aiTools">
     <button id="aiStart" type="button" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="1.5"/><path d="M10 0v5m0 10v5M0 10h5m10 0h5"/></svg>AI 点选主体</button>
+    <button type="button" id="aiMany" disabled>多主体跟踪</button>
     <span id="aiHint"></span>
     <button id="aiNext" hidden></button><button id="aiReset" hidden>重选首帧</button>
     <button id="aiStop" hidden>停止跟踪</button>
+  </div>
+  <div id="groupBar" hidden>
+    <b id="groupCount"></b><div id="groupIds" role="group" aria-label="跟踪主体"></div>
+    <span id="groupNote"></span>
+    <button id="groupUndo" type="button">撤销一点</button>
+    <button id="groupRun" type="button">开始跟踪</button>
   </div>
   <div class="clipPair">
     <div><div class="row"><b>原始画面</b><output id="clipAt">—</output></div><canvas id="clipOriginal" width="320" height="180" aria-label="原始素材帧"></canvas></div>
@@ -543,7 +557,7 @@ select:focus{outline:2px solid #afbdff}
       <label>铺满 8 秒<select id="clipRepeat"><option value="loop">原速循环</option><option value="bounce">往返循环</option><option value="stretch">整段拉伸</option></select></label>
     </div>
     <div class="clipGrid">
-      <label>主体提取<select id="clipExtract"><option value="ai">AI 点选跟踪</option><option value="auto">自动判断</option><option value="alpha">透明通道</option><option value="color">背景色差</option><option value="moving">固定机位 · 运动</option><option value="dark">深色主体</option><option value="light">浅色主体</option></select></label>
+      <label>主体提取<select id="clipExtract"><option value="ai">AI 点选跟踪</option><option value="multi">多主体跟踪</option><option value="auto">自动判断</option><option value="alpha">透明通道</option><option value="color">背景色差</option><option value="moving">固定机位 · 运动</option><option value="dark">深色主体</option><option value="light">浅色主体</option></select></label>
       <label>轮廓处理<select id="clipClean"><option value="tidy">去除杂点</option><option value="largest">最大主体</option><option value="keep">保留全部</option></select></label>
       <label>提取阈值 <output id="clipVal"></output><input type="range" id="clipLevel" min="1" max="254" value="42"></label>
     </div>
@@ -563,7 +577,7 @@ select:focus{outline:2px solid #afbdff}
   <div class="tuneActions"><button class="guide" id="padCancel">取消</button><button class="export" id="padDone">使用轮廓</button></div>
 </dialog>
 <dialog id="manual"><div class="row"><h2>使用说明</h2><button class="icon" aria-label="关闭" id="close"><svg><use href="#x"/></svg></button></div>
-<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。复杂背景或镜头平移时，点「AI 点选主体」，在首帧原图上点选目标内部。青色圆点指示跟踪位置。拖动时间条，在原画面重新点选可以修正此帧及后续跟踪。重复片段使用相同的修正。调整起点、时长或循环方式会清空点选。若有「待复核」，请核对橙色标记。遮挡、快速运动和同类交叠仍可能误选。模型内置，推荐新版桌面 Chrome 或 Edge。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
+<h3>自定义动画</h3><p>选择「动画」，导入 GIF 或视频。截取最多 8 秒，按原速循环、往返或拉伸。可拖动进度条对照原片和轮廓。透明 GIF 和纯色背景最稳，固定镜头可尝试运动提取。需要跟踪多个目标时，点「多主体跟踪」，在首帧点选 2 至 4 个不同目标，点「开始跟踪」。编号分开跟踪，虚线表示暂时丢失。点「待复核」检查重叠位置，选择编号再点击原图可纠正该主体。软件会重算整段以保持各编号对应。长时间遮挡或外观相似时可能错认。只选一个目标时，点「AI 点选主体」，在首帧原图上点选目标内部。青色圆点指示跟踪位置。拖动时间条，在原画面重新点选可以修正此帧及后续跟踪。重复片段使用相同的修正。调整起点、时长或循环方式会清空点选。若有「待复核」，请核对橙色标记。遮挡、快速运动和同类交叠仍可能误选。模型内置，推荐新版桌面 Chrome 或 Edge。应用后可再做微信自动调参。素材与上次导出的轮廓仅保存在当前页面内存中。</p>
 
 <h3>奔马动画</h3><p>蓝底是同步动作参考，只有左侧黑白噪点会写入视频。可选三档步频和两个朝向。打开「压缩检测」导入完整导出的视频，识别成功后可在「运动差分」逐帧查看各个姿势。</p>
 <h3>图片与 Logo</h3><p>选择「图像」后导入本机图片。透明素材优先提取透明通道，实底图可选深色、浅色或边缘。用阈值和平滑去掉杂点。会保留长宽比并居中，请核对蓝底轮廓。</p>
@@ -1509,7 +1523,7 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
   }
   // Coarse-to-fine matching on a sparse set of target pixels. Truncating the
   // residual limits the effect of changing highlights, occlusion and deformation.
-  function locate(ref,frame){
+  function locate(ref,frame,steps=0){
     const samples=[],step=Math.max(1,Math.floor(ref.area/360));
     for(let i=0,j=0;i<n;i++)if(ref.mask[i]>=128&&j++%step===0)samples.push(i);
     let loss=Infinity,dx=0,dy=0;
@@ -1522,17 +1536,18 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
         sum+=Math.min(160,Math.abs(f[a]-frame[b])+Math.abs(f[a+1]-frame[b+1])+
           Math.abs(f[a+2]-frame[b+2])+Math.abs(f[a+3]-frame[b+3]))
       }
-      const cost=sum/samples.length+.32*Math.hypot(u-ref.dx,v-ref.dy);
+      const cost=sum/samples.length+(steps?(steps>1?1.1:.72):.32)*Math.hypot(u-ref.dx,v-ref.dy);
       if(cost<loss){loss=cost;dx=u;dy=v}
     }
     trial(0,0);trial(ref.dx,ref.dy);
-    for(let v=-36;v<=36;v+=4)for(let u=-44;u<=44;u+=4)trial(u,v);
+    const ux=steps?ref.dx:0,uy=steps?ref.dy:0;
+    for(let v=-36;v<=36;v+=4)for(let u=-44;u<=44;u+=4)trial(u+ux,v+uy);
     const x=dx,y=dy;
     for(let v=y-3;v<=y+3;v++)for(let u=x-3;u<=x+3;u++)trial(u,v);
     return {dx,dy,loss,point:{x:lo(ref.center.x+dx,w),y:lo(ref.center.y+dy,h)}}
   }
   let prev=null,bridged=0;
-  return function track(frame,anchor){
+  function track(frame,anchor){
     if(!anchor&&!prev)throw Error('请先点选主体');
     const {dx,dy,point,loss}=anchor?{dx:0,dy:0,point:anchor,loss:0}:locate(prev,frame);
     const mask=segment(frame,point);
@@ -1571,6 +1586,251 @@ async function createPointTracker(factory,model,wasmBinary,w,h){
     }
     return {mask,point,review,invalid,dice}
   }
+  // One interpreter, independent reliable templates. At a crossing we keep
+  // predicting from the last unambiguous observation, never from a merged blob.
+  function group(){
+    const tracks=[],limit=18;
+    function appearance(frame,mask){
+      const hist=new Float32Array(64);let size=0;
+      for(let i=0;i<n;i++)if(mask[i]>=128){
+        const j=i*4;hist[(frame[j]>>6)*16+(frame[j+1]>>6)*4+(frame[j+2]>>6)]++;size++
+      }
+      for(let j=0;j<64;j++)hist[j]/=Math.max(1,size);
+      return hist
+    }
+    function likeness(a,b){
+      let sum=0;
+      for(let i=0;i<64;i++)sum+=Math.min(a[i],b[i]);
+      return sum
+    }
+    function intersect(a,b){
+      let both=0;
+      for(let i=0;i<n;i++)if(a[i]>=128&&b[i]>=128)both++;
+      return both
+    }
+    function coast(t,g){
+      t.age++;
+      const reliable=g.loss<82&&Math.hypot(g.dx-t.tx-t.vx,g.dy-t.ty-t.vy)<23;
+      t.tx=reliable?g.dx:t.tx+t.vx;
+      t.ty=reliable?g.dy:t.ty+t.vy
+    }
+    function predict(t,frame){
+      if(t.age>=limit)return {point:t.center,loss:Infinity};
+      const steps=t.age+1,ux=Math.round(t.tx+t.vx),uy=Math.round(t.ty+t.vy);
+      const found=locate({...t,dx:ux,dy:uy},frame,steps);
+      const err=Math.hypot(found.dx-ux,found.dy-uy);
+      // A tiny object may match a patch on the object covering it. Penalize
+      // jumps and limit the search radius before allowing a new observation.
+      const offset=Math.min(36,10+steps*3+Math.sqrt(t.area)*.15);
+      if(t.motion&&err>offset&&found.loss>89){
+        found.dx=ux;found.dy=uy
+      }
+      const {dx,dy}=found;
+      const mask=new Uint8Array(n);
+      let distance=0;
+      for(let i=0;i<n;i++)if(t.mask[i]>=128){
+        const x=i%w+dx,y=(i/w|0)+dy;
+        if(x<0||x>=w||y<0||y>=h){distance+=160;continue}
+        const p=y*w+x;mask[p]=255;
+        const a=i*4,b=p*4;
+        distance+=Math.min(160,Math.abs(frame[b]-t.frame[a])+Math.abs(frame[b+1]-t.frame[a+1])+
+          Math.abs(frame[b+2]-t.frame[a+2])+Math.abs(frame[b+3]-t.frame[a+3]))
+      }
+      const point={x:lo(t.center.x+dx,w),y:lo(t.center.y+dy,h)};
+      return {point,mask,dx,dy,loss:distance/t.area,steps}
+    }
+    // Maximize the joint score over one-to-one assignments including misses.
+    // There are at most four proposals, so exhaustive search is bounded.
+    function assign(weights){
+      let best=-Infinity,out=[];
+      function visit(row,used,total,ids){
+        if(row===weights.length){
+          if(total>best){best=total;out=ids.slice()}
+          return
+        }
+        for(let j=0;j<weights[row].length;j++){
+          const v=weights[row][j];
+          if(v>0&&!(used&(1<<j)))visit(row+1,used|(1<<j),total+v,[...ids,j])
+        }
+        visit(row+1,used,total,[...ids,-1])
+      }
+      visit(0,0,0,[]);return out
+    }
+    // Two clicks can yield one connected MagicTouch mask. Partition only the
+    // measured foreground, using aligned masks as spatial support. Preserve
+    // both reference frames until the identities can be confirmed separately.
+    function partition(c,ids,guesses,frame){
+      const regions=ids.map(i=>{
+        const g=guesses[i],t=tracks[i],dist=new Uint16Array(n);
+        for(let q=0;q<n;q++)if(!g.mask[q])
+          dist[q]=1+Math.min(q%w?dist[q-1]:999,q>=w?dist[q-w]:999);
+        for(let q=n-1;q>=0;q--)if(dist[q])
+          dist[q]=Math.min(dist[q],1+(q%w<w-1?dist[q+1]:999),1+(q<n-w?dist[q+w]:999));
+        return {i,g,t,dist,mask:new Uint8Array(n),size:0,unique:0}
+      });
+      for(let q=0;q<n;q++)if(c.mask[q]){
+        let best=Infinity,winner,inside=0;
+        for(const a of regions){
+          const d=a.dist[q],v=q-a.g.dy*w-a.g.dx;
+          let cost=d*6+.04*a.g.loss;
+          if(!d){
+            inside++;
+            for(let ch=0;ch<3;ch++)cost+=Math.min(2,Math.abs(frame[q*4+ch]-a.t.frame[4*v+ch])*.025)
+          }
+          if(cost<best){winner=a;best=cost}
+        }
+        winner.mask[q]=c.mask[q];
+        if(c.mask[q]>=128){
+          winner.size++;
+          if(inside===1&&!winner.dist[q])winner.unique++
+        }
+      }
+      regions.sort((a,b)=>b.unique/b.t.area-a.unique/a.t.area||a.g.loss-b.g.loss);
+      const main=regions[0],pieces=[main];
+      for(const r of regions.slice(1)){
+        if(r.size>.19*r.t.area&&r.unique>.13*r.t.area)pieces.push(r);
+        else{
+          for(let q=0;q<n;q++)if(r.mask[q])main.mask[q]=r.mask[q];
+          main.size+=r.size
+        }
+      }
+      return pieces
+    }
+    return function step(frame,anchors){
+      const count=anchors.length;
+      if(count<2||count>4)throw Error('请点选 2 至 4 个不同主体。');
+      const guesses=anchors.map((pt,i)=>{
+        if(pt)return {point:pt,steps:1};
+        if(!tracks[i])throw Error('请在首帧点选全部主体。');
+        return predict(tracks[i],frame)
+      });
+      const candidates=[],forced=new Map();
+      // Manual clicks have priority over every estimated prompt.
+      const order=anchors.map((_,i)=>i).sort((a,b)=>+!!anchors[b]-+!!anchors[a]);
+      for(const i of order){
+        if(!anchors[i]&&tracks[i].age>=limit)continue;
+        const {point}=guesses[i],mask=segment(frame,point),{area,center}=describe(mask,point);
+        if(area<12||area>.94*n||mask[point.y*w+point.x]<80){
+          if(anchors[i])throw Error('主体 '+(i+1)+' 未识别，请点在目标内部。');
+          continue
+        }
+        const same=candidates.find(c=>2*intersect(mask,c.mask)>.82*(area+c.area));
+        if(same){
+          if(anchors[i])throw Error('主体 '+(i+1)+' 与其他点选重合，请分开点选。');
+          if(!anchors[same.owner]&&area>same.area&&area<same.area*1.25)
+            Object.assign(same,{area,center,mask,point,hist:appearance(frame,mask),owner:i});
+          continue
+        }
+        if(anchors[i])forced.set(i,candidates.length);
+        candidates.push({area,center,mask,point,hist:appearance(frame,mask),owner:i})
+      }
+      const scores=guesses.map((g,i)=>candidates.map((c,j)=>{
+        if(anchors[i])return forced.get(i)===j?10:0;
+        const t=tracks[i];
+        if(anchors[c.owner]||t.age>=limit||g.loss>112)return 0;
+        const dice=2*intersect(g.mask,c.mask)/(t.area+c.area);
+        const color=.68*likeness(t.hist,c.hist)+.32*likeness(t.first,c.hist);
+        if(dice<.37||color<.24||c.area>2.3*t.area||c.area<.23*t.area)return 0;
+        return .64*dice+.26*color+.10*(1-g.loss/160)-.50
+      }));
+      const ids=assign(scores);
+      // When a small object re-emerges, its prompt can return both objects.
+      // Keep only pixels supported by a detection, its aligned template AND
+      // the old color distribution. Never hallucinate a fully hidden object.
+      for(const [i,g] of guesses.entries()){
+        const t=tracks[i];
+        if(ids[i]>=0||!g.mask||t.age>=limit||g.loss>72)continue;
+        const support=candidates.filter(c=>!anchors[c.owner]&&
+          intersect(g.mask,c.mask)>.45*t.area);
+        if(!support.length)continue;
+        const mask=new Uint8Array(n);
+        let size=0;
+        for(let q=0;q<n;q++)if(g.mask[q]){
+          const p=4*q,bin=(frame[p]>>6)*16+(frame[p+1]>>6)*4+(frame[p+2]>>6);
+          if(t.hist[bin]+t.first[bin]<.002)continue;
+          for(const c of support)mask[q]=Math.max(mask[q],c.mask[q]);
+          if(mask[q]>=128)size++
+        }
+        if(size<.48*t.area)continue;
+        const owner=ids.findIndex(j=>j>=0&&!anchors[candidates[j].owner]&&
+          support.some(c=>intersect(c.mask,candidates[j].mask)>.48*candidates[j].area));
+        if(owner<0)continue;
+        const c=candidates[ids[owner]];
+        for(let q=0;q<n;q++)if(mask[q]>c.mask[q])c.mask[q]=mask[q]
+      }
+      const shared=new Map();
+      for(const [j,c] of candidates.entries()){
+        if(anchors[c.owner]||!ids.includes(j))continue;
+        const members=[];
+        for(const [i,g] of guesses.entries()){
+          if(shared.has(i)||!g.mask||tracks[i].age>=limit||g.loss>96||(ids[i]>=0&&ids[i]!==j))continue;
+          if(intersect(g.mask,c.mask)>.37*tracks[i].area)members.push(i)
+        }
+        if(members.length<2)continue;
+        for(const i of members)ids[i]=-1;
+        for(const piece of partition(c,members,guesses,frame)){
+          ids[piece.i]=j;shared.set(piece.i,piece)
+        }
+      }
+      const claimed=new Uint8Array(n);
+      const items=new Array(count);
+      // More reliable candidates own contested pixels. Never paint two copies
+      // of a common detection or a predicted silhouette behind an occluder.
+      const rank=ids.map((j,i)=>{
+        // A smaller, independently matched mask can be contained in a larger
+        // proposal. Preserve its pixels before cleaning the larger detection.
+        const nested=j>=0&&ids.some(o=>o>=0&&o!==j&&candidates[o].area>1.4*candidates[j].area&&
+          intersect(candidates[o].mask,candidates[j].mask)>.65*candidates[j].area);
+        return {i,value:(scores[i][j]||0)+(nested?1:0)}
+      }).sort((a,b)=>b.value-a.value);
+      for(const {i} of rank){
+        const t=tracks[i],g=guesses[i],c=candidates[ids[i]],anchor=anchors[i];
+        if(!c)continue;
+        let visible=0;
+        const piece=shared.get(i),mask=piece?.mask||c.mask;
+        for(let q=0;q<n;q++){
+          if(claimed[q])mask[q]=0;
+          if(mask[q]>=128)visible++
+        }
+        if(anchor&&visible<.5*c.area)throw Error('点选的主体轮廓重合，请换个位置。');
+        if(!piece&&visible<.5*c.area)continue;
+        const dice=anchor?1:2*intersect(mask,g.mask)/(visible+t.area);
+        const merged=!!piece;
+        const uncertain=!anchor&&(merged||dice<.62||g.loss>89||visible>1.52*t.area||visible<.62*t.area);
+        const recovered=!anchor&&t.absent&&!uncertain;
+        for(let q=0;q<n;q++)if(mask[q]>=128)claimed[q]=1;
+        const point=piece||mask[c.point.y*w+c.point.x]<128?describe(mask,g.point).center:c.point;
+        items[i]={point,mask,review:uncertain||recovered,recovered,merged};
+        if(!uncertain||anchor){
+          const blend=t?.motion ? .45 : 1;
+          const vx=anchor?0:(1-blend)*t.vx+blend*g.dx/g.steps;
+          const vy=anchor?0:(1-blend)*t.vy+blend*g.dy/g.steps;
+          tracks[i]={frame,mask,area:visible,center:describe(mask,point).center,hist:appearance(frame,mask),first:anchor?c.hist:t.first,
+            motion:!anchor,vx,vy,tx:0,ty:0,age:0,absent:false}
+        }else coast(t,g);
+      }
+      for(let i=0;i<count;i++)if(!items[i]){
+        const t=tracks[i];
+        if(t.age<limit)coast(t,guesses[i]);
+        t.absent=true;
+        items[i]={point:guesses[i].point,mask:new Uint8Array(n),hidden:true,expired:t.age>=limit,review:true}
+      }
+      return {items,review:items.some(a=>a.review),invalid:items.every(a=>a.hidden)}
+    }
+  }
+  track.group=group;
+  return track
+}
+// Clean each identity separately, so "largest" never discards a smaller target.
+// A union at the very end also means a crossing consumes only one noise layer.
+function subjectPlane(record,w,h,level,clean){
+  if(!record.items)return clipClean(record.mask.map(v=>+(v>=level)),w,h,clean);
+  const union=new Uint8Array(w*h);
+  for(const r of record.items)if(!r.hidden){
+    const bits=clipClean(r.mask.map(v=>+(v>=level)),w,h,clean);
+    for(let i=0;i<bits.length;i++)union[i]|=bits[i]
+  }
+  return union
 }
 function pointWorker(){
   let track;
@@ -1578,6 +1838,7 @@ function pointWorker(){
     try{
       if(data.model){
         track=await createPointTracker(tflite_web_api_ModuleFactory,data.model,data.wasm,data.w,data.h);
+        if(data.many)track=track.group();
         self.postMessage({ready:true})
       }else self.postMessage(track(data.frame,data.point))
     }catch(error){self.postMessage({error:String(error.message||error)})}
@@ -1728,16 +1989,77 @@ byId('cleanArt').onchange=change;
   const ctx=$('clipOriginal').getContext('2d'),matte=$('clipMatte').getContext('2d');
   const img=matte.createImageData(320,180),ink=new Uint32Array(img.data.buffer);
   const tile=document.createElement('canvas'),g=tile.getContext('2d');
-  const names={ai:'AI 点选跟踪',alpha:'透明通道',moving:'运动提取',color:'背景色差',dark:'深色主体',light:'浅色主体'};
+  const names={multi:'多主体跟踪',ai:'AI 点选跟踪',alpha:'透明通道',moving:'运动提取',color:'背景色差',dark:'深色主体',light:'浅色主体'};
   let media=null,task=null,src=null,plan=null,result=null,resume=false,timer,raf=0,at=0,planes=null;
   const method=()=>mode.value==='auto'?src.auto:mode.value;
   const original=$('clipOriginal'),aiStart=$('aiStart'),aiReset=$('aiReset'),aiNext=$('aiNext'),aiStop=$('aiStop');
+  const many=()=>mode.value==='multi',isAI=()=>many()||mode.value==='ai';
+  const colors=['#39f1d5','#ffd453','#f497ff','#8ed0ff'];
+  let picks=[],selected=0,restoreAt=0;
+  function groupControls(locked){
+    const ready=records.length>0;
+    $('aiMany').hidden=isAI();$('aiMany').disabled=locked||!src;
+    $('groupBar').hidden=!many();
+    $('groupRun').hidden=ready||tracking;$('groupRun').disabled=locked||picks.length<2;
+    $('groupUndo').hidden=ready||tracking;$('groupUndo').disabled=locked||!picks.length;
+    $('groupCount').textContent=ready?'修正主体':'已选 '+picks.length+' / 4';
+    const list=$('groupIds');list.replaceChildren();
+    if(!many())return;
+    picks.forEach((pt,i)=>{
+      const button=document.createElement('button');
+      button.type='button';button.style.setProperty('--mark',colors[i]);
+      button.textContent=String(i+1);
+      button.setAttribute('aria-label','主体 '+(i+1));
+      button.setAttribute('aria-pressed',String(ready&&i===selected));
+      button.disabled=locked||!ready;
+      button.onclick=()=>{stop();selected=i;groupControls(false);draw(at)};
+      list.append(button)
+    });
+    $('aiHint').textContent=tracking?'按编号独立跟踪 · 虚线圆表示暂时丢失':
+      ready?'选编号后点击原图，可从当前帧修正。虚线圆表示暂时丢失。':'在首帧依次点选 2 至 4 个主体，再开始跟踪。'
+  }
+  function groupMarker(k,x,y){
+    const row=(stage||records)[k],items=row?.items||picks.map(point=>({point}));
+    const notes=[];
+    ctx.save();
+    ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+    items.forEach((r,i)=>{
+      const {point:p}=r;if(!p)return;
+      const px=x+p.x+.5,py=y+p.y+.5;
+      const label=r.expired?'请补点':r.hidden?'寻找中':r.recovered?'已找回':r.merged?'交叠':r.review?'待确认':'';
+      if(label)notes.push((i+1)+' '+label);
+      ctx.save();ctx.translate(px,py);
+      if(r.hidden)ctx.setLineDash([3,2]);
+      ctx.beginPath();ctx.arc(0,0,i===selected&&records.length?10:8,0,Math.PI*2);
+      ctx.fillStyle='#0a2240db';ctx.fill();
+      ctx.strokeStyle=colors[i];ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=colors[i];ctx.fillText(String(i+1),0,0);ctx.restore()
+    });
+    ctx.restore();$('groupNote').textContent=notes.join(' · ')
+  }
+  function updateSelection(){
+    draw(0);busy(false);
+    message(picks.length<2?'再点选一个主体。请点在目标内部，避免两个点落在同一个对象上。':
+      '已选 '+picks.length+' 个主体。可继续点选，或开始跟踪。')
+  }
+  $('groupUndo').onclick=()=>{picks.pop();updateSelection()};
+  $('groupRun').onclick=()=>{if(!task&&picks.length>=2)trackFrom(0,picks.slice())};
+  function selectSubject(k,point){
+    if(!records.length){
+      if(picks.some(p=>Math.hypot(p.x-point.x,p.y-point.y)<5))return message('两个点太近，请选择不同主体。',true);
+      if(picks.length===4)return message('已选满 4 个主体。可撤销最后一点后重选。');
+      picks.push(point);updateSelection();return
+    }
+    const group=points.get(k)?.slice()||Array(picks.length).fill(null);
+    group[selected]=point;
+    trackFrom(k,group)
+  }
   let points=new Map(),records=[],reviews=[],tracking=false,stage=null;
   function clearTrack(){
-    records=[];reviews=[];points=new Map();stage=null;tracking=false
+    picks=[];selected=0;records=[];reviews=[];points=new Map();stage=null;tracking=false
   }
   function aiControls(busyNow){
-    const active=mode.value==='ai',ready=!!records.length;
+    const active=isAI(),ready=!!records.length;
     aiStart.hidden=active;aiStart.disabled=busyNow||!src;
     aiReset.hidden=!active||tracking||!ready;aiReset.disabled=busyNow;
     aiNext.hidden=!active||tracking||!reviews.length;aiNext.disabled=busyNow;
@@ -1748,9 +2070,11 @@ byId('cleanArt').onchange=change;
       tracking?'正在本机跟踪 · 青色为跟踪点，橙色请复核':
       ready?'拖动时间条，在原图点选可从该帧重新跟踪':'点击首帧原图中想隐藏的主体';
     if(active&&!ready)scrub.disabled=$('clipPlay').disabled=level.disabled=true;
-    else level.disabled=false
+    else level.disabled=false;
+    groupControls(busyNow)
   }
   function marker(k,x,y){
+    if(many()){groupMarker(k,x,y);return}
     const r=(stage||records)[k],pt=r?.point;
     if(mode.value!=='ai'||!pt)return;
     ctx.save();ctx.translate(x+pt.x+.5,y+pt.y+.5);
@@ -1763,16 +2087,24 @@ byId('cleanArt').onchange=change;
     const cache=new Map();
     planes=records.map(r=>{
       if(!cache.has(r)){
-        const bits=r.mask.map(v=>+(v>=+level.value));
-        cache.set(r,clipClean(bits,src.w,src.h,clean.value))
+        cache.set(r,subjectPlane(r,src.w,src.h,+level.value,clean.value))
       }
       return cache.get(r)
     });
     const seen=new Set();
     reviews=[];
     records.forEach((r,k)=>{if(r.review&&!seen.has(r)){reviews.push(k);seen.add(r)}});
-    result=composeClip(planes,src.w,src.h,plan.order);
+    const empty=many()?records.findIndex(r=>r.invalid):-1;
+    result=empty>=0?{index:empty,error:'第 '+(empty+1)+' 个画面所有主体均丢失，请选编号补点或调整选段。'}:
+      composeClip(planes,src.w,src.h,plan.order);
     draw(result.index>=0?result.index:at);
+    if(many()){
+      const events=[...seen].flatMap(r=>r.items),found=events.filter(a=>a.recovered).length;
+      const lost=events.some(a=>a.expired);
+      message(result.error||('跟踪 '+picks.length+' 个主体 · 自动找回 '+found+' 次 · '+cache.size+' 个画面 → 240 帧'+
+        (lost?'。有主体超出找回窗口，请补点。':reviews.length?'。请复核交叠或短暂丢失的画面。':'。请播放核对编号。')),!!result.error||lost);
+      return
+    }
     const corrected=[...seen].filter(r=>r.constrained).length;
     const warn=(corrected?' · 已限制 '+corrected+' 处轮廓突增':'')+(reviews.length?' · '+reviews.length+' 处跟踪可能偏移，点「待复核」逐一查看。':'。请播放核对主体。');
     const missing=result.missing?' · 补齐 '+result.missing+' 个画面':'';
@@ -1782,18 +2114,20 @@ byId('cleanArt').onchange=change;
   function showAI(){
     if(records.length){showTrack();return}
     at=0;planes=[];result=null;draw(0);
+    if(many()){message('点击原图添加主体。不同编号分别跟踪，合并轮廓后统一生成噪点。');return}
     message('首帧已暂停。点选主体内部，避开边缘和遮挡处。每个新画面会在本机单独推理。')
   }
   function launchAI(){
     mode.value='ai';clearTrack();queue(true,true)
   }
   aiStart.onclick=launchAI;
+  $('aiMany').onclick=()=>{mode.value='multi';queue(true,true)};
   aiReset.onclick=()=>{stop();clearTrack();showAI();busy(false)};
   aiNext.onclick=()=>{
     stop();draw(reviews.find(k=>k>plan.order[at])??reviews[0])
   };
   aiStop.onclick=()=>{
-    cancel();stage=null;tracking=false;showAI();busy(false);
+    cancel();stage=null;tracking=false;at=restoreAt;showAI();busy(false);
     message('跟踪已停止，未保存此次点选。可重新点选。')
   };
   async function inflateAsset(id){
@@ -1808,8 +2142,12 @@ byId('cleanArt').onchange=change;
     // All repetitions of a sampled frame must share a single correction.
     while(k>0&&frames[k-1]===frames[k])k--;
     anchors.set(k,point);
-    const originalAt=at;
-    tracking=true;stage=records.slice(0,k);stage[k]={point};
+    // All identities influence the joint assignment. Replay from the original
+    // prompts on correction to rebuild velocities and any pending occlusion.
+    const multi=many();
+    if(multi)k=0;
+    const originalAt=restoreAt=at;
+    tracking=true;stage=records.slice(0,k);stage[k]=multi?null:{point};
     result=null;planes=planes.slice(0,k);busy(true,true);draw(k);
     message('解压内置模型 · MagicTouch · 首次推理可能需要几秒…');
     let worker,url,pending;
@@ -1828,17 +2166,19 @@ byId('cleanArt').onchange=change;
       aborted(signal);
       url=URL.createObjectURL(new Blob([js,'\n',createPointTracker.toString(),'\n(',pointWorker.toString(),')()'],{type:'text/javascript'}));
       worker=new Worker(url);signal.addEventListener('abort',abort,{once:true});
-      await send({wasm,model,w,h},[model.buffer,wasm.buffer]);aborted(signal);
+      await send({wasm,model,w,h,many:multi},[model.buffer,wasm.buffer]);aborted(signal);
       for(let i=k;i<frames.length;i++){
-        const rec=await send({frame:frames[i],point:anchors.get(i)});aborted(signal);
+        const prompt=anchors.get(i)??(multi?Array(picks.length).fill(null):null);
+        const rec=await send({frame:frames[i],point:prompt});aborted(signal);
         if(rec.invalid&&anchors.has(i))throw Error('点选处没有找到清晰主体，请点在物体内部，或换一个起点。');
-        const bits=clipClean(rec.mask.map(v=>+(v>=+level.value)),w,h,clean.value);
+        const bits=subjectPlane(rec,w,h,+level.value,clean.value);
         const j=i;
         while(i+1<frames.length&&frames[i+1]===frames[j])i++;
         for(let p=j;p<=i;p++){stage[p]=rec;planes[p]=bits}
         draw(j);$('clipProgress').value=(i+1-k)/(frames.length-k);
         message('AI 跟踪 · '+(i+1)+' / '+frames.length+' 个采样画面'+(rec.review?' · 已标记待复核':''))
       }
+      if(multi)picks=anchors.get(0).slice();
       records=stage;points=anchors;stage=null;at=originalAt;
       showTrack()
     }catch(e){
@@ -1852,14 +2192,17 @@ byId('cleanArt').onchange=change;
     }
   }
   original.onclick=e=>{
-    if(mode.value!=='ai'||task||!src||!original.classList.contains('targeting'))return;
+    if(!isAI()||task||!src||!original.classList.contains('targeting'))return;
     stop();
     const {w,h}=src,r=original.getBoundingClientRect();
     const x=Math.floor(320*(e.clientX-r.left)/r.width)-Math.floor((320-w)/2);
     const y=Math.floor(180*(e.clientY-r.top)/r.height)-Math.floor((180-h)/2);
     const k=plan.order[at];
     if(x<0||y<0||x>=w||y>=h||src.frames[k][4*(y*w+x)+3]<32){message('请点在画面中的主体上，避开透明区域和留白。',true);return}
-    trackFrom(k,{x,y})
+    if(many()){
+      let j=k;while(j>0&&src.frames[j-1]===src.frames[j])j--;
+      selectSubject(j,{x,y})
+    }else trackFrom(k,{x,y})
   };
   function message(text,alert=false){
     $('clipMessage').textContent=text;$('clipMessage').classList.toggle('alert',alert)
@@ -1931,7 +2274,7 @@ byId('cleanArt').onchange=change;
         if(length<.05999)throw Error('选段太短，请把起点向前移。');
         span.value=+length.toFixed(5);
         const p=clipTimes(t,length,repeat.value);
-        if(mode.value==='ai')p.times[0]=t;
+        if(isAI())p.times[0]=t;
         const data=await sampleClip(media,p,signal,(n,total)=>{
           if(signal.aborted)return;
           $('clipProgress').value=.62*n/total;message('读取素材 · '+n+' / '+total)
@@ -1942,7 +2285,7 @@ byId('cleanArt').onchange=change;
       const key=method();
       if(reset)level.value=key==='color'?44:key==='moving'?32:128;
       threshold();
-      if(key==='ai'){showAI();return}
+      if(isAI()){showAI();return}
       const cache=new Map(),a=[];
       for(const [k,f] of src.frames.entries()){
         aborted(signal);
@@ -1981,7 +2324,7 @@ byId('cleanArt').onchange=change;
       start.max=Math.max(0,media.duration-.06);start.value=opts?.start??0;
       span.value=opts?.span??Math.min(8,media.duration);
       repeat.value=opts?.playback||'loop';mode.value=opts?.mode||'auto';clean.value=opts?.clean||'tidy';level.value=opts?.level??128;
-      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points)}
+      if(opts?.ai){records=opts.ai.records;points=new Map(opts.ai.points);if(many())picks=points.get(0).slice()}
       await process(true,!opts)
     }catch(e){
       if(!signal.aborted){message(e.message||'无法解码，请尝试透明 GIF 或 H.264 MP4。',true);busy(false);$('clipOptions').inert=true}
@@ -1994,13 +2337,13 @@ byId('cleanArt').onchange=change;
     timer=setTimeout(()=>process(read||!src,reset),120)
   }
   start.onchange=span.onchange=repeat.onchange=()=>queue(true);
-  mode.onchange=()=>queue(mode.value==='ai'||!!records.length,true);level.oninput=clean.onchange=()=>queue(false);
+  mode.onchange=()=>queue(true,true);level.oninput=clean.onchange=()=>queue(false);
   $('clipReplace').onclick=pick.onclick=()=>input.click();
   input.onchange=()=>{const file=input.files[0];input.value='';load(file)};
   $('editClip').onclick=()=>{if(clipProject)load(clipProject.file,clipProject.options)};
   $('forgetClip').onclick=()=>{
     clipProject=lastClipExport=null;setPlaying(false);$('clipTools').hidden=true;
-    $('clipName').textContent='导入 GIF 或视频';$('clipFacts').textContent='支持 AI 点选跟踪 · 可拖入文件';
+    $('clipName').textContent='导入 GIF 或视频';$('clipFacts').textContent='支持单主体和多主体 AI 跟踪';
     frame=0;dismiss();render()
   };
   for(const type of ['dragenter','dragover','dragleave','drop'])pick.addEventListener(type,e=>{
@@ -2012,10 +2355,10 @@ byId('cleanArt').onchange=change;
   $('clipApply').onclick=()=>{
     if(!result?.masks||task)return;
     const options={start:+start.value,span:+span.value,playback:repeat.value,mode:mode.value,clean:clean.value,level:+level.value};
-    if(mode.value==='ai')options.ai={records,points:[...points]};
+    if(isAI())options.ai={records,points:[...points]};
     clipProject={result,file:media.file,options};
     $('clipName').textContent=media.file.name;
-    $('clipFacts').textContent=names[method()]+' · '+repeat.selectedOptions[0].textContent+' · 240 帧';
+    $('clipFacts').textContent=names[method()]+(many()?' × '+picks.length:'')+' · '+repeat.selectedOptions[0].textContent+' · 240 帧';
     $('clipTools').hidden=false;
     frame=0;dismiss();render();resume=valid&&!matchMedia('(prefers-reduced-motion:reduce)').matches;dialog.close()
   }

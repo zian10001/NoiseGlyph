@@ -10,19 +10,45 @@
 
 **先看 MP4。** 动图将模拟压缩片缩到噪点网格大小并重新二值化，展示前两秒，播放速度受看图软件影响。完整的 MP4 仅含黑白噪点。下载 `index.html` 后离线打开，用「压缩检测」导入 MP4，点击「运动差分」，拖动时间条看看马蹄在每一帧的位置。
 
-**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. For moving backgrounds, choose 动画 → AI 点选主体, click the target in the first frame and correct drift by clicking again on any later frame. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
+**Try it offline.** Save [index.html](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) and open it in desktop Chrome or Edge. Create motion-only text, logos, sketches or a galloping horse, or import your own animated GIF or video. For moving backgrounds, choose 动画 → AI 点选主体, click the target in the first frame and correct drift by clicking again on any later frame. Use 多主体跟踪 to select two to four subjects in frame one, then press 开始跟踪. Export a silent H.264 video, then check a recompressed copy frame by frame. The UI is in Chinese. The app needs no account, server, external assets or build step.
 
 ## 在噪点里藏什么
 
 | 入口 | 适合的素材 | 操作 |
 | --- | --- | --- |
-| 动画 | 透明 GIF、短视频 | 首帧 AI 点选跟踪，或用透明度、颜色和运动提取轮廓 |
+| 动画 | 透明 GIF、短视频 | 首帧点选单个或多个主体分别跟踪，或用透明度、颜色和运动提取轮廓 |
 | 奔马 | 循环动画，默认打开 | 选朝向，选舒展、疾驰或冲刺。蓝底预览与噪点逐帧同步 |
 | 图像 | Logo、剪影、线稿 | 拖入 PNG、JPG、WebP、BMP 或 SVG。提取透明通道、深色、浅色或边缘，调节阈值和平滑程度 |
 | 手绘 | 签名、符号、随手画 | 画笔勾线，闭合填充涂面，橡皮挖空。支持撤销和重做 |
 | 文字 | 最多两行的多语种文字 | 输入文字，选择字重并核对字形，可加载本机字体 |
 
 六种噪点风格、自动调参、导出与压缩检测均适用于五种入口。图像和手绘生成静态轮廓。奔马由代码绘制，使用独立的腿部关节轨迹与蹄部接地时序，躯干、头、鬃毛和尾巴随步态摆动。需要其他动作时，用「动画」导入自己的素材。
+
+## 同时隐藏两条鱼，交叉后还是原来的编号吗
+
+![相向游动的两条鱼。1 号大鱼从左向右，2 号小鱼从右向左，小鱼被大鱼遮住后在左侧重新出现。右侧按编号展示可见轮廓](crossing.gif)
+
+下载 [交叉与遮挡测试片 crossing.mp4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing.mp4) 或 [双鱼同游 reef.mp4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/reef.mp4)。上图右侧用颜色区分各编号的分割结果。工具里的蓝底预览展示合并后的白色轮廓，导出只包含噪点。
+
+1. 进入 **动画**，导入 GIF 或视频，选好时间范围和循环方式。点 **多主体跟踪**，在首帧依次点击 2 至 4 个不同主体的内部。用 **撤销一点** 移除最后一次点选。
+2. 点 **开始跟踪**。每个主体分配独立编号。虚线圆表示暂时丢失，标出的是候选位置。跟踪会尝试在后续画面中找回原来的目标。导出仅合并可见像素，重叠区域写一次。选择「最大主体」时，每个编号单独保留最大连通区域。
+3. 播放检查编号，点 **待复核** 依次查看交叠、暂失和找回位置。需要纠正时先选编号，再到目标清楚可见的画面点击它。为保持编号间的对应关系，补点会重算整段并保留其他手动点。点 **停止跟踪** 可撤销当前重算。
+4. 点 **使用动画 → 微信自动调参**。重新打开「调整轮廓与选段」可以继续编辑。调整选段或循环方式、换提取方式、重选首帧会清空点选。
+
+每个编号保留可靠帧的轮廓、颜色和移动速度，共用一个内置模型。每帧先做位置预测和点选分割，再统一匹配各个候选轮廓。多个提示点只得到同一块前景时，根据原先的轮廓和颜色分配可见区域。交叠中暂缓更新外观，降低把遮挡物当作目标的概率。处理耗时会随主体数增加。
+
+**使用边界**　每个编号最多连续等待 18 个不同的采样画面，包含交叠和不确定画面。长时间遮挡、起始画面中主体已贴在一起、外观相同且突然转向或镜头切换时容易误认，必要时请补点。若同一帧所有目标均丢失，工具会定位该帧并暂停应用，避免导出错误的轮廓。此时可补点或缩短选段。
+
+### 多主体回归结果
+
+- **身份与遮挡**　交叉测试片共 36 个源帧，只在首帧点选。小鱼在第 15 至 18 帧暂时丢失，第 19 帧重新分出部分可见轮廓，第 25 帧恢复独立跟踪。最后 10 帧按原编号分别计算，大鱼和小鱼的平均 IoU 为 95.02% 和 94.76%。整段可见轮廓合并后平均 IoU 为 94.76%，最低 90.53%。交叠时局部归属仍可能出错，合并得分无法衡量身份准确性。
+- **单独遮挡**　另用 reef.mp4 反序点选，连续遮住上方鱼 3 帧。移除遮挡后首次重新可见即自动找回，另一条鱼保持跟踪。还测试了四主体、重复提示、手动纠正、超时与重新点选。
+- **微信规格模拟**　使用浏览器导出，在本地用 x264 独立转码至 1280 × 720、30 fps、1.482 Mbps，再对照原片回读全部 240 帧。以下是单次测试结果。统计风险低于 1× 不保证人眼一定无法辨认，请在微信接收端保存后复核。
+
+| 测试片 | 疑似静帧 | 反差保留 | 压缩后轮廓 Dice | 峰值风险 |
+| --- | ---: | ---: | ---: | ---: |
+| 双鱼同游 | 0 / 240 | 99.96% | 95.85% | 第 228 帧，0.598× |
+| 交叉与遮挡 | 0 / 240 | 99.97% | 96.02% | 第 212 帧，0.587× |
 
 ## 首帧点一下，跟踪哪条鱼
 
@@ -178,6 +204,7 @@
 | `artMask`、`makeTexture`、`raster` | 字形栅格化与确定性噪点渲染 |
 | `readShape`、`fitDrawing`、`buildArtwork` | 提取、缩放、平滑图片和手绘轮廓，预估码率 |
 | `gifClock`、`clipTimes`、`sampleClip` | GIF 帧时长、视频解码、裁切和重采样 |
+| `group`、`partition`、`subjectPlane` | 多主体联合匹配、交叠像素分配、逐主体清理和合并 |
 | `createPointTracker`、`pointWorker`、`trackFrom` | 单帧 AI 分割、目标位移估计、异常复核与补点重算 |
 | `prepareClip`、`cutClipFrame`、`composeClip` | 背景估计、连通区域清理和统一取景 |
 | `buildClip`、`clipField`、`detectClip` | 自定义动画合成、噪点识别、逐帧轮廓估计和模板匹配 |
@@ -197,9 +224,12 @@ node tests/qa.mjs --full
 node artwork.test.mjs
 node artwork.test.mjs --full
 node artwork.test.mjs --ai
+node artwork.test.mjs --multi
 ```
 
-`--ai` 单独验证内嵌模型和运行时的 SHA-256、两次首帧选鱼、丢失目标、重新点选、噪点导出与二压检测。`--full` 包含这组测试。更换模型或引擎时请同步更新 HTML 的三个 gzip + Base64 数据块、许可声明和测试校验值。
+`--multi` 单独验证多主体身份和遮挡恢复、四路上限、过期补点及合并结果的 x264 压缩检测。
+
+`--ai` 单独验证内嵌模型和运行时的 SHA-256、两次首帧选鱼、丢失目标、重新点选、噪点导出与二压检测。`--full` 包含这两组测试。更换模型或引擎时请同步更新 HTML 的三个 gzip + Base64 数据块、许可声明和测试校验值。
 
 可选实拍回归使用 `node artwork.test.mjs --davis /path/to/DAVIS`。目录应含 DAVIS 2017 的 `JPEGImages/480p` 和 `Annotations/480p`，素材另行从数据集官网下载。脚本对图像做区域缩放，对标注做最近邻缩放。标注仅用于评分。首帧点坐标见 `davisSample`。
 
