@@ -3,7 +3,7 @@
 **按下暂停，它就消失了。**<br>
 Hide a galloping horse, a fish or a few words in moving noise. Pause the video and try to find them.
 
-[**▶ 点开体验**](https://zian10001.github.io/NoiseGlyph/)　[下载标准版 · 1.12 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html)　[AI 实验版 · 10.66 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/NoiseGlyph-AI.html)　[复现实验](CONTRIBUTING.md)
+[**▶ 点开体验**](https://zian10001.github.io/NoiseGlyph/)　[下载标准版 · 1.16 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html)　[AI 实验版 · 10.69 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/NoiseGlyph-AI.html)　[复现实验](CONTRIBUTING.md)
 
 画面含快速变化的黑白噪点，光敏人群请勿播放。
 
@@ -13,6 +13,18 @@ Hide a galloping horse, a fish or a few words in moving noise. Pause the video a
 
 [奔马 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/gallop.mp4)　[游鱼 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/koi.mp4)　[风清气正 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/type.mp4)
 
+## 写一句只在播放时看得见的话
+
+[先试试这封隐字](https://zian10001.github.io/NoiseGlyph/#t=AQAAAABkAAAAAAAM6KeB5a2X5aaC6Z2i)　点画面暂停，再点一次继续。收件人也可以点「我也写一句」回一条。
+
+1. 打开首页，点 **写隐字**。输入两到八个字最容易看清，也可以手动换行。上限为两行、40 个字符、512 个 UTF-8 字节。
+2. 选好噪点风格，点 **生成链接和二维码**。复制完整链接发到微信，或长按保存海报。海报和接收页都不会直接印出答案。
+3. 朋友点链接或扫码，浏览器会用本机字体即时生成动画。系统开启「减少动态效果」时，轻点画面开始播放。若转发丢失了 `#t=` 后面的内容，请重新复制完整链接或发原图。
+
+**不用上传视频，也没有短链服务。** 文字和效果设置编码在链接的 `#` 后面，接收端直接绘制，不经过视频转码。持有链接或二维码的人都能还原文字，请勿填写敏感信息。导入的字体文件不会随链接发送，接收端改用系统字体，不同设备的字形可能有差异。
+
+两版 HTML 断网也能写字、预览、生成链接和海报。扫码打开公开网页需要能访问 GitHub Pages。查看别人的隐字不会覆盖本机草稿。
+
 ## 手机上玩
 
 <a href="https://zian10001.github.io/NoiseGlyph/?demo=gallop"><img src="scan.png" align="right" width="135" alt="扫码直达奔马"></a>
@@ -20,15 +32,15 @@ Hide a galloping horse, a fish or a few words in moving noise. Pause the video a
 点开 [奔马](https://zian10001.github.io/NoiseGlyph/?demo=gallop) · [游鱼](https://zian10001.github.io/NoiseGlyph/?demo=koi) · [隐字](https://zian10001.github.io/NoiseGlyph/?demo=type)，或用微信扫右侧二维码。
 
 - 轻点画面暂停，拖动进度条逐帧看，左右滑动切换作品。
-- 点「分享」复制链接或长按保存专属海报。二维码直达所选演示，链接不含编辑内容。
-- 想分享自己做的作品，请导出 MP4。若系统支持文件分享，可直接点「分享视频」。微信内若无法保存，建议**制作前**先从右上角用浏览器打开，草稿不会随链接转移。
+- 点「分享」复制链接或长按保存专属海报。精选作品的分享链接只打开该演示。
+- 想分享自制图片、动画，或保留导入字体的原貌，可以导出 MP4。若系统支持文件分享，可直接点「分享视频」。微信内若无法保存，建议**制作前**先从右上角用浏览器打开，草稿不会随链接转移。
 
 <br clear="right">
 
 ## 做一条发给朋友
 
 1. **体验**　[在线打开](https://zian10001.github.io/NoiseGlyph/)，或下载单文件后用浏览器打开。点画面或按空格暂停，按 ← → 逐帧看。点「揭示原理」查看橙色轮廓。
-2. **创作**　点「制作自己的」接着改，或直接进「创作」输入两到四个粗体字。也可以画一笔、导入图片、GIF 或视频。先用「经典雪花」看看效果。
+2. **创作**　点「做同款」接着改，或直接进「创作」输入两到四个粗体字。也可以画一笔、导入图片、GIF 或视频。先用「经典雪花」看看效果。
 3. **发出去**　点「微信自动调参」，选择模拟接收画质。应用推荐后导出 MP4。把视频发给朋友，先别告诉他藏了什么。
 4. **实验室**　导入对方保存的完整视频。再加上同一次导出的原片，检查风险最高的帧、运动差分和停顿。可下载逐帧 CSV。
 
@@ -64,7 +76,7 @@ Hide a galloping horse, a fish or a few words in moving noise. Pause the video a
 | 两版共有 | 多语种文字、本地字体、图片、手绘、动画、六种噪点风格、自动调参和检测 | 同左 |
 | 视频取轮廓 | 透明通道、背景色或运动提取 | 另含本地 AI 点选、多主体双向跟踪和画笔修正 |
 
-默认保留一份最近草稿。要换设备，在「作品选项」保存单作品 `.nglyph`。草稿和作品可能含完整原始素材及字体，分享效果请发 MP4。可在同一菜单停用或清除草稿。
+默认保留一份最近草稿。要换设备，在「作品选项」保存单作品 `.nglyph`。草稿和作品可能含完整原始素材及字体，分享效果请用隐字链接或 MP4。可在同一菜单停用或清除草稿。
 
 **从 1.x 升级**　2.0 已移除历史管理、加密、迁移和密码恢复，不会改写旧数据库。旧版历史包和加密工程请用[保留的 1.x 单文件](https://github.com/zian10001/NoiseGlyph/raw/4b302826e9b6fb99721eb76434cd742a1422e0ec/index.html)打开，另存为不带历史的普通单作品。查找旧浏览器草稿时，请保留原浏览器配置和原 HTML 路径。
 

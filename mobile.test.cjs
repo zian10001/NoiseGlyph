@@ -144,6 +144,123 @@ async function film(p,native){
   await tap('shareClose')
   console.log('PASS mobile export, explicit save, file sharing availability',native)
 }
+// Each digest covers 240 × 320 × 180 pixels from the real scrubber. Sample
+// the canvas itself so a pause-only overlay or an incorrect seed fails.
+async function frameDigest(p,editor){
+  return p.evaluate(async editor=>{
+    const bar=document.getElementById(editor?'scrub':'showSeek')
+    const ctx=document.getElementById(editor?'screen':'theatre').getContext('2d')
+    const grid=new Uint8Array(57600*240)
+    for(let k=0;k<240;k++){
+      bar.value=k;bar.oninput()
+      const v=ctx.getImageData(0,0,320,180).data
+      for(let j=0;j<57600;j++)grid[k*57600+j]=v[j*4]
+    }
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',grid)))
+  },editor)
+}
+
+async function letters(browser,native){
+  const ua=native?iphone+wx:android+wx
+  const make=()=>device(browser,390,780,ua,native?'native':'legacy')
+  const p=await make(),r=await make()
+  const file=pathToFileURL(join(__dirname,native?'NoiseGlyph-AI.html':'index.html')).href
+  await p.context().setOffline(true)
+  await p.goto(file+'?demo=koi&from=DO_NOT_SHARE#ignored')
+  await p.tap('#writeText')
+  assert.equal(await p.isVisible('#words'),true)
+  for(const t of [' ','三\n行\n字','多'.repeat(41)]){
+    await p.fill('#words',t)
+    await p.waitForSelector('#shareWords:disabled')
+  }
+  const text=native?'见字如面':'你好 🌏\nA+B #&?'
+  await p.fill('#words',text)
+  if(!native){
+    await p.tap('[data-style="counter"]')
+    await p.selectOption('#grain','8')
+    await p.selectOption('#fontFamily','serif')
+    await p.selectOption('#weightPick','700')
+    await p.selectOption('#scriptPick','zh-Hans')
+    await p.tap('#shuffle')
+    await p.tap('#moreSettings summary')
+    await p.tap('#up')
+    await p.locator('#size').press('ArrowLeft')
+  }
+  await p.tap('#shareWords')
+  const url=await p.inputValue('#demoUrl'),hash=new URL(url).hash
+  assert.equal(url,pages+hash)
+  assert.match(hash,/^#t=[A-Za-z0-9_-]+$/)
+  assert.doesNotMatch(url,/DO_NOT_SHARE|ignored|\.html|file:/)
+  assert.equal(Buffer.from(hash.slice(3),'base64url').subarray(12).toString(),text)
+  await p.locator('#invite').evaluate(i=>i.decode())
+  const poster=await p.getAttribute('#invite','src')
+  assert.ok(poster.startsWith('data:image/png;base64,'))
+  await p.tap('#copyDemo')
+  if(native){
+    assert.equal(await p.evaluate(()=>window.copied.pop()),url)
+    await p.tap('#sendDemo')
+    assert.equal(await p.evaluate(()=>window.sent.pop()),url)
+  }else assert.match(await p.textContent('#shareMsg'),/手动/)
+  await p.tap('#shareClose')
+  const digest=await frameDigest(p,true)
+  // Simulate opening in a fresh WeChat webview. Fragments never reach HTTP.
+  let requests=[]
+  r.on('request',req=>requests.push(req.url()))
+  await r.goto(local+'?from=timeline'+hash+'&isappinstalled=0')
+  await r.waitForSelector('#letterTitle')
+  await r.waitForFunction(()=>+document.getElementById('showSeek').value>1)
+  assert.equal(await r.isVisible('#reveal'),false)
+  assert.equal(await r.isVisible('#collection'),false)
+  assert.ok(!(await r.innerText('body')).includes(text.split('\n')[0]))
+  assert.equal(await r.inputValue('#words'),'风清气正')
+  assert.deepEqual(requests,[local+'?from=timeline'])
+  const pixels=()=>r.locator('#theatre').evaluate(x=>x.toDataURL())
+  await r.tap('#theatre')
+  const paused=await pixels()
+  await r.waitForTimeout(175)
+  assert.equal(await pixels(),paused)
+  await r.tap('#theatre')
+  await r.waitForTimeout(160)
+  assert.notEqual(await pixels(),paused)
+  assert.deepEqual(await frameDigest(r,false),digest)
+  await r.tap('#openShare')
+  assert.equal(await r.inputValue('#demoUrl'),url)
+  assert.equal(await r.getAttribute('#invite','src'),poster)
+  await r.tap('#shareClose')
+  await r.tap('#allDemos')
+  assert.equal(new URL(r.url()).hash,'')
+  await r.waitForSelector('#collection')
+  await r.goBack()
+  await r.waitForSelector('#letterTitle')
+  await r.tap('#writeText')
+  assert.equal(await r.inputValue('#words'),'风清气正')
+  await r.fill('#words','local draft')
+  await r.goto(local+'?from=timeline'+hash.slice(0,-2))
+  await r.waitForSelector('#invalidLink')
+  await r.waitForSelector('#collection')
+  await r.goto(local+'?from=timeline'+hash)
+  await r.waitForSelector('#letterTitle')
+  await r.tap('#editorTab')
+  assert.equal(await r.inputValue('#words'),'local draft')
+  // A second share with the same base URL must not retain the previous scene.
+  await p.fill('#words','<b>你好</b>\n?!')
+  await p.tap('#shareWords')
+  const next=new URL(await p.inputValue('#demoUrl')).hash
+  assert.notEqual(next,hash)
+  await r.goto(local+'?from=timeline'+next)
+  await r.waitForSelector('#letterTitle')
+  await r.tap('#openShare')
+  assert.equal(await r.inputValue('#demoUrl'),pages+next)
+  await r.tap('#shareClose')
+  await r.context().setOffline(true)
+  await r.goto(file+hash)
+  await r.waitForSelector('#letterTitle')
+  assert.equal(await r.isVisible('#invalidLink'),false)
+  assert.deepEqual(errors,[])
+  await r.close();await p.close()
+  console.log('PASS text link, 240 frames, hold, reshare, invalid input, draft isolation, offline',native)
+}
+
 async function run(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   local='http://127.0.0.1:'+server.address().port+'/NoiseGlyph/'
@@ -151,6 +268,7 @@ async function run(){
   try{
     for(const native of [false,true]){
       const p=await device(b,390,780,native?iphone:android+wx,native?'native':'legacy')
+      await letters(b,native)
       await sharing(p,native)
       await film(p,native)
       await p.close()
