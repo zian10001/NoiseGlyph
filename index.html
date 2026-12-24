@@ -365,6 +365,29 @@ select:focus{outline:2px solid #afbdff}
 .projectBar .guide{background:white;border:1px solid #dfe4f0;gap:7px;padding:0 13px;height:36px;white-space:nowrap}
 #projectSave{color:#284eda;background:#e8edff;border-color:#dbe3ff}
 .projectBar .guide:hover,#projectSave:hover{border-color:var(--blue)}
+#tempNotice{background:#eaf0ff;border:1px solid #ccdafe;color:#374b77;font-size:13px;line-height:1.55;margin-bottom:14px;padding:10px 14px;border-radius:10px}
+#tempNotice strong{color:var(--blue);margin-right:7px}
+#protection{border:1px solid var(--hair);border-radius:12px;margin-top:12px;font-size:14px;line-height:1.55}
+#protection:has(:checked){border-color:#b8cbff}
+#lockToggle,#showLabel{display:flex;align-items:center;gap:8px;cursor:pointer}
+#lockToggle{padding:12px 14px}
+#lockToggle small{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+#lockToggle svg{color:var(--blue);width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#secretFields{padding:14px}
+#lockToggle:not([hidden])+#secretFields{padding-top:0}
+.secretRow{display:flex;flex-wrap:wrap;gap:10px}
+.secretRow label{font-weight:600;min-width:0;flex:1 1 175px}
+.secretRow input{width:100%;padding:10px 11px;display:block;margin-top:5px;border:1px solid #cfd5e3;border-radius:8px;font:16px system-ui;background:#fff;color:var(--ink)}
+#lockHint,#showLabel{font-size:13px;color:var(--muted)}
+#showLabel{margin:8px 0;width:fit-content;min-height:26px}
+#projectDialog:has(#secretFields:not([hidden])) .packList{max-height:min(154px,19dvh)}
+#projectDialog .tuneActions{padding-top:5px}
+#vFooter{gap:12px;align-items:center;flex-wrap:wrap}
+#vFooter span{flex:1 1 270px}
+#startTemp{color:var(--blue);border-radius:8px;border:1px solid var(--hair);font-size:13px;padding:8px 12px;background:#f3f6ff;white-space:nowrap}
+#startTemp:hover{background:#e9efff}
+#projectDialog #projectAction{max-width:100%;white-space:normal}
+@media(max-width:480px){#lockToggle small{display:none}#projectDialog #projectAction{font-size:14px;padding:0 10px}}
 #projectDialog{max-width:min(580px,93vw)}
 #projectDialog #projectInfo{margin-bottom:10px}
 #projectDialog #projectNote{margin:13px 0 0}
@@ -511,6 +534,7 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
   <button class="guide" id="projectOpen" title="打开本地工程 (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg>打开工程</button>
   <button class="guide" id="projectSave" title="保存当前作品 (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v6h7V4M8 20v-6h8v6"/></svg>保存工程</button>
 </div>
+<div id="tempNotice" hidden><strong>临时编辑</strong> 当前标签页不会将新版本写入本机历史。关闭或刷新前请保存工程，并勾选要带走的历史版本。</div>
 <div class="vLine" id="recoverBar" hidden>
   <span id="recoverText"></span>
   <button id="recoverNow">恢复上次编辑</button><button id="recoverView">查看历史</button><button id="recoverHide">暂不恢复</button>
@@ -872,7 +896,7 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
     <div class="vLine"><h3>保存记录</h3><button id="vClear">清空历史</button></div>
     <div id="vList" aria-label="点击记录切换 B 版本"></div>
   </aside>
-  <footer>仅保存在此浏览器的当前页面路径下，包含完整素材，未加密。自动保留最近 30 个版本，命名和导入版本单独保留。清除浏览器数据、移动 HTML 或退出无痕模式可能无法找回，请定期下载工程。</footer>
+  <footer id="vFooter"><span id="vScope">仅保存在此浏览器的当前页面路径下，包含完整素材，未加密。自动保留最近 30 个版本，命名和导入版本单独保留。清除浏览器数据、移动 HTML 或退出无痕模式可能无法找回，请定期下载工程。</span><button id="startTemp">开始临时编辑</button></footer>
 </dialog>
 <dialog id="vConfirm" aria-labelledby="vQuestion">
   <h2 id="vQuestion"></h2><p id="vExplain"></p>
@@ -898,6 +922,26 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
     <small id="packStats"></small>
     <div class="packList" id="packContents"></div>
   </section>
+  <section id="protection" hidden>
+    <label id="lockToggle">
+      <input type="checkbox" id="lockFile" aria-controls="secretFields">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      <strong>使用密码加密工程</strong>
+      <small>AES-256-GCM</small>
+    </label>
+    <div id="secretFields" hidden>
+      <div class="secretRow">
+        <label><span id="secretLabel">工程密码</span>
+          <input id="projectPassword" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="lockHint">
+        </label>
+        <label id="confirmLabel">确认密码
+          <input id="projectConfirm" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">
+        </label>
+      </div>
+      <label id="showLabel"><input type="checkbox" id="showSecret">显示密码</label>
+      <div id="lockHint"></div>
+    </div>
+  </section>
   <p id="projectNote" hidden></p>
   <p id="projectStatus" role="status" hidden></p>
   <div class="tuneActions"><button class="guide" id="projectCancel">取消</button><button class="export" id="projectAction">下载工程</button></div>
@@ -921,7 +965,9 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
 <h3>播放与暂停</h3><p>前景与背景具有不同的运动方式。点击画面或按空格暂停，用左右方向键逐帧检查。点击「查看结果」，能定位到前景与背景风险最高的那一帧。预览循环播放，导出始终从第 1 帧开始。</p>
 <h3>本机自动保存</h3><p>修改后约半秒写入历史版本，确认看到「已自动保存」后再关闭页面。原片和编辑记录保存在当前浏览器中，未加密。重新打开同一路径的 HTML，选择「恢复上次编辑」。清除浏览器数据、移动文件或退出无痕模式可能导致记录无法找回。</p>
 <h3>历史版本</h3><p>点击「历史版本」可暂停自动保存、清理记录或为当前作品命名留档。选 A 和 B 可同步播放，查看噪点、轮廓或两者的轮廓差异。恢复 B 前会提示是否备份。请定期下载工程。</p>
-<h3>携带历史换设备</h3><p>在「保存工程 → 附带历史版本」勾选要带走的记录。列表包含本机其他作品，默认不选。带历史的工程需要新版工具，包含完整原件和字体，未加密。在另一台电脑用新版 HTML 打开，勾选「一并导入」后到历史版本对比或回退。已导入的记录会长期保留，可手动删除。重新下载时需再次勾选。</p>
+<h3>工程密码与临时编辑</h3><p>保存时勾选「使用密码加密工程」，输入两次密码。当前作品、完整素材、跟踪修正和勾选的历史将一起加密。工具不保存密码，忘记后无法找回。下载文件名会隐藏工程名称，MP4 和本机已有记录不受保护。</p>
+<p>如需避免新素材写入本机历史，请在导入前点「历史版本 → 开始临时编辑」。打开加密文件后，输入密码并核对内容，点击恢复即可自动进入临时编辑。在此模式下可对比和回退，关闭、刷新或打开另一份加密工程前请重新保存并勾选历史。刷新后回到普通模式。</p>
+<h3>携带历史换设备</h3><p>在「保存工程 → 附带历史版本」勾选要带走的记录。列表包含本机其他作品，默认不选。带历史的工程需要新版工具，包含完整原件和字体，可选择加密。在另一台电脑用新版 HTML 打开，勾选「一并导入」后到历史版本对比或回退。普通工程导入的历史可手动删除。临时编辑的历史会在关闭页面时清空。重新下载时需再次勾选。</p>
 <h3>保存与恢复</h3><p>点击「保存工程」或按 Ctrl+S 下载当前作品。用「打开工程」或 Ctrl+O 选择 .nglyph 文件，核对后恢复。动画可直接预览和导出，也可从「调整轮廓与选段」继续纠错。更改选段、播放方式或提取模式会重置跟踪。工程含完整素材，请妥善保管。</p>
 <h3>字体与风格</h3><p>可导入本地 TTF、OTF、WOFF、WOFF2 文件，可随当前文字工程保存。缺字会尝试使用系统字体，请在蓝色区域核对字形。阿拉伯文和希伯来文支持右起排版。像素方块固定使用 8 px 颗粒，适合粗体，长句建议分行。</p><h3>微信自动调参</h3><p>选择是否跨风格比较。默认保留输入和字体，比较尺寸、字重、颗粒、方向和随机噪点。按「应用所选方案」后才能影响导出。浏览器若无法编码 H.264，将仅检查原始帧。小于 1× 仅表示未触发统计阈值。</p><h3>导出与分享</h3><p>直接生成无声 H.264 视频，1280 × 720、30 帧/秒、8 秒。码率随字形略有浮动。建议直接分享原文件，平台转码、画面插帧可能影响效果。</p>
 <h3>回传标定</h3><p>用同一条标准测试片比较两种运动和两种颗粒。一次导入可得到四组数据。校准与当前文案无关。应用推荐后请再检查自己的成片。</p>
@@ -2948,12 +2994,105 @@ const projectCodec=(()=>{
   return {encode,decode,pack,openProject,maxVersions}
 })();
 
+// v3 is a password-protected envelope around the *complete* v1/v2 file.
+// Nothing from the inner manifest (including the title) goes in this header.
+// The only supported suite has fixed costs. Never trust KDF costs from disk.
+const projectLock=(()=>{
+  const headerSize=48,chunk=4*1024*1024,tag=16,rounds=600000,maxBytes=794*1024*1024;
+  const invalid='加密工程格式或长度异常，请选择完整文件。';
+  const unavailable='当前环境不支持 Web Crypto。请在新版浏览器中直接打开本地 HTML。';
+  const supported=()=>!!(globalThis.crypto?.subtle&&globalThis.crypto?.getRandomValues);
+  const normalize=s=>s.normalize('NFC');
+  function passwordError(s){
+    if(!s.trim()||Array.from(normalize(s)).length<8)return '请设置至少 8 个字符的密码，建议使用更长的独立口令。';
+    if(s.length>1024)return '密码过长，请勿超过 1024 个字符。';
+    return ''
+  }
+  function requireCrypto(){
+    if(!supported())throw Error(unavailable)
+  }
+  async function inspect(file){
+    const head=new Uint8Array(await file.slice(0,headerSize).arrayBuffer());
+    const view=new DataView(head.buffer);
+    if(head.length<5||view.getUint32(0)!==0x4e474c59||head[4]!==3)return null;
+    if(head.length!==headerSize||head[5]!==1||view.getUint16(6)||
+       view.getUint32(12,true)!==rounds||view.getUint32(16,true)!==chunk)throw Error(invalid);
+    const size=view.getUint32(8,true);
+    if(size<28||size>maxBytes||file.size!==headerSize+size+tag*Math.ceil(size/chunk))throw Error(invalid);
+    requireCrypto();
+    return head
+  }
+  async function keyFor(secret,head,usage){
+    const subtle=globalThis.crypto.subtle,bytes=new TextEncoder().encode(normalize(secret));
+    try{
+      const base=await subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey']);
+      return await subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:head.subarray(20,36),iterations:rounds},
+        base,{name:'AES-GCM',length:256},false,[usage])
+    }finally{bytes.fill(0)}
+  }
+  async function transform(file,head,secret,writing,signal,progress){
+    const view=new DataView(head.buffer),size=view.getUint32(8,true),count=Math.ceil(size/chunk);
+    const usage=writing?'encrypt':'decrypt',parts=writing?[head]:[];
+    signal?.throwIfAborted();
+    progress('正在根据密码生成密钥…');
+    const key=await keyFor(secret,head,usage);
+    for(let i=0;i<count;i++){
+      signal?.throwIfAborted();
+      progress((writing?'正在加密':'正在解密并验证')+' · '+(i+1)+' / '+count);
+      // Each export uses a fresh salt and 96-bit nonce. Increment its last
+      // word for each block. The authenticated header fixes size and count.
+      const iv=head.slice(36);
+      new DataView(iv.buffer).setUint32(8,view.getUint32(44)+i);
+      const params={name:'AES-GCM',iv,additionalData:head,tagLength:128};
+      const at=writing?i*chunk:headerSize+i*(chunk+tag);
+      const n=Math.min(chunk,size-i*chunk)+(writing?0:tag);
+      const data=await file.slice(at,at+n).arrayBuffer();
+      if(data.byteLength!==n)throw Error(invalid);
+      signal?.throwIfAborted();
+      let result;
+      try{result=await globalThis.crypto.subtle[usage](params,key,data)}
+      catch{throw Error(writing?'工程加密失败，未下载任何文件。':'密码错误或文件已损坏。请核对密码后重试。')}
+      finally{if(writing)new Uint8Array(data).fill(0)}
+      parts.push(new Blob([result]));
+      if(!writing)new Uint8Array(result).fill(0)
+    }
+    signal?.throwIfAborted();
+    return new Blob(parts,{type:'application/octet-stream'})
+  }
+  async function seal(file,secret,signal,progress=()=>{}){
+    requireCrypto();
+    const problem=passwordError(secret);
+    if(problem)throw Error(problem);
+    if(file.size<28||file.size>maxBytes)throw Error(invalid);
+    const head=new Uint8Array(headerSize),view=new DataView(head.buffer);
+    head.set([78,71,76,89,3,1,0,0]);
+    view.setUint32(8,file.size,true);view.setUint32(12,rounds,true);view.setUint32(16,chunk,true);
+    globalThis.crypto.getRandomValues(head.subarray(20));
+    return transform(file,head,secret,true,signal,progress)
+  }
+  async function unlock(file,secret,signal,progress=()=>{}){
+    if(!secret||secret.length>1024)throw Error('请输入工程密码。');
+    const head=await inspect(file);
+    if(!head)throw Error(invalid);
+    // No preview, parser, history write or editor mutation until every tag verifies.
+    const plain=await transform(file,head,secret,false,signal,progress);
+    progress('正在校验工程与历史版本…');
+    const result=await projectCodec.openProject(plain,signal);
+    signal?.throwIfAborted();
+    return result
+  }
+  return {inspect,seal,unlock,passwordError,supported,unavailable}
+})();
+
 // Store the same validated editing data as a portable project, but keep one
 // immutable copy of the original across revisions. No file handles are needed
 // after a restart. The source key is bound to its manifest by the checksum.
 function versionStore(factory,name,limit=30){
   const mediaByFile=new WeakMap();
-  let opening;
+  // Protected sessions have their own tab-local history. Use the same snapshot
+  // codec and import validation, but never pass an unlocked row to IndexedDB.
+  const memory=factory===null?new Map():null;
+  let opening,sequence=0;
   function database(){
     if(!opening)opening=new Promise((resolve,reject)=>{
       const req=factory.open(name,1);
@@ -2983,13 +3122,14 @@ function versionStore(factory,name,limit=30){
     })
   }
   function list(){
+    if(memory)return Promise.resolve([...memory.values()].reverse().map(({record:{payload,...info}})=>info));
     return transaction(false,(versions,media,done)=>{
       const req=versions.getAll();
       req.onsuccess=()=>done(req.result.reverse().map(({payload,...info})=>info))
     })
   }
   async function load(id){
-    const pair=await transaction(false,(versions,media,done)=>{
+    const pair=memory?memory.get(id):await transaction(false,(versions,media,done)=>{
       const req=versions.get(id);
       req.onsuccess=()=>{
         const record=req.result;
@@ -3030,6 +3170,21 @@ function versionStore(factory,name,limit=30){
   // Writes, rolling retention and orphan collection are one transaction.
   // A quota error leaves all previously committed versions intact.
   function commit(batch,remove=0){
+    if(memory){
+      if(remove==='all')memory.clear();
+      else if(remove)memory.delete(remove);
+      const ids=[];
+      for(const {row,asset} of batch){
+        const id=++sequence;
+        memory.set(id,{record:{time:Date.now(),...row,id},blob:asset?.blob});
+        ids.push(id)
+      }
+      let n=0;
+      for(const {record:r} of [...memory.values()].reverse()){
+        if(!r.keep&&!r.imported&&++n>limit)memory.delete(r.id)
+      }
+      return Promise.resolve(ids)
+    }
     return transaction(true,(versions,media,done)=>{
       if(remove==='all'){versions.clear();media.clear();return}
       if(remove)versions.delete(remove);
@@ -3093,7 +3248,7 @@ function versionStore(factory,name,limit=30){
     await attach(p,bundle.asset);
     if(autosave)batch.push(await prepare(p,'打开工程'));
     // After this point the atomic write must finish before we swap editors.
-    progress('正在写入本机历史…',true);
+    progress(memory?'正在载入临时历史…':'正在写入本机历史…',true);
     const added=batch.length?await commit(batch):[];
     return {count,id:autosave?added.at(-1):null}
   }
@@ -4358,6 +4513,7 @@ function installClip(project){
     ' · '+label('clipRepeat',o.playback)+' · 240 帧';
   byId('clipTools').hidden=false
 }
+let saveVersion,preferLock=false;
 async function restoreProject(p,beforeApply=null){
   // Prepare external resources first. Never install a partially loaded font.
   const set=(id,v)=>{byId(id).value=v};
@@ -4402,6 +4558,72 @@ async function restoreProject(p,beforeApply=null){
   let pending=null,reading=false,resume=false;
   const picker=$('packPicker'),incoming=$('packImport'),search=$('packSearch'),include=$('packInclude');
   let selected=[],bundle=null,token=0,review=false;
+  const panel=$('protection'),lock=$('lockFile'),password=$('projectPassword'),confirm=$('projectConfirm'),show=$('showSecret');
+  let encryptedFile=null,unlocked=false,versionOnly=false;
+  function clearSecrets(){
+    show.checked=false;password.type=confirm.type='password';
+    password.value=confirm.value=''
+  }
+  function protectionNote(){
+    if(reading)return;
+    const scope=versionOnly?'下载选中的 B 版本。':'包含当前作品和勾选的历史。';
+    if(lock.checked){
+      note.textContent=scope+'原件、跟踪结果、修正及名称一起加密。下载文件使用中性名称。'+
+        (versions.temporary?'仅此下载文件受密码保护。':'只保护下载文件，本机已有历史和普通自动保存仍是明文。')
+    }else{
+      note.textContent=scope+'下载文件未加密，可能含完整原片、原声和字体。'+
+        (versions.temporary?'请确认可以保存明文副本。':'不附带历史时兼容旧版。')
+    }
+    const n=selected.filter(r=>r.input.checked).length;
+    action.textContent=(lock.checked?'加密下载':versions.temporary?'下载未加密工程':'下载工程')+(n?' · '+n+' 条历史':'')
+  }
+  function setupLock(opening){
+    clearSecrets();
+    panel.hidden=false;
+    $('lockToggle').hidden=opening;
+    $('confirmLabel').hidden=opening;
+    $('secretFields').hidden=!opening&&!lock.checked;
+    $('secretLabel').textContent=opening?'输入工程密码':'设置密码';
+    $('lockHint').textContent=opening?'在本机解密。验证通过后可核对工程内容，再决定是否恢复。':
+      '至少 8 个字符，建议 12 个以上。工具不保存密码，忘记后无法找回。';
+    protectionNote()
+  }
+  lock.onchange=()=>{
+    setupLock(false);busy(false);
+    if(lock.checked)password.focus()
+  };
+  show.onchange=()=>{password.type=confirm.type=show.checked?'text':'password'};
+  for(const field of [password,confirm])field.onkeydown=e=>{
+    if(e.key!=='Enter'||e.isComposing)return;
+    e.preventDefault();
+    if(!reading&&field===password&&!confirm.value)confirm.focus();else action.click()
+  };
+  function askPassword(file){
+    encryptedFile=file;busy(false);setupLock(true);
+    $('projectHeading').textContent='解锁加密工程';
+    details.textContent='输入密码后才能查看作品、原始素材与历史版本。';
+    action.textContent='解锁工程';action.hidden=false;
+    password.focus()
+  }
+  function acceptResult(result){
+    job.signal.throwIfAborted();
+    clearSecrets();panel.hidden=true;encryptedFile=null;
+    showHistory(result.bundle);describe(result.p);action.focus()
+  }
+  async function unlockProject(){
+    const secret=password.value;
+    if(!secret){busy(false,'请输入工程密码。');password.focus();return}
+    clearSecrets();job=new AbortController();
+    busy(true,'正在解锁工程…');
+    try{
+      const result=await projectLock.unlock(encryptedFile,secret,job.signal,progress);
+      job.signal.throwIfAborted();unlocked=true;
+      $('projectHeading').textContent='已解锁 · 核对工程';
+      action.textContent='恢复工程';
+      acceptResult(result)
+    }catch(e){fail(e);if(box.open)password.focus()}
+  }
+
   function line(row,input){
     const el=document.createElement(input?'label':'div');
     el.className='packItem';
@@ -4435,9 +4657,9 @@ async function restoreProject(p,beforeApply=null){
     $('packClear').disabled=!n;
     $('packNamed').disabled=!named||n>=limit;
     $('packTip').textContent=!selected.length?'暂无本机历史，仍可保存当前作品。':
-      (review?'以下记录将随工程保存。':visible?'列表可能含其他作品。':'无匹配版本。')+(hidden?'已选中 '+hidden+' 条隐藏记录。':'')+
+      (review?'以下记录将随工程保存。':visible?versions.temporary?'仅列出此标签页的临时记录。':'列表可能含其他作品。':'无匹配版本。')+(hidden?'已选中 '+hidden+' 条隐藏记录。':'')+
       '最多选 '+limit+' 条，相同原件和轮廓只存一次。';
-    action.textContent=n?'下载工程包 · '+n+' 条历史':'下载工程'
+    protectionNote()
   }
   search.oninput=update;
   $('packReview').onclick=()=>{review=!review;search.value='';update();$('packList').scrollTop=0};
@@ -4471,8 +4693,9 @@ async function restoreProject(p,beforeApply=null){
     if(!bundle)return;
     incoming.hidden=false;include.checked=true;
     $('packLabel').textContent='一并导入 '+bundle.rows.length+' 条历史版本';
+    const temp=unlocked||versions.temporary;
     $('packStats').textContent=bundle.originals+' 份原件 · '+bundle.planes+' 份图像数据，复用 '+bundle.reused+' 次。'+
-      '追加到本机历史，保留原日期，可对比和回退。取消勾选仅打开当前作品。';
+      (temp?'保留在临时历史，可对比和回退。':'追加到本机历史，保留原日期，可对比和回退。')+'取消勾选仅打开当前作品。';
     $('packContents').replaceChildren(...bundle.rows.slice().reverse().map(r=>line(r)))
   }
 
@@ -4484,15 +4707,18 @@ async function restoreProject(p,beforeApply=null){
   }
   function busy(v,msg=''){
     if(!v)job=null;
-    picker.inert=incoming.inert=v;
+    panel.inert=picker.inert=incoming.inert=v;
     action.disabled=title.disabled=v;
     cancel.disabled=v&&!job;
     cancel.textContent=job?'取消操作':'取消';
-    status.textContent=msg;status.hidden=!msg
+    status.textContent=msg;status.hidden=!msg;
+    if(msg&&box.open)status.scrollIntoView({block:'nearest'})
   }
   function begin(opening){
     resume=playing;setPlaying(false);reading=opening;
-    picker.hidden=incoming.hidden=true;
+    picker.hidden=incoming.hidden=panel.hidden=true;
+    clearSecrets();lock.checked=false;
+    unlocked=versionOnly=false;encryptedFile=null;
     $('projectHeading').textContent=opening?'打开本地工程':'保存本地工程';
     $('projectField').hidden=opening;note.hidden=action.hidden=true;
     action.textContent=opening?'恢复工程':'下载工程';
@@ -4507,16 +4733,22 @@ async function restoreProject(p,beforeApply=null){
     if(ai)lines.push((ai.picks.length||1)+' 个主体',ai.edits.length+' 个修正关键帧');
     const file=p.source?'\n'+p.source.name+' ('+(p.source.size/1048576).toFixed(2)+' MB)':'';
     details.textContent=(reading?p.title+'\n':'')+lines.join(' · ')+file;
-    note.textContent=reading?'恢复会替换当前「'+projectKinds[p.kind]+'」作品。若有未保存的修改，请先取消并保存。':
-      '始终包含当前作品。仅附带勾选的历史，留空则保存为兼容旧版的单工程。';
-    if(bundle)note.textContent+=' 历史可能含其他作品及完整原件。';
-    if(!reading)note.textContent+=' 工程未加密，请核对历史中的原片、原声和字体授权。';
-    if(reading&&p.source)note.textContent+=p.kind==='text'?' 工程会包含字体文件，请留意字体授权。':
-      ' 工程未加密，包含完整原件'+(p.kind==='clip'?'（可能含原声及截取区间外的内容）':'')+'。分享效果请导出 MP4。';
+    if(unlocked){
+      note.textContent='恢复后将使用当前标签页的临时历史。关闭或刷新后临时记录会消失，请在离开前重新保存加密工程。'+
+        (versions.temporary?'此次恢复会替换现有临时历史。':'此操作不会清除原有本机历史。')
+    }else if(reading){
+      note.textContent='恢复会替换当前「'+projectKinds[p.kind]+'」作品。若有未保存的修改，请先取消并保存。';
+      if(bundle)note.textContent+=' 历史可能含其他作品及完整原件。';
+      if(p.source)note.textContent+=p.kind==='text'?' 工程会包含字体文件，请留意字体授权。':
+        ' 工程未加密，包含完整原件'+(p.kind==='clip'?'（可能含原声及截取区间外的内容）':'')+'。分享效果请导出 MP4。'
+    }else{
+      lock.checked=preferLock||versions.temporary;
+      setupLock(false)
+    }
     note.hidden=action.hidden=false;busy(false)
   }
   function fail(e){
-    if(job?.signal.aborted){busy(false);box.close();return}
+    if(job?.signal.aborted){busy(false);finish();return}
     busy(false,e.message&&/[\u4e00-\u9fff]/.test(e.message)?e.message.slice(0,140):'工程文件或素材无法读取，请检查文件是否完整。')
   }
   function saveProject(clip){
@@ -4527,6 +4759,11 @@ async function restoreProject(p,beforeApply=null){
     p.title=projectTitles.get(kind)||p.source?.name.replace(/\.[^.]+$/,'').slice(0,80)||'隐字工坊-'+projectKinds[kind];
     begin(false);describe(p);chooseHistory();title.select()
   }
+  saveVersion=(p,id)=>{
+    begin(false);versionOnly=true;
+    $('projectHeading').textContent='另存 B 版本';
+    describe({...p,title:(p.title+'-v'+id).slice(0,80)});title.select()
+  };
   $('projectSave').onclick=()=>saveProject();
   $('projectOpen').onclick=()=>{
     if(!exporting&&!fontPending)input.click();else toast('请等待当前操作完成。')
@@ -4536,50 +4773,76 @@ async function restoreProject(p,beforeApply=null){
     if(!file||exporting||fontPending||box.open)return;
     job=new AbortController();begin(true);
     try{
-      const result=await projectCodec.openProject(file,job.signal);
+      const header=await projectLock.inspect(file);
       job.signal.throwIfAborted();
-      showHistory(result.bundle);describe(result.p);action.focus()
+      if(header)askPassword(file);
+      else acceptResult(await projectCodec.openProject(file,job.signal))
     }catch(e){fail(e);cancel.focus()}
   };
   box.oncancel=e=>{e.preventDefault();cancel.click()};
   cancel.onclick=()=>{
-    if(!job){box.close();return}
+    if(!job){finish();return}
     job.abort();cancel.disabled=true;status.textContent='正在取消…'
   };
-  box.onclose=()=>{
-    token++;job=pending=bundle=null;selected=[];
+  // Clear sensitive fields synchronously. A queued dialog close event can
+  // otherwise clear the *next* project when a file is reopened immediately.
+  function finish(){
+    box.close();token++;job=pending=bundle=encryptedFile=null;selected=[];
+    clearSecrets();lock.checked=unlocked=versionOnly=false;
+    title.value=search.value='';details.textContent='';
     $('packList').replaceChildren();$('packContents').replaceChildren();
     if(resume)setPlaying(true)
-  };
+  }
   title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)action.click()};
   action.onclick=async()=>{
-    if(!pending||action.disabled)return;
+    if(action.disabled)return;
+    if(encryptedFile)return unlockProject();
+    if(!pending)return;
     const p=pending;
     try{
       if(reading){
         const history=bundle&&include.checked?bundle:null;
-        if(history)job=new AbortController();
+        if(history||unlocked)job=new AbortController();
         busy(true,'正在恢复工程…');
         let count=0;
-        await restoreProject(p,history?async()=>{
-          count=await versions.importHistory(p,history,progress)
+        const temporary=unlocked;
+        await restoreProject(p,(history||temporary)?async()=>{
+          count=temporary?await versions.startTemporary(p,history,progress):await versions.importHistory(p,history,progress)
         }:null);
-        resume=false;box.close();
-        if(!history)versions.note('打开工程',p,true);
-        if(history)toast('已恢复工程 · 新增 '+count+' 条历史，跳过 '+(history.rows.length-count)+' 条重复记录。');
-        else toast(p.options?.ai?'已恢复跟踪和修正。点击「调整轮廓与选段」继续编辑。':'已恢复工程，预览已定位到上次保存的帧。')
+        resume=false;finish();
+        if(temporary){
+          preferLock=true;
+          toast('已在临时编辑中恢复工程 · '+count+' 条历史。关闭前请重新保存。')
+        }else if(history)toast('已恢复工程 · 新增 '+count+' 条历史，跳过 '+(history.rows.length-count)+' 条重复记录。');
+        else versions.note('打开工程',p,true);
+        if(!temporary&&!history)toast(p.options?.ai?'已恢复跟踪和修正。点击「调整轮廓与选段」继续编辑。':'已恢复工程，预览已定位到上次保存的帧。')
       }else{
         const name=title.value.trim().replace(/\.nglyph$/i,'').replace(/[\x00-\x1f\\/:*?"<>|]/g,'_').replace(/[ .]+$/,'');
         if(!name){busy(false,'请填写工程名称。');title.focus();return}
+        const protect=lock.checked,secret=protect?password.value:'';
+        if(protect){
+          const issue=projectLock.passwordError(secret);
+          if(issue){busy(false,issue);password.focus();return}
+          if(confirm.value!==secret){busy(false,'两次密码不一致，请重新确认。');confirm.focus();return}
+          if(!projectLock.supported()){busy(false,projectLock.unavailable);return}
+        }
+        clearSecrets();
         job=new AbortController();busy(true,'正在打包原件和编辑数据…');
         p.title=name;
         const rows=selected.filter(r=>r.input.checked).reverse().map(r=>r.row);
-        const blob=await projectCodec.pack(p,rows,progress,versions.keyOf,job.signal);
+        let blob=await projectCodec.pack(p,rows,progress,versions.keyOf,job.signal);
+        if(protect)blob=await projectLock.seal(blob,secret,job.signal,progress);
         job.signal.throwIfAborted();
-        const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name+'.nglyph';
+        const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=(protect?'NoiseGlyph-'+Date.now():name)+'.nglyph';
         link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-        projectTitles.set(kind,name);projectLabel();box.close();versions.note('下载工程',p,true);
-        const message='已发起工程下载 · '+(rows.length?rows.length+' 条历史 · ':'')+Math.max(1,Math.round(blob.size/1024)).toLocaleString()+' KB';
+        if(protect)preferLock=true;
+        if(!versionOnly){
+          projectTitles.set(kind,name);projectLabel();
+          if(versions.temporary)versions.downloaded();
+          else if(!protect)versions.note('下载工程',p,true)
+        }
+        finish();
+        const message=(protect?'已发起加密工程下载 · ':'已发起工程下载 · ')+(rows.length?rows.length+' 条历史 · ':'')+Math.max(1,Math.round(blob.size/1024)).toLocaleString()+' KB';
         if($('clipDialog').open)$('clipMessage').textContent=message+'。请继续编辑或点击「使用动画」。';
         else toast(message)
       }
@@ -4699,6 +4962,32 @@ const versions=(()=>{
   const clock=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false});
   const stamp=t=>new Date(t).toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})+' '+clock(t);
   let enabled=true,store,rows=[],resume=false,current=null,target=null,busy=false;
+  let temporary=false,dirty=false;
+  // Keep ordinary history untouched. Only swap stores once the new project
+  // and its selected snapshots have finished loading without errors.
+  async function startTemporary(p,history,progress){
+    await flush();
+    const staged=versionStore(null);
+    let count=0;
+    if(history)({count}=await staged.importBundle(p,history,enabled,progress));
+    else{
+      if(enabled&&p)await staged.commit([await staged.prepare(p,'开始临时编辑')]);
+      progress('正在切换到临时编辑…',true)
+    }
+    store=staged;temporary=started=true;dirty=false;freshId=0;banner.hidden=true;
+    $('tempNotice').hidden=false;
+    $('versionsHeading').textContent='临时历史版本';
+    $('startTemp').hidden=true;
+    $('vScope').textContent='只在当前标签页保留。关闭、刷新或打开另一份加密工程前，请下载工程并勾选要保留的版本。';
+    $('vTitle').placeholder='给当前版本命名，保留到本次编辑结束';
+    $('vTitle').value='';
+    $('vClear').textContent='清空临时历史';
+    idle();
+    return count
+  }
+  window.addEventListener('beforeunload',e=>{
+    if(temporary&&dirty){e.preventDefault();e.returnValue=true}
+  });
   let waiting=null,quiet=0,deadline=0,serial=Promise.resolve(),generation=0,started=false,freshId=0;
   try{enabled=localStorage.getItem(pref)!=='1'}catch{}
   toggle.checked=enabled;
@@ -4713,6 +5002,10 @@ const versions=(()=>{
     }
   }
   function idle(){
+    if(temporary){
+      state.title='此标签页内的临时历史，关闭前请下载工程';
+      status(enabled?'临时历史':'临时历史已暂停',enabled?'ok':'off');return
+    }
     state.title='点击管理本机自动保存和历史版本';
     status(enabled?'本机自动保存':'自动保存已关',enabled?'ok':'off')
   }
@@ -4739,6 +5032,7 @@ const versions=(()=>{
     try{return capture()}catch{return null}
   }
   function saved(id){
+    if(temporary){idle();return}
     if(!enabled){idle();return}
     status('已自动保存 '+clock(Date.now()));
     state.title='本机版本 #'+id+'，包含完整素材。点击查看历史版本。'
@@ -4758,6 +5052,7 @@ const versions=(()=>{
   }
   function note(label='调整参数',p=null,now=false){
     started=true;banner.hidden=true;
+    if(temporary)dirty=true;
     if(!enabled)return;
     p=p||active();
     if(!p)return;
@@ -4798,7 +5093,7 @@ const versions=(()=>{
     $('vExport').disabled=locked||!!target?.options?.waiting;
     $('vClear').disabled=busy||!rows.length;
     $('vKeep').disabled=busy||!current;
-    $('vClose').disabled=toggle.disabled=busy;
+    $('startTemp').disabled=$('vClose').disabled=toggle.disabled=busy;
     $('vList').inert=busy;
     for(const sel of pair)sel.disabled=busy||!sel.value
   }
@@ -4885,7 +5180,8 @@ const versions=(()=>{
     started=true;banner.hidden=true;
     await restoreProject(p);
     if(p.options?.waiting)await resumePoints(p.source,p.options);
-    status(enabled?'已恢复 #'+id:'自动保存已关',enabled?'ok':'off');
+    if(temporary){dirty=true;idle()}
+    else status(enabled?'已恢复 #'+id:'自动保存已关',enabled?'ok':'off');
     toast('已恢复版本 #'+id+' · 第 '+(p.frame+1)+' 帧')
   }
   $('recoverNow').onclick=async()=>{
@@ -4912,12 +5208,12 @@ const versions=(()=>{
   };
   toggle.onchange=()=>{
     enabled=toggle.checked;
-    try{localStorage.setItem(pref,enabled?'0':'1')}catch{notice('浏览器不允许保存偏好，本次设置只在此页生效。',true)}
+    if(!temporary)try{localStorage.setItem(pref,enabled?'0':'1')}catch{notice('浏览器不允许保存偏好，本次设置只在此页生效。',true)}
     if(!enabled){banner.hidden=true;idle()}
     else{idle();if(current&&started)note('启用自动保存',current,true)}
   };
   window.addEventListener('storage',e=>{
-    if(e.key!==pref)return;
+    if(temporary||e.key!==pref)return;
     enabled=toggle.checked=e.newValue!=='1';
     if(!enabled){
       clearTimeout(quiet);clearTimeout(deadline);deadline=0;waiting=null;generation++;
@@ -4925,28 +5221,37 @@ const versions=(()=>{
     }
     idle()
   });
+  $('startTemp').onclick=()=>guard(async()=>{
+    if(temporary||!await confirmAction('开始临时编辑？',
+      '当前作品会保留，后续历史只在此标签页内有效。本机原记录不会删除，刷新后可重新访问。关闭前请下载工程。','开始临时编辑'))return;
+    await startTemporary(current,null,()=>{});
+    preferLock=true;
+    dialog.close()
+  });
   $('vKeep').onclick=()=>guard(async()=>{
     if(!current)return;
     await flush();
     const label=$('vTitle').value.trim()||'保留版本 '+clock(Date.now());
     const db=vault(),[id]=await db.commit([await db.prepare(current,label,true)]);
     $('vTitle').value='';started=true;banner.hidden=true;
-    await refresh(id);notice('已保留 #'+id+'，不会被自动清理。')
+    if(temporary)dirty=true;
+    await refresh(id);notice('已保留 #'+id+(temporary?'，下载时请勾选此版本。':'，不会被自动清理。'))
   });
   $('vTitle').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('vKeep').click()};
   $('vDelete').onclick=()=>guard(async()=>{
     const id=+pair[1].value;
-    if(!id||!await confirmAction('删除版本 #'+id+'？','仅删除选中的本机记录，已下载的工程和当前画面保持不变。','确认删除',true))return;
+    if(!id||!await confirmAction('删除版本 #'+id+'？','仅删除选中记录，已下载的工程和当前画面保持不变。','确认删除',true))return;
     await flush();await vault().commit([],id);
     if(id===freshId)banner.hidden=true;
     await refresh()
   });
   $('vClear').onclick=()=>guard(async()=>{
-    if(!await confirmAction('清空全部本机历史？','将删除该页面的所有自动、命名和导入版本及其原件副本。此操作无法撤销。已下载的工程和当前画面保持不变。','清空历史',true))return;
+    if(!await confirmAction(temporary?'清空临时历史？':'清空全部本机历史？','将删除此列表中所有自动、命名和导入版本及其原件副本。此操作无法撤销。已下载的工程和当前画面保持不变。','清空历史',true))return;
     await flush();await vault().commit([],'all');banner.hidden=true;idle();await refresh()
   });
   $('vExport').onclick=()=>guard(async()=>{
     if(!target||target.options?.waiting)return;
+    if(temporary||preferLock){viewer.stop();saveVersion(target,+pair[1].value);return}
     const blob=await projectCodec.encode(target),link=document.createElement('a');
     link.href=URL.createObjectURL(blob);link.download=target.title+'-v'+pair[1].value+'.nglyph';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
@@ -4985,7 +5290,8 @@ const versions=(()=>{
       return count
     }catch(e){throw Error(explain(e)+' 可取消勾选，仅打开当前作品。')}
   }
-  return {note,flush,clip,paint,portableRows,importHistory,keyOf:f=>vault().keyOf(f),get enabled(){return enabled}}
+  return {note,flush,clip,paint,portableRows,importHistory,startTemporary,keyOf:f=>vault().keyOf(f),
+    downloaded(){dirty=false},get temporary(){return temporary},get enabled(){return enabled}}
 })();
 
 switchKind('horse',true);

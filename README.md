@@ -2,7 +2,7 @@
 
 **一匹只在播放时奔跑的马。按下暂停，试试还能不能找到它。**
 
-[下载单文件 HTML](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) · [带历史的双鱼工程](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing-history.nglyph) · [单版双鱼工程](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing.nglyph) · [下载 8 秒 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/gallop-720p.mp4) · [压缩基准](baseline.json) · [贡献一次实测](CONTRIBUTING.md) · [MIT](LICENSE)
+[下载单文件 HTML](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html) · [加密工程示例](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing-locked.nglyph) · [带历史的双鱼工程](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing-history.nglyph) · [单版双鱼工程](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing.nglyph) · [下载 8 秒 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/gallop-720p.mp4) · [压缩基准](baseline.json) · [贡献一次实测](CONTRIBUTING.md) · [MIT](LICENSE)
 
 下面的动图含快速移动的黑白颗粒。左边播放，中间停在风险最高的第 97 帧，右边用整段视频中重复的步态还原动作。蓝底白马只用于对照。
 
@@ -24,6 +24,29 @@
 
 六种噪点风格、自动调参、导出与压缩检测均适用于五种入口。图像和手绘生成静态轮廓。奔马由代码绘制，使用独立的腿部关节轨迹与蹄部接地时序，躯干、头、鬃毛和尾巴随步态摆动。需要其他动作时，用「动画」导入自己的素材。
 
+## 用密码带走整个工程
+
+[下载加密双鱼示例](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing-locked.nglyph) · 公开演示密码 **NoiseGlyph-Demo**。示例只使用仓库的公开素材，自己的工程请用独立密码。
+
+1. **保存**　打开 **保存工程**，按需勾选历史版本，再选 **使用密码加密工程**。输入两次相同的密码后点 **加密下载**。至少 8 个字符，建议使用 12 个以上的独立长口令。文件名默认只显示 NoiseGlyph 和时间戳。
+2. **换电脑或浏览器**　把新版单文件 HTML 和加密工程一起带过去。打开 HTML，点 **打开工程**，选择文件并输入密码。核对作品与历史清单后点 **恢复工程**。可以取消「一并导入」，只恢复当前作品。已保存的跟踪和画笔修正可直接编辑。
+3. **继续编辑和换密码**　解锁后点 **历史版本**，可以同步对比和回退。再次保存时默认勾选加密，请重新选择要带走的历史并设置密码。新文件可以使用不同密码，已下载的旧文件仍使用原密码。工具不保存密码，也没有密码重置功能。
+
+![加密保存窗口，示例选中了画笔修正前和双鱼原版两条历史](password.png)
+
+### 下载文件和浏览器历史的区别
+
+| 范围 | 行为 |
+| --- | --- |
+| 加密工程 | 包含工程名、原始视频或 GIF、选用的自定义字体、跟踪数据、画笔修正、噪点参数及所选历史。验证通过前不显示内部名称和历史。文件总大小仍可见。 |
+| 普通编辑 | 保持原有自动保存行为。本机历史是明文。给下载文件设置密码不会加密或删除此前保存的记录。 |
+| 临时编辑 | 恢复加密工程后自动进入。也可以在导入敏感素材前，先点 **历史版本 → 开始临时编辑**。自动和手动记录仅在当前标签页可用，应用不会把临时历史写入 IndexedDB。 |
+| 导出 MP4 | 仍是普通无声视频。工程密码不会作用于 MP4、已有明文文件或原始素材文件。 |
+
+**离开前请保存。** 临时编辑无法在浏览器崩溃后恢复。刷新、关闭页面或恢复另一份加密工程会清掉这组临时历史。切换到临时编辑后，原来的本机记录仍在，刷新页面可以重新访问。其他能操作已解锁标签页的人也能查看和导出内容。
+
+**Protected projects.** Select 使用密码加密工程 when saving. Open the [encrypted fish example](crossing-locked.nglyph) with the public demo password **NoiseGlyph-Demo**. A successful restore uses tab-only history. Save the work and select the revisions you need before closing or refreshing. Ordinary browser history and MP4 exports remain unencrypted.
+
 ## 换电脑时，把选中的历史一起带走
 
 [下载带历史的双鱼工程](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/crossing-history.nglyph) · 用新版单文件 HTML 打开。当前画面是缩小到 55% 的双向对流，历史里有 105% 的经典雪花原版，还有一版移除了画笔修正。三版共用同一段双鱼原片。
@@ -34,7 +57,7 @@
 2. **在新设备打开**　把新版 HTML 和下载的一个 `.nglyph` 文件带过去即可。点 **打开工程**，核对名称、日期与文件清单。保留 **一并导入** 可把记录追加到此浏览器，原有版本仍可用。取消勾选只恢复当前作品。自动保存开启时，当前作品会像普通工程一样保存为新的「打开工程」记录。
 3. **继续编辑**　在 **历史版本** 里选 A 和 B，同步播放或逐帧查看差异。点 **恢复 B 版本** 继续修改，已完成的跟踪无需重跑。自动保存开启时，可用「回退前」撤销这次回退。再次换设备时，需重新勾选想携带的记录。
 
-**打包范围**　列表包含同一路径下不同作品的历史。只导出当前作品及勾选的记录，可能含完整原片、原声、字体和草稿，文件未加密。打包、校验或准备导入时可取消。导入版本保留原名称、时间、星标和编辑状态，本机重新编号。它们不占 30 条滚动名额，可手动删除。重复打开同一包会跳过仍保留的同包历史。存储空间不足时，整批历史写入会撤销，可改为仅打开当前作品。
+**打包范围**　列表包含同一路径下不同作品的历史。只导出当前作品及勾选的记录，可能含完整原片、原声、字体和草稿。如需保护下载文件，请勾选加密。打包、校验或准备导入时可取消。普通模式下，导入版本保留原名称、时间、星标和编辑状态，本机重新编号。它们不占 30 条滚动名额，可手动删除。重复打开同一包会跳过仍保留的同包历史。存储空间不足时，整批历史写入会撤销，可改为仅打开当前作品。
 
 **实测**　示例三份独立工程共 695,665 字节，带历史的单个工程为 232,825 字节，缩小 **66.53%**。326 次图像数据引用只存了 115 份，原片只存一份。节省比例取决于原件和跟踪数据的重合程度。离线 Chromium 在全新配置里导入、回退、撤销回退，三次导出都与迁移前对应的 MP4 逐字节一致。Firefox 也完成了打开、对比、回退、重新导出和重启续编。
 
@@ -45,11 +68,11 @@
 
 FFmpeg 7.1.6 / libx264，1280 × 720、30 fps、8 秒、目标 1.5 Mbps，视频流实测约 1.482 Mbps。风险值小于 1 表示未触发检测阈值。实际发送链路和人眼辨识结果需用真实回传视频另行验证。
 
-**Portable history.** Choose 保存工程 → 附带历史版本 to bundle selected snapshots. Open the file in the new offline HTML and keep 一并导入 checked to compare and restore them. The archive contains complete source files. Without selected history, the app still writes a v1 project compatible with earlier releases.
+**Portable history.** Choose 保存工程 → 附带历史版本 to bundle selected snapshots. Open the file in the new offline HTML and keep 一并导入 checked to compare and restore them. The archive contains complete source files. With both encryption and history unchecked, the app still writes a v1 project compatible with earlier releases.
 
 ## 意外关闭后继续做，也能回到旧版本
 
-**自动保存默认开启。** 停止修改约半秒后，工具会将编辑进度写入本机浏览器，连续操作时最长约 2.5 秒发起一次写入。看到「已自动保存」才表示写入完成。重新打开同一路径的 HTML，点 **恢复上次编辑** 即可回到上次记录的画面。也可以先查看历史，再决定用哪一版。
+**普通模式下自动保存默认开启。** 停止修改约半秒后，工具会将编辑进度写入本机浏览器，连续操作时最长约 2.5 秒发起一次写入。看到「已自动保存」才表示写入完成。重新打开同一路径的 HTML，点 **恢复上次编辑** 即可回到上次记录的画面。也可以先查看历史，再决定用哪一版。
 
 ![离线版本对比实测。左侧为 55% 双向对流，右侧为 105% 经典雪花。两条鱼只有一部分轮廓重合](versions.png)
 
@@ -58,7 +81,7 @@ FFmpeg 7.1.6 / libx264，1280 × 720、30 fps、8 秒、目标 1.5 Mbps，视频
 - **回退并保留退路**　点 **恢复 B 版本**，核对后确认。自动保存开启且本次已有编辑时，工具会先留一份「回退前」记录。选中这条记录可以撤回回退。也可直接 **下载 B 工程**，保留原来的编辑画面。
 - **找回草稿**　手绘和智能纠错在松笔后记录草稿。多主体点选即使尚未开始跟踪也能恢复，待跟踪版本需要先生成轮廓才能对比或导出。完成的跟踪可直接复用。意外中断的推理需要重新运行，正在写入或还没松笔的操作可能丢失。
 
-**本机存储边界**　自动保存包含完整原件、已选自定义字体和编辑记录，未加密。同一原件在连续版本间复用。浏览器之间不会同步。移动或重命名 HTML、无痕会话结束、清理浏览器数据或空间不足都可能影响恢复。在 **历史版本** 可关闭自动保存、单独删除或清空本机记录。暂停不会删除旧版本。处理敏感素材前可先关闭此功能。请将重要作品另存为独立工程。
+**本机存储边界**　普通编辑的自动保存包含完整原件、已选自定义字体和编辑记录，未加密。同一原件在连续版本间复用。浏览器之间不会同步。移动或重命名 HTML、无痕会话结束、清理浏览器数据或空间不足都可能影响恢复。在 **历史版本** 可关闭自动保存、单独删除或清空本机记录。暂停不会删除旧版本。处理敏感素材前可先关闭此功能。请将重要作品另存为独立工程。
 
 **Offline version history.** Reopen the same HTML in the same browser profile and choose 恢复上次编辑 to resume the last completed save. 历史版本 lets you compare two versions in sync, inspect mask differences, pin named revisions and restore B. Local history includes full source files. Keep portable backups for long-term storage.
 
@@ -88,7 +111,7 @@ FFmpeg 7.1.6 / libx264，1280 × 720、30 fps、8 秒、目标 1.5 Mbps，视频
 | 手绘 / 奔马 | 已应用的笔画与轮廓、画笔粗细，或步频和朝向 |
 | 所有类型 | 噪点风格、颗粒、方向、随机种子、大小、预览停留帧 |
 
-**分享前请注意**　工程未加密，含完整原始素材，包括可能存在的声音和截取区间外的内容。自定义字体也可能有再分发限制。只分享效果时请发送导出的无声 MP4。
+**分享前请注意**　工程默认不加密，含完整原始素材，包括可能存在的声音和截取区间外的内容。自定义字体也可能有再分发限制。只分享效果时请发送导出的无声 MP4。
 
 **Offline projects.** Choose 保存工程 to download a self-contained `.nglyph` file. Use 打开工程 → 恢复工程 to reopen it in NoiseGlyph. The [fish example](crossing.nglyph) includes its full source, two editable tracks and a brush correction. Projects can contain the original audio and imported fonts. Share the rendered MP4 for playback.
 
@@ -320,6 +343,7 @@ FFmpeg 7.1.6 / libx264，1280 × 720、30 fps、8 秒、目标 1.5 Mbps，视频
 
 | 函数 | 职责 |
 | --- | --- |
+| `projectLock` | 识别 v3 文件、派生密钥、分块加密、验证后解锁 |
 | `versionStore`、`versions` | 按页面路径使用 IndexedDB，串行写入、复用原件、管理自动、命名和导入版本 |
 | `previewVersion`、`versionViewer` | 用单独的渲染参数同步播放、逐帧对照两个版本，不修改编辑器 |
 | `projectCodec`、`snapshotProject`、`restoreProject` | 校验、去重、打包和恢复当前作品及所选历史，保留可编辑记录与成片轮廓 |
@@ -381,19 +405,30 @@ node artwork.test.mjs --repair
 
 文件依次包含 24 字节文件头（NGLY、版本、压缩标记、保留位和四个小端长度字段）、UTF-8 JSON 清单、编辑数据、原始素材字节和覆盖前面全部数据的 CRC-32。编辑数据支持 gzip 和未压缩两种形式。跟踪记录按连续重复画面分组，循环播放的轮廓复用索引，原片不再转码。清单上限 8 MiB，解压后的编辑数据上限 128 MiB，原片上限 256 MiB。读取时先校验长度、版本和校验码，再检查解压边界、主体编号、点选、关键帧及轮廓尺寸。CRC-32 用于发现意外损坏。请只打开可信来源的工程。
 
-本机历史在 IndexedDB 中分开存放素材和版本。版本清单中的素材键与大小受校验码保护。写入、滚动清理和回收无引用素材在同一个事务内完成，失败时不会先移除原版本。下载历史版本时会重新嵌入原件，沿用独立工程格式。
+普通模式的本机历史在 IndexedDB 中分开存放素材和版本。版本清单中的素材键与大小受校验码保护。写入、滚动清理和回收无引用素材在同一个事务内完成，失败时不会先移除原版本。下载历史版本时会重新嵌入原件，沿用独立工程格式。
 
 工程回归覆盖浏览器导出的双鱼样本、重复保存、原片字节、错误版本、文件截断、校验失败及错误关键帧。完整测试还会在回游素材上运行真实模型，重建纠错时间轴，比较恢复前后的每帧轮廓，并对恢复的动画做二次压缩检测。
 
 ### 携带历史的工程格式 v2
 
-仅勾选历史时使用 v2。沿用 24 字节文件头和末尾 CRC-32，版本字节为 2。四个小端长度依次为 JSON 字节数、存储块大小、块展开大小和原件总大小。块内先放 UTF-8 清单，再按顺序放唯一的二进制数据，整体可用 gzip 压缩。块后顺序拼接未转码的唯一原件。清单第一项是当前作品，后续是按本机保存顺序排列的历史。每项分别保存参数、文件名、类型与时间，通过索引指向共享原件及图像数据。
+勾选历史时，内部工程使用 v2。沿用 24 字节文件头和末尾 CRC-32，版本字节为 2。四个小端长度依次为 JSON 字节数、存储块大小、块展开大小和原件总大小。块内先放 UTF-8 清单，再按顺序放唯一的二进制数据，整体可用 gzip 压缩。块后顺序拼接未转码的唯一原件。清单第一项是当前作品，后续是按本机保存顺序排列的历史。每项分别保存参数、文件名、类型与时间，通过索引指向共享原件及图像数据。
 
 - 原件按内容合并，保留不同文件名。跟踪掩膜、画笔增删、成片轮廓、原图像素逐块复用。以长度和 CRC-32 筛选后还会逐字节核对。校验码用于发现损坏，不提供身份验证。
 - 最多 64 条历史。清单最多 24 MiB，去重后图像数据最多 256 MiB，原件合计最多 512 MiB，图像数据按版本累计展开最多 2 GiB。每个版本依然受 v1 各项上限约束。超限时请分包。
-- 导入时先校验全部引用、类型、几何尺寸、关键帧与字节范围。各版本恢复为相互独立的编辑数据，原件在 IndexedDB 中复用。准备完成后，新增历史和开启自动保存时的当前快照在同一事务中写入。只有选中的作品跟随文件迁移，本机数据库键和自动保存偏好不会导出。
+- 导入时先校验全部引用、类型、几何尺寸、关键帧与字节范围。各版本恢复为相互独立的编辑数据，普通模式在 IndexedDB 中复用原件，临时模式只在页面内复用。准备完成后，新增历史和开启自动保存时的当前快照在同一事务中写入。只有选中的作品跟随文件迁移，本机数据库键和自动保存偏好不会导出。
 
 运行 `node history.test.cjs --portable --wechat --firefox` 可复现跨浏览器流程，需要 Playwright 的 Chromium、Firefox 和带 libx264 的 FFmpeg。去掉 `--firefox` 只在独立的 Chromium 配置间迁移，去掉 `--wechat` 会跳过两次模拟转码。测试还会移走源工程，验证取消导入、损坏文件、未选记录隔离、二次导入、配额失败及关闭自动保存时的行为。
+
+### 加密工程格式 v3
+
+先完成 v1 或 v2 的校验、压缩和去重，再使用浏览器原生 [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey) 加密整个文件。无需外部脚本、密钥服务或网络连接。没有可用的 Web Crypto 时会提示错误，加密保存不会自动降级为明文。
+
+- 文件头共 48 字节。前 4 字节是 NGLY，后接版本 3、套件 1 和两个零字节。偏移 8、12、16 为三个小端 uint32，依次表示明文总字节数、迭代次数、分块大小。偏移 20 处是 16 字节随机盐，偏移 36 处是 12 字节随机初始向量。每次保存都重新生成。
+- 密码按 Unicode NFC 规范化后编码为 UTF-8，保留首尾空格。使用 PBKDF2-HMAC-SHA-256 迭代 600,000 次，派生不可导出的 256 位 AES 密钥。参数固定，读取时校验文件头和总长度。参考 [OWASP 的 PBKDF2 参数建议](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2)。
+- 每块最多 4 MiB，使用 [AES-GCM](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) 和 128 位认证标签。附加认证数据为完整文件头。分块编号从零开始，按大端序加到初始向量末 32 位，按 uint32 取值。所有分块通过验证后才解析内部工程。加密后的双鱼示例为 232,889 字节，比原来的多 64 字节。
+- 单元测试使用 Node.js 的独立解密接口比对原始字节，并覆盖多块文件、同一作品多次保存、Unicode 密码、错误密码、取消、内容损坏和截断。运行 `node history.test.cjs --protected --firefox --wechat` 可以复现离线浏览器测试。需要 Playwright、Chromium、Firefox 和带 libx264 的 FFmpeg。
+
+跨浏览器测试在同一台机器上使用独立配置。Chromium 加密后在 Firefox 中恢复、编辑和另存，再回到 Chromium 打开。加密前和解锁后导出的 MP4 逐字节一致。FFmpeg 7.1.6 以 720p、30 fps、目标 1.5 Mbps 模拟二次压缩，当前版和回退版各检查 240 帧，均无帧达到风险阈值，动态反差分别保留 99.98% 和 99.97%。真实微信回传需另测。
 
 ## 复现实验
 

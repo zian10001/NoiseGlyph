@@ -1,6 +1,6 @@
 // Run in the checkout with Node.js 20+ and FFmpeg with libx264 on PATH.
 import {createRequire} from 'node:module'
-import {createHash} from 'node:crypto'
+import {createHash,pbkdf2Sync,createDecipheriv} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {readFileSync, mkdtempSync, rmSync} from 'node:fs'
@@ -14,8 +14,8 @@ assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='projectCodec,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {projectCodec,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='projectCodec,projectLock,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {projectCodec,projectLock,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -631,6 +631,69 @@ async function returnScene(tmp){
 }
 
 const common={title:'测试 · 원본',kind:'horse',seed:4294967295,dir:-1,frame:239,size:93,style:'lateral',grain:'8'}
+// The password exists only for the lifetime of this test.
+async function protectionChecks(){
+  // This public fixture contains only the repository's existing two-fish demo.
+  const demo=readFileSync(new URL('./crossing-locked.nglyph',import.meta.url))
+  const sample=await projectLock.unlock(new Blob([demo]),'NoiseGlyph-Demo')
+  assert.deepEqual(sample.bundle.rows.map(r=>r.label),['双鱼原版','保存修正'])
+  assert.equal(sample.p.options.ai.edits.length,1)
+  const secret='跨设备 🔒 '+crypto.randomUUID()
+  const source=readFileSync(new URL('./crossing.nglyph',import.meta.url))
+  const history=readFileSync(new URL('./crossing-history.nglyph',import.meta.url))
+  const asset=readFileSync(new URL('./crossing.mp4',import.meta.url))
+  for(const buffer of [source,history]){
+    const plain=new Blob([buffer])
+    assert.equal(await projectLock.inspect(plain),null)
+    const file=await projectLock.seal(plain,secret)
+    assert.equal(file.size,plain.size+48+16)
+    const bytes=Buffer.from(await file.arrayBuffer())
+    assert.equal(bytes[4],3)
+    assert.equal(bytes.readUInt32LE(12),600000)
+    assert.equal(bytes.includes(asset.subarray(0,64)),false)
+    assert.equal(bytes.includes('crossing.mp4'),false)
+    assert.equal(bytes.includes('双鱼'),false)
+    assert.equal(bytes.includes(secret),false)
+    // Check file interoperability with the independent Node crypto API.
+    const key=pbkdf2Sync(secret,bytes.subarray(20,36),600000,32,'sha256')
+    const cipher=createDecipheriv('aes-256-gcm',key,bytes.subarray(36,48))
+    cipher.setAAD(bytes.subarray(0,48));cipher.setAuthTag(bytes.subarray(-16))
+    assert.deepEqual(Buffer.concat([cipher.update(bytes.subarray(48,-16)),cipher.final()]),buffer)
+    const {p,bundle}=await projectLock.unlock(file,secret)
+    assert.deepEqual(Buffer.from(await p.source.arrayBuffer()),asset)
+    assert.equal(p.options.ai.picks.length,2)
+    assert.equal(p.options.ai.edits.length,1)
+    assert.deepEqual(bundle?.rows.map(r=>r.label),buffer===source?undefined:['双鱼原版','保存修正'])
+    assert.equal(bundle?.rows[1].load().options.ai.edits.length,buffer===source?undefined:0)
+    const second=await projectLock.seal(plain,secret)
+    assert.notDeepEqual(await file.arrayBuffer(),await second.arrayBuffer())
+    await assert.rejects(projectLock.unlock(file,crypto.randomUUID()),/密码错误/)
+    await assert.rejects(projectLock.unlock(file.slice(0,-1),secret))
+    await assert.rejects(projectLock.unlock(new Blob([file,'x']),secret))
+    for(const at of [5,8,12,16,20,36,52,bytes.length-1]){
+      const changed=Buffer.from(bytes);changed[at]^=1
+      await assert.rejects(projectLock.unlock(new Blob([changed]),secret))
+    }
+  }
+  const data=await projectCodec.decode(new Blob([source]))
+  const large=new File([asset,new Uint8Array(8*1024*1024)],'big.mp4')
+  const plain=await projectCodec.encode({...data,source:large})
+  const file=await projectLock.seal(plain,secret)
+  assert.equal(file.size,plain.size+48+16*3)
+  const restored=await projectLock.unlock(file,secret)
+  assert.deepEqual(await restored.p.source.arrayBuffer(),await large.arrayBuffer())
+  const stop=new AbortController()
+  await assert.rejects(projectLock.unlock(file,secret,stop.signal,s=>{
+    if(s.includes('2 / 3'))stop.abort()
+  }),{name:'AbortError'})
+  await assert.rejects(projectLock.seal(plain,'        '))
+  await assert.rejects(projectLock.seal(plain,'short'))
+  const classic=await projectCodec.encode({...common,pace:'16',facing:'left',source:null})
+  const accented=await projectLock.seal(classic,secret+'e\u0301')
+  assert.equal((await projectLock.unlock(accented,secret+'é')).p.kind,'horse')
+  console.log('PASS encrypted v1/v2, fresh salt, independent decryption, unicode, multi-block, cancellation and error handling')
+}
+
 async function projectChecks(){
   const p={...common,pace:'16',facing:'left',source:null}
   const packed=await projectCodec.encode(p)
@@ -773,6 +836,7 @@ async function projectChecks(){
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
   await projectChecks()
+  await protectionChecks()
   correctionChecks()
   const bidiOnly=process.argv.includes('--bidi')||process.argv.includes('--repair')
   if(bidiOnly||process.argv.includes('--full'))await returnScene(tmp)

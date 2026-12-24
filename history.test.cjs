@@ -53,7 +53,7 @@ async function test(){
     await d.saveAs(join(out,name))
     return readFileSync(join(out,name))
   }
-  async function audit(stem){
+  async function audit(stem,openProtected=null){
     if(!process.argv.includes('--wechat'))return
     const source=join(out,stem+'.mp4'),target=join(out,stem+'-wechat.mp4')
     execFileSync('ffmpeg',['-v','error','-y','-i',source,'-an','-c:v','libx264','-threads','1',
@@ -66,7 +66,8 @@ async function test(){
     try{
       observe()
       await page.goto(pathToFileURL(join(__dirname,'index.html')).href)
-      await visible('recoverNow');await click('recoverNow');await visible('editClip')
+      if(openProtected)await openProtected()
+      else{await visible('recoverNow');await click('recoverNow');await visible('editClip')}
       await click('checkTab')
       await el('fileInput').setInputFiles(target)
       await el('saveRows:not(:disabled)').waitFor({state:'visible',timeout:60000})
@@ -96,6 +97,196 @@ async function test(){
   async function restore(){
     await click('vRestore');await click('vYes')
     await el('versions').waitFor({state:'hidden'})
+  }
+  async function testProtected(){
+    const password='离线测试 🔐 '+require('node:crypto').randomUUID()
+    const other=require('node:crypto').randomUUID()
+    const title='双鱼 · 加密迁移测试'
+    const sample=join(__dirname,'crossing-history.nglyph'),archive=join(dir,'encrypted.nglyph')
+    const chosen=label=>el('packList').locator('label').filter({hasText:label}).first().locator('input')
+    const waitStatus=msg=>page.waitForFunction(m=>document.querySelector('#projectStatus').textContent.includes(m),msg)
+    const closed=()=>el('projectDialog').waitFor({state:'hidden'})
+    async function fresh(name,engine=chromium){
+      await ctx.close();await launch(name,engine)
+    }
+    async function pick(file){
+      await el('projectFile').setInputFiles(file)
+      await enabled('projectAction')
+    }
+    async function apply(){
+      await click('projectAction');await closed();await state()
+    }
+    async function unlock(file,secret){
+      await pick(file);await visible('projectPassword')
+      assert.equal(await text('projectInfo').then(s=>s.includes('双鱼')),false)
+      assert.equal(await el('packContents .packItem').count(),0)
+      await el('projectPassword').fill(secret);await click('projectAction')
+      await page.waitForFunction(()=>document.querySelector('#projectHeading').textContent.includes('已解锁'))
+      assert.equal(await el('projectPassword').inputValue(),'')
+      assert.equal(await el('projectConfirm').inputValue(),'')
+    }
+    async function enter(secret){
+      await el('projectPassword').fill(secret);await el('projectConfirm').fill(secret)
+    }
+    async function saveLocked(file,secret){
+      await enter(secret)
+      const [d]=await Promise.all([page.waitForEvent('download'),click('projectAction')])
+      assert.match(d.suggestedFilename(),/^NoiseGlyph-\d+\.nglyph$/)
+      await d.saveAs(file);await closed()
+      const bytes=readFileSync(file)
+      assert.equal(bytes[4],3)
+      assert.ok(!bytes.includes(title)&&!bytes.includes(secret)&&!bytes.includes('crossing.mp4'))
+      assert.ok(!bytes.includes(readFileSync(join(__dirname,'crossing.mp4')).subarray(0,60)))
+      return bytes
+    }
+    async function sizes(name){
+      for(const width of [320,390,768]){
+        await page.setViewportSize({width,height:820})
+        assert.ok(await el('projectDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1),'Overflow at '+width)
+        if(width===390)await shot('mobile-'+name)
+      }
+      await page.setViewportSize({width:1440,height:980})
+      if(out!==dir)await el('projectDialog').screenshot({path:join(out,name+'.png')})
+    }
+    // Inspect only the temporary test profile's application stores.
+    async function storage(){
+      return page.evaluate(async()=>{
+        const db=await new Promise((resolve,reject)=>{
+          const req=indexedDB.open('NoiseGlyph.history.v1:'+location.pathname,1)
+          req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
+        })
+        const counts=await Promise.all(['versions','media'].map(name=>new Promise((resolve,reject)=>{
+          const req=db.transaction(name).objectStore(name).count()
+          req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
+        })))
+        db.close()
+        return {counts,local:JSON.stringify(localStorage),session:JSON.stringify(sessionStorage)}
+      })
+    }
+    await launch()
+    await pick(sample);await apply()
+    const original=await download('export','before.mp4')
+    await click('projectSave');await el('projectTitle').fill(title)
+    await click('packPicker summary')
+    await chosen('双鱼原版').check();await chosen('保存修正').check()
+    await click('packReview');await click('lockFile')
+    assert.equal(await el('projectPassword').getAttribute('type'),'password')
+    await click('showSecret')
+    assert.equal(await el('projectPassword').getAttribute('type'),'text')
+    await click('showSecret');await sizes('protect')
+    await enter('short');await click('projectAction');await waitStatus('至少 8')
+    await enter(password);await el('projectConfirm').fill(other);await click('projectAction');await waitStatus('不一致')
+    const bytes=await saveLocked(archive,password)
+    assert.equal(bytes.length,bytes.readUInt32LE(8)+64)
+    assert.ok(bytes.length<readFileSync(sample).length*1.02)
+    console.log('PASS encrypted export, selected history and validation, bytes',bytes.length)
+    await fresh('protected')
+    await click('vOpen');await enabled('vKeep');await el('vTitle').fill('原有奔马')
+    await click('vKeep');await enabled('vClose');await click('vClose')
+    const baseline=await storage()
+    assert.deepEqual(baseline.counts,[1,0])
+    const bad=Buffer.from(bytes);bad[bad.length-1]^=1
+    await pick({name:'bad.nglyph',mimeType:'application/octet-stream',buffer:bad})
+    await el('projectPassword').fill(password);await click('projectAction');await waitStatus('密码错误或文件已损坏')
+    assert.equal(await el('editClip').isVisible(),false)
+    await click('projectCancel');await pick(archive);await sizes('unlock')
+    await el('projectPassword').fill(other);await click('projectAction');await waitStatus('密码错误或文件已损坏')
+    assert.equal(await el('projectPassword').inputValue(),'')
+    assert.equal(await el('packContents .packItem').count(),0)
+    await el('projectPassword').fill(password);await el('projectPassword').press('Enter')
+    await visible('packImport')
+    assert.equal(await el('packContents .packItem').count(),2)
+    await click('projectCancel')
+    assert.deepEqual(await storage(),baseline)
+    await pick(archive);await el('projectPassword').fill(password)
+    await page.evaluate(()=>{
+      document.querySelector('#projectAction').click()
+      document.querySelector('#projectCancel').click()
+    })
+    await closed()
+    assert.deepEqual(await storage(),baseline)
+    await unlock(archive,password);await sizes('unlocked');await apply()
+    await visible('tempNotice')
+    assert.equal(await el('size').inputValue(),'55')
+    assert.ok(original.equals(await download('export','decrypted.mp4')))
+    await audit('decrypted',async()=>{await unlock(archive,password);await apply()})
+    await history()
+    assert.equal(await el('vList button').count(),3)
+    assert.doesNotMatch(await text('vList'),/原有奔马/)
+    await choose('保存修正');assert.match(await text('vInfoB'),/0 处修正/)
+    await choose('双鱼原版');await click('vDiff');await el('vSeek').press('End')
+    assert.match(await text('vPixels'),/[1-9]\d* 格/)
+    await click('vExport');await visible('projectConfirm')
+    assert.equal(await el('lockFile').isChecked(),true)
+    const single=join(dir,'single.nglyph')
+    await saveLocked(single,other)
+    await restore()
+    const base=await download('export','rollback.mp4')
+    assert.ok(!base.equals(original))
+    await audit('rollback',async()=>{await unlock(single,other);await apply()})
+    await history();await choose('回退前');await restore()
+    assert.ok(original.equals(await download('export','undo.mp4')))
+    await click('editClip');await enabled('fixOpen');await click('fixOpen')
+    await enabled('fixRemove');await click('fixRemove')
+    await enabled('fixSave');await click('fixSave');await enabled('clipApply')
+    await click('clipApply');await state()
+    await click('projectSave')
+    assert.equal(await el('lockFile').isChecked(),true)
+    assert.equal(await el('projectPassword').inputValue(),'')
+    await click('packPicker summary');await chosen('双鱼原版').check()
+    const edited=join(dir,'edited.nglyph')
+    await saveLocked(edited,other)
+    assert.deepEqual(await storage(),baseline)
+    await page.reload();await visible('recoverNow')
+    assert.match(await text('recoverText'),/原有奔马/)
+    assert.deepEqual(await storage(),baseline)
+    console.log('PASS wrong password, damage, retry, cancel, isolated history, brush edits, rollback and re-encryption')
+    if(process.argv.includes('--firefox')){
+      await fresh('firefox-protected',require('playwright').firefox)
+      await unlock(archive,password);await apply();await history();await choose('双鱼原版')
+      await click('vDiff');assert.match(await text('vPixels'),/[1-9]\d* 格/)
+      await restore();assert.ok(base.equals(await download('export','firefox.mp4')))
+      await unlock(edited,other);await apply();await history();await choose('双鱼原版')
+      assert.match(await text('vInfoA'),/0 处修正/);assert.match(await text('vInfoB'),/1 处修正/)
+      await click('vClose');await click('projectSave')
+      const back=join(dir,'back.nglyph')
+      await saveLocked(back,password)
+      await fresh('back')
+      await unlock(back,password);await apply();await history()
+      assert.match(await text('vInfoA'),/0 处修正/)
+      console.log('PASS Chromium → Firefox → Chromium, independent password and version selection')
+    }
+    await fresh('private-start')
+    await click('vOpen');await enabled('startTemp')
+    const empty=await storage()
+    await click('startTemp');await click('vNo')
+    assert.equal(await el('tempNotice').isVisible(),false)
+    await enabled('startTemp');await click('startTemp');await click('vYes');await visible('tempNotice')
+    await pick(sample);await apply();await history();await choose('双鱼原版')
+    await click('vClose');await click('projectSave')
+    assert.ok(await el('lockFile').isChecked())
+    await click('lockFile')
+    assert.match(await text('projectAction'),/未加密/)
+    await click('lockFile');await enter(password)
+    await page.evaluate(()=>{
+      document.querySelector('#projectAction').click()
+      document.querySelector('#projectCancel').click()
+    })
+    await closed()
+    assert.deepEqual(await storage(),empty)
+    await unlock(join(__dirname,'crossing-locked.nglyph'),'NoiseGlyph-Demo')
+    await click('packInclude');await apply()
+    await history();assert.equal(await el('vList button').count(),1)
+    await click('vClose');assert.deepEqual(await storage(),empty)
+    await page.evaluate(()=>Object.defineProperty(window.crypto,'subtle',{value:undefined,configurable:true}))
+    await click('projectSave');await enter(password);await click('projectAction')
+    await waitStatus('不支持 Web Crypto')
+    assert.ok(await el('lockFile').isChecked())
+    await click('projectCancel')
+    console.log('PASS temporary editing before import, cancellation, current only and unsupported crypto')
+    assert.equal(workers,0)
+    assert.deepEqual(errors,[]);assert.deepEqual(requests,[])
+    console.log('PASS offline, zero tracking workers and network requests')
   }
   async function testPortable(){
     const pack=join(out,'crossing-history.nglyph')
@@ -276,6 +467,7 @@ async function test(){
     console.log('PASS offline, zero tracking workers, zero network requests')
   }
   try{
+    if(process.argv.includes('--protected'))return await testProtected()
     if(process.argv.includes('--portable'))return await testPortable()
     await launch()
     await el('projectFile').setInputFiles(input)
