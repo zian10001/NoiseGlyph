@@ -38,7 +38,7 @@ async function test(){
     page.on('pageerror',e=>errors.push(e.message))
     page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
   }
-  async function interrupt(){
+  async function interrupt(recover='recoverNow'){
     // Kill only the browser we own. Do not dispatch pagehide or rely on a
     // normal close to persist a pending write.
     const session=await ctx.newCDPSession(page)
@@ -46,7 +46,7 @@ async function test(){
     void session.send('Browser.crash').catch(()=>{})
     await ended;console.log('Test browser exited')
     await launch()
-    await visible('recoverNow')
+    await visible(recover)
   }
   async function download(id,name){
     const [d]=await Promise.all([page.waitForEvent('download',{timeout:50000}),click(id)])
@@ -98,6 +98,178 @@ async function test(){
     await click('vRestore');await click('vYes')
     await el('versions').waitFor({state:'hidden'})
   }
+  async function testVault(){
+    const demo='NoiseGlyph-Demo',pin='不应明文保存的版本',file=join(dir,'fish-locked.nglyph')
+    const source=readFileSync(join(__dirname,'crossing.mp4'))
+    copyFileSync(join(__dirname,'crossing-locked.nglyph'),file)
+    const statusContains=(id,t)=>page.waitForFunction(([i,v])=>document.getElementById(i).textContent.includes(v),[id,t])
+    const waitSaved=async()=>{await state();await statusContains('vState','已加密保存')}
+    async function modal(name){
+      for(const width of [320,390,768]){
+        await page.setViewportSize({width,height:820})
+        assert.ok(await el('safeDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+      }
+      await page.setViewportSize({width:1440,height:980})
+      if(out!==dir)await el('safeDialog').screenshot({path:join(out,name+'.png')})
+    }
+    async function unlock(secret,check=false){
+      await visible('safeResume');await click('safeResume');await enabled('safeAccept')
+      if(check){
+        assert.doesNotMatch(await text('safeDialog'),/双鱼|crossing|不应明文/)
+        await modal('locked')
+        await el('safePassword').fill(require('node:crypto').randomUUID());await click('safeAccept')
+        await statusContains('safeStatus','密码错误')
+        assert.equal(await el('safeRevision option').count(),0)
+        assert.equal(await el('safePassword').inputValue(),'')
+      }
+      await el('safePassword').fill(secret);await click('safeAccept');await visible('safeRevision')
+      assert.equal(await el('safePassword').inputValue(),'')
+      if(check){
+        assert.match(await text('safeRevision'),/不应明文保存的版本/)
+        await modal('unlocked')
+      }
+      await click('safeAccept');await el('safeDialog').waitFor({state:'hidden'})
+      await visible('safeLock')
+    }
+    async function inspect(){
+      // Read only the temporary test profile. Verify the *stored* records,
+      // including the encrypted index, without using the app's decoder.
+      const output=await page.evaluate(async({pin,demo,signature,mediaSize})=>{
+        const request=req=>new Promise((resolve,reject)=>{
+          req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
+        })
+        const visit=async name=>request(indexedDB.open('NoiseGlyph.'+name+'.v1:'+location.pathname,1))
+        const plain=await visit('history')
+        const entries=await Promise.all(['versions','media'].map(name=>request(plain.transaction(name).objectStore(name).count())))
+        plain.close()
+        const db=await visit('locked')
+        const read=(store,keys=false)=>{
+          const target=db.transaction(store).objectStore(store)
+          return request(keys?target.getAllKeys():target.getAll())
+        }
+        const heads=await read('projects'),blocks=await read('objects'),keys=await read('objects',true)
+        db.close()
+        const strings=[pin,demo,'双鱼','crossing.mp4','打开工程','NGLY\x01','"options"']
+        const decoder=new TextDecoder()
+        let clean=true,media=0
+        const check=text=>{if(strings.some(s=>text.includes(s)))clean=false}
+        check(JSON.stringify([heads,keys,localStorage,sessionStorage]))
+        for(const row of heads){
+          if(Object.keys(row).sort().join(',')!=='id,index,rev,salt,saved'||row.salt.byteLength!==16)clean=false
+        }
+        for(const blob of [...blocks,...heads.map(h=>h.index)]){
+          if(!(blob instanceof Blob)||blob instanceof File){clean=false;continue}
+          if(blob.size===mediaSize+28)media++
+          const b=new Uint8Array(await blob.arrayBuffer())
+          check(decoder.decode(b))
+          if(b.some((x,i)=>x===signature[0]&&signature.every((c,j)=>b[i+j]===c)))clean=false
+        }
+        return {clean,entries,projects:heads.length,objects:blocks.length,media}
+      },{pin,demo,signature:[...source.subarray(0,80)],mediaSize:source.length})
+      assert.equal(output.clean,true);assert.deepEqual(output.entries,[0,0])
+      return output
+    }
+    await launch()
+    for(const width of [320,390,768,1440]){
+      await page.setViewportSize({width,height:980})
+      assert.ok(await page.locator('.projectBar').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+    }
+    await click('quickSafe');await visible('safeAgain');await click('safeCancel')
+    await el('projectFile').setInputFiles(file)
+    await visible('projectPassword')
+    await el('projectPassword').fill(demo);await click('projectAction')
+    await visible('safeOption');assert.ok(await el('localLock').isChecked())
+    await click('projectAction');await waitSaved()
+    rmSync(file)
+    const before=await download('export','before.mp4')
+    await history();await el('vTitle').fill(pin);await click('vKeep');await enabled('vClose');await click('vClose')
+    await click('down');await el('size').press('End');await click('swatches [data-style="classic"]')
+    await waitSaved()
+    const last=await download('export','before-crash.mp4')
+    assert.ok(!before.equals(last))
+    const initial=await inspect()
+    assert.equal(initial.projects,1)
+    assert.equal(initial.media,1)
+    assert.ok(initial.objects>=6)
+    console.log('Encrypted store before crash',initial)
+    await interrupt('safeResume')
+    assert.equal(await el('editClip').isVisible(),false)
+    await unlock(demo,true)
+    await visible('editClip')
+    assert.equal(await el('size').inputValue(),'105')
+    assert.ok(last.equals(await download('export','recovered.mp4')))
+    await audit('recovered',()=>unlock(demo))
+    await history();await choose(pin);await click('vDiff');await el('vSeek').press('End')
+    assert.match(await text('vPixels'),/[1-9]\d* 格/)
+    await shot('history')
+    await restore()
+    assert.ok(before.equals(await download('export','rolled-back.mp4')))
+    await audit('rolled-back',()=>unlock(demo))
+    await history();await choose('回退前');await restore()
+    assert.ok(last.equals(await download('export','undo.mp4')))
+    await click('editClip');await enabled('fixOpen');await click('fixOpen')
+    await enabled('fixRemove');await click('fixRemove');await waitSaved()
+    await interrupt('safeResume');await unlock(demo)
+    await click('editClip');await enabled('fixOpen');await click('fixOpen')
+    assert.ok(await el('fixRemove').isDisabled())
+    await click('fixCancel');await click('clipCancel');await state()
+    assert.equal((await inspect()).media,1)
+    console.log('PASS original removed, two crashes, password retry, bytes, history, rollback, undo and brush draft')
+    await history();await choose(pin)
+    const baseline=await inspect()
+    await page.evaluate(()=>{
+      const put=IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put=function(...args){
+        if(this.name==='projects'){
+          IDBObjectStore.prototype.put=put
+          throw new DOMException('test','QuotaExceededError')
+        }
+        return put.apply(this,args)
+      }
+    })
+    await click('vKeep');await enabled('vClose')
+    assert.match(await text('vNotice'),/空间不足/)
+    assert.deepEqual(await inspect(),baseline)
+    await click('vClose');await click('safeLock')
+    await visible('safeResume');await unlock(demo)
+    await history();await choose(pin);await click('vClose')
+    console.log('PASS atomic quota abort, lock, recovery and named retention')
+    const main=page
+    page=await ctx.newPage();observe()
+    await page.goto(pathToFileURL(join(__dirname,'index.html')).href);await unlock(demo)
+    const stale=page;page=main
+    await click('shuffle');await waitSaved()
+    page=stale
+    await click('shuffle');await visible('vState[data-state=error]')
+    assert.match(await el('vState').getAttribute('title'),/另一页/)
+    await stale.close();page=main
+    await click('safeLock');await visible('safeResume')
+    await click('quickSafe');await visible('safeAgain');await click('safeCancel')
+    await click('safeResume');await enabled('safeRemove');await click('safeRemove')
+    await click('vNo');await enabled('safeRemove')
+    await click('safeRemove');await click('vYes');await el('safeDialog').waitFor({state:'hidden'})
+    assert.equal((await inspect()).objects,0)
+    console.log('PASS stale writer rejected and local-only encrypted history deleted')
+    // Start encrypted editing *before* typing private text. No file export.
+    await ctx.close()
+    const engine=process.argv.includes('--firefox')?require('playwright').firefox:chromium
+    const password=require('node:crypto').randomUUID()
+    await launch('new-project',engine)
+    await click('vOpen');await enabled('startSafe');await click('startSafe');await visible('safeAgain')
+    await el('safePassword').fill(password);await el('safeAgain').fill(password);await click('safeAccept')
+    await waitSaved();await page.locator('button[data-kind=text]').click()
+    await el('words').fill(pin);await click('shuffle')
+    await waitSaved()
+    assert.ok((await inspect()).objects>=2)
+    await ctx.close();await launch('new-project',engine)
+    await visible('safeResume')
+    assert.notEqual(await el('words').inputValue(),pin)
+    await unlock(password)
+    assert.equal(await el('words').inputValue(),pin)
+    await inspect()
+    console.log('PASS encrypted from first edit and private text restored after restart in',engine.name())
+    assert.equal(workers,0);assert.deepEqual(requests,[]);assert.deepEqual(errors,[])
+  }
   async function testProtected(){
     const password='离线测试 🔐 '+require('node:crypto').randomUUID()
     const other=require('node:crypto').randomUUID()
@@ -116,6 +288,7 @@ async function test(){
     async function apply(){
       await click('projectAction');await closed();await state()
     }
+    // This suite explicitly exercises the opt-out, tab-only mode.
     async function unlock(file,secret){
       await pick(file);await visible('projectPassword')
       assert.equal(await text('projectInfo').then(s=>s.includes('双鱼')),false)
@@ -124,6 +297,7 @@ async function test(){
       await page.waitForFunction(()=>document.querySelector('#projectHeading').textContent.includes('已解锁'))
       assert.equal(await el('projectPassword').inputValue(),'')
       assert.equal(await el('projectConfirm').inputValue(),'')
+      await el('localLock').uncheck()
     }
     async function enter(secret){
       await el('projectPassword').fill(secret);await el('projectConfirm').fill(secret)
@@ -176,7 +350,12 @@ async function test(){
     await click('showSecret');await sizes('protect')
     await enter('short');await click('projectAction');await waitStatus('至少 8')
     await enter(password);await el('projectConfirm').fill(other);await click('projectAction');await waitStatus('不一致')
+    assert.ok(await el('localLock').isChecked())
+    const existing=await storage()
     const bytes=await saveLocked(archive,password)
+    await visible('safeLock')
+    await click('shuffle');await state()
+    assert.deepEqual(await storage(),existing)
     assert.equal(bytes.length,bytes.readUInt32LE(8)+64)
     assert.ok(bytes.length<readFileSync(sample).length*1.02)
     console.log('PASS encrypted export, selected history and validation, bytes',bytes.length)
@@ -467,6 +646,7 @@ async function test(){
     console.log('PASS offline, zero tracking workers, zero network requests')
   }
   try{
+    if(process.argv.includes('--vault'))return await testVault()
     if(process.argv.includes('--protected'))return await testProtected()
     if(process.argv.includes('--portable'))return await testPortable()
     await launch()
@@ -616,7 +796,7 @@ async function test(){
   }catch(e){
     if(page&&!page.isClosed()){
       await shot('failed')
-      for(const k of ['vState','vNotice','vInfoA','vInfoB','recoverText','clipMessage','projectStatus','packTip']){
+      for(const k of ['vState','vNotice','vInfoA','vInfoB','recoverText','clipMessage','projectStatus','packTip','safeStatus','safeSummary']){
         console.log(k,(await text(k).catch(()=>''))?.slice(0,145))
       }
     }

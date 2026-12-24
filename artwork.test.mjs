@@ -682,6 +682,24 @@ async function protectionChecks(){
   assert.equal(file.size,plain.size+48+16*3)
   const restored=await projectLock.unlock(file,secret)
   assert.deepEqual(await restored.p.source.arrayBuffer(),await large.arrayBuffer())
+  // Local snapshots are independent of exported files. Check reconstruction
+  // in a fresh session, block boundaries and authenticated object identity.
+  const id=crypto.randomUUID(),salt=crypto.getRandomValues(new Uint8Array(16))
+  const local=await projectLock.localCipher(secret,id,salt)
+  const fresh=await projectLock.localCipher(secret,id,salt)
+  const ref='media/'+crypto.randomUUID()
+  const encrypted=await local.seal(large,ref)
+  assert.equal(encrypted.size,large.size+3*28)
+  assert.deepEqual(await (await fresh.open(encrypted,ref)).arrayBuffer(),await large.arrayBuffer())
+  await assert.rejects(fresh.open(encrypted,'snapshot/'+ref.split('/')[1]))
+  await assert.rejects(fresh.open(encrypted.slice(0,-1),ref))
+  const chunk=4*1024*1024
+  const boundary=large.slice(0,chunk)
+  const part=await local.seal(boundary,ref)
+  assert.equal(part.size,chunk+28)
+  assert.deepEqual(await (await fresh.open(part,ref)).arrayBuffer(),await boundary.arrayBuffer())
+  assert.notDeepEqual(await part.slice(0,12).arrayBuffer(),await encrypted.slice(0,12).arrayBuffer())
+  console.log('PASS encrypted local objects, fresh session, identity, exact block boundary, large media and truncation')
   const stop=new AbortController()
   await assert.rejects(projectLock.unlock(file,secret,stop.signal,s=>{
     if(s.includes('2 / 3'))stop.abort()
