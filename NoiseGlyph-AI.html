@@ -55,7 +55,17 @@ SOFTWARE.
 -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f7f3">
-<title>NoiseGlyph 2.0 · 按下暂停，它就消失了</title>
+<title>按下暂停，它就消失了。｜NoiseGlyph</title>
+<meta name="description" content="一场藏在黑白噪点里的视觉挑战。盯住画面，再按暂停。你看到了什么？">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="按下暂停，它就消失了。｜NoiseGlyph">
+<meta property="og:description" content="盯住噪点，试着找出三幅会消失的画。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://zian10001.github.io/NoiseGlyph/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23f8f7f3'/%3E%3Cpath fill='%23e7401e' d='M6 9h8v8H6zM6 19h8v8H6zM6 29h8v7H6zM16 5h8v8h-8zM16 15h8v8h-8zM16 25h8v8h-8zM26 8h8v8h-8zM26 18h8v8h-8z'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--ink:#171e2f;--muted:#657086;--hair:#e4e7ef;--blue:#eb4928;--bg:#f4f6fa;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}body,h1,h2,p{margin:0}body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -506,6 +516,129 @@ footer span+span{font:12px var(--mono);white-space:nowrap}
 #gallery button[aria-pressed=true]{outline-color:var(--ink)}
 #reveal[aria-pressed=true]:hover:not(:disabled){color:white;background:#393932}
 button.export{box-shadow:none}
+/* The player fits the visible viewport, including the home indicator in a WebView. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wrap{max-width:calc(100% - max(12px,env(safe-area-inset-left,0px)) - max(12px,env(safe-area-inset-right,0px)))}
+#theatre{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bigPlayer.max,#preview.wide{z-index:60;height:100vh;height:100dvh;max-height:100%;width:100%;box-sizing:border-box;display:flex;position:fixed;inset:0;flex-direction:column;justify-content:center;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#bigPlayer.max #theatre,#bigPlayer:fullscreen #theatre{height:0;min-height:0;flex:1 1 auto}
+#bigPlayer.max .transport,#bigPlayer:fullscreen .transport{flex:none}
+html.expanded{overflow:hidden;overscroll-behavior:none}
+.entryActions{display:grid;grid-template-columns:1fr auto;column-gap:10px;margin-top:12px;grid-column:1/-1}
+.entryActions #remix{grid-column:auto;margin:0;min-width:0}
+#openShare{gap:7px;border:1px solid #cdcec5;border-radius:10px;padding:0 19px;font-size:16px;font-weight:700;background:#fffefa}
+#openShare:hover{border-color:var(--fire)}
+#openShare svg{width:18px;height:18px}
+.footLinks{display:flex;align-items:center;gap:20px;flex:none}
+.footLinks a{color:inherit;text-decoration:none;padding:4px 0}
+.footLinks a:hover{text-decoration:underline;color:var(--blue)}
+#gestureHelp{display:none}
+.handoff{max-width:min(446px,93vw);padding:22px 24px 20px;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+dialog{max-height:91vh;max-height:91dvh}
+.handoff .row{margin-bottom:13px}
+.handoff h2{font-size:20px;letter-spacing:-.02em}
+.handoff .icon{width:40px;height:40px;margin:-5px -7px -5px 0}
+.handoff p{color:#565650;font-size:14px;line-height:1.6;margin:12px 0}
+.handoff .reply{margin:10px 0 0;color:#94411e;text-align:center}
+.reply:empty,.shareActions:empty{display:none}
+#invite{display:block;margin:auto;max-width:100%;max-height:47vh;max-height:47dvh;width:auto;height:auto;border-radius:9px;box-shadow:0 1px 7px #4a423320;-webkit-touch-callout:default}
+#filmPreview{display:block;aspect-ratio:16/9;object-fit:contain;background:#161514;width:100%;border-radius:10px}
+#filmHint{margin-bottom:0}
+.linkBox,.shareActions{display:flex;align-items:center;gap:10px}
+.linkBox{background:white;border:1px solid #cecfc8;border-radius:9px;overflow:hidden;gap:0}
+.linkBox input{font:14px var(--mono);min-width:0;flex:1;background:none;color:var(--ink);border:0;outline:0;padding:11px 10px;-webkit-user-select:text}
+.linkBox:focus-within{border-color:var(--fire)}
+#copyDemo{height:44px;background:#22221f;color:#fff;padding:0 14px;font-size:14px}
+.shareActions{margin-top:12px}
+.shareActions button,.shareActions a{color:#20211f;font-weight:650;border:1px solid #ccccc2;flex:1;gap:6px;height:46px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;text-decoration:none}
+.shareActions button{color:#fff;background:#d53a1a;border-color:transparent}
+.shareActions svg{width:17px;height:17px}
+#handNote{display:none}
+.inWechat #handNote{display:block;color:#696962;font-size:12px;line-height:1.6;margin:7px auto 0}
+dialog.ngDialog[open]{display:block;position:fixed;inset:0;margin:auto;max-width:92vw;height:fit-content;overflow:auto;z-index:1000;box-shadow:0 0 0 200vmax #18181578}
+dialog.ngDialog:not([open]){display:none}
+@media(max-width:1100px){
+  #openShare{font-size:14px;padding:0 16px}
+}
+@media(max-width:850px),(pointer:coarse){
+  #gestureHelp{display:inline;font-size:12px;color:var(--muted);font-weight:400}
+  .keyboardTip{display:none}
+  textarea,select,input:not([type=range]):not([type=checkbox]):not([type=radio]){font-size:16px}
+  #help{height:42px;position:relative}
+  #help:after{content:"";position:absolute;inset:0 -6px}
+  .transport button{width:39px;height:42px}
+  #showSeek{height:42px;touch-action:pan-y}
+  .transport{gap:6px;padding:0 6px;height:46px}
+  .entryActions{margin-top:10px}
+  #openShare{font-size:15px;min-width:114px}
+  .handoff{padding:17px}
+  #workMenu,#resumeDraft{min-height:39px}
+  #preview .bar button{height:40px;min-width:32px}
+  #preview .bar #toggle{min-width:38px}
+  #preview .bar{gap:7px}
+  #preview .left{gap:1px}
+  #preview .times{min-width:0}
+}
+@media(max-width:620px){
+  .mast nav{height:55px}
+  #exhibit{padding:13px 0 3px}.show{gap:16px}
+  .pitch h1{margin:6px 0}
+  .pitch p{line-height:1.55;min-height:3.1em}
+  .actions2{margin-top:12px;gap:10px}
+  .actions2 button,.entryActions #remix{height:46px;font-size:15px}
+  .collection{margin-top:19px}#gallery{margin-top:10px;gap:12px}
+  #gallery button{aspect-ratio:1.22}#gallery b{font-size:14px;line-height:1.25}
+  footer.exRow{margin-top:18px;flex-wrap:wrap;gap:3px;padding:10px 0 7px;font-size:11.5px}
+  .footLinks{gap:16px}.footLinks a{padding:10px 0;font-size:12px}
+  #createMain,#checkMain{padding-top:12px}#workbar{margin-bottom:11px}
+  #preview .bar{height:59px}#preview .previewHead{height:46px}
+  #preview .bar .times{font-size:11px}
+  .settings textarea{font-size:18px}
+  .settings .exportBox{padding-top:12px}
+  .handoff h2{font-size:18px}
+  #invite{max-height:43vh;max-height:43dvh}
+}
+@media(max-width:360px){
+  .navModes{gap:9px}.mast nav{gap:6px}#wordmark{font-size:17px}
+  .actions2 button,.entryActions #remix{font-size:14px}
+  #gallery button{aspect-ratio:1.1}#gallery{gap:9px}
+  #openShare{padding:0 12px;min-width:92px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .mast nav{height:43px}
+  #exhibit{padding-top:11px;max-width:none}
+  .show{display:grid;grid-template-columns:1.55fr 1fr;gap:17px;align-items:center}
+  .pitch{display:block}.pitch h1{font-size:clamp(21px,3.8vw,33px);margin:6px 0;line-height:1.2}
+  .pitch h1 br{display:block}.pitch p{font-size:12px;line-height:1.45;min-height:2.9em}
+  .kicker,.kicker span{font-size:11px}.actions2,.entryActions{margin-top:8px;gap:6px}
+  .actions2 button,.entryActions #remix,#openShare{font-size:12px;gap:4px;height:40px;min-width:0;padding:0 5px}
+  .actions2 svg,.entryActions svg{width:15px;height:15px}
+  #openShare{min-width:66px}
+  .transport{height:42px}.collection{margin-top:17px}
+  .viewer2:not(.max):not(:fullscreen) #theatre{max-height:calc(100dvh - 110px)}
+  #invite{max-height:54vh}
+}
+@media(max-width:620px){
+  #swatches{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;gap:7px;scrollbar-width:thin;padding-bottom:3px;margin-top:6px}
+  #swatches button{flex:none;width:24%;min-width:77px;scroll-snap-align:start}
+  #swatches canvas{height:23px}
+  .materials{padding:8px 0}
+  #preview .bar .icon{width:34px;min-width:30px}
+  #preview .bar #scrub{min-width:20px}
+  .navEnd #help:after{inset:0 -4px}
+  .pitch p{min-height:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #shareSheet[open]{display:grid;grid-template-columns:minmax(160px,38%) minmax(0,1fr);max-width:min(640px,93vw);gap:10px 18px;align-items:center}
+  #shareSheet[open]{grid-template-rows:auto auto auto auto 1fr}
+  #shareSheet .row{grid-column:1/-1;margin:0}
+  #shareSheet #invite{grid-row:2/6;width:auto;max-height:58dvh}
+  #shareSheet p,#shareSheet .shareActions{margin:0}
+  .handoff .reply,.handoff p{font-size:12px}
+  #shareSheet .shareActions button,#shareSheet .shareActions a{font-size:13px}
+  #shareSheet #demoUrl{font-size:14px}
+}
 </style></head>
 <body>
 <header class="mast"><nav class="wrap" aria-label="主导航">
@@ -540,18 +673,24 @@ button.export{box-shadow:none}
         <button id="tryPause"><svg><use id="heroIcon" href="#pause"/></svg><b>暂停画面</b></button>
         <button id="reveal" aria-pressed="false"><svg><use href="#eye"/></svg><b>揭示原理</b></button>
       </div>
-      <button id="remix">制作自己的<svg><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      <div class="entryActions">
+        <button id="remix">制作自己的<svg><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+        <button id="openShare" aria-haspopup="dialog"><svg><use href="#shareIcon"/></svg>分享</button>
+      </div>
     </div>
   </section>
   <section class="collection">
-    <div class="exRow"><h2>精选作品</h2><span class="keyboardTip"><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd> <kbd>→</kbd> 逐帧查看</span></div>
+    <div class="exRow"><h2>精选作品</h2><span id="gestureHelp">左右滑动画面切换作品</span><span class="keyboardTip"><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd> <kbd>→</kbd> 逐帧查看</span></div>
     <div id="gallery">
       <button data-art="0" aria-pressed="true"><canvas width="440" height="184" aria-hidden="true"></canvas><span><small>01</small><b>奔马</b><em>Gallop</em></span><i></i></button>
       <button data-art="1" aria-pressed="false"><canvas width="440" height="184" aria-hidden="true"></canvas><span><small>02</small><b>游鱼</b><em>Koi</em></span><i></i></button>
       <button data-art="2" aria-pressed="false"><canvas width="440" height="184" aria-hidden="true"></canvas><span><small>03</small><b>隐字</b><em>Hidden Type</em></span><i></i></button>
     </div>
   </section>
-  <footer class="exRow"><span>画面含快速变化的黑白噪点，光敏人群请勿播放。</span><span>NoiseGlyph　/　2.0</span></footer>
+  <footer class="exRow"><span>画面含快速变化的黑白噪点，光敏人群请勿播放。</span><div class="footLinks">
+    <a href="https://github.com/zian10001/NoiseGlyph" rel="noopener noreferrer" target="_blank">GitHub ↗</a>
+    <a id="getHTML" download hidden>下载离线版</a>
+    <span>NoiseGlyph 2.0</span></div></footer>
 </main>
 <main class="wrap" id="createMain" hidden>
   <div id="workbar"><h1>创作</h1><span id="draftState" role="status"></span>
@@ -651,7 +790,8 @@ button.export{box-shadow:none}
 </details>
 <div class="auditRow row"><span class="summary"><svg><use href="#inspectIcon"/></svg><span id="auditText">正在检查噪点分布…</span></span><button id="details" disabled>查看结果</button></div>
 <div class="exportBox"><button id="optimize"><svg viewBox="0 0 24 24"><path d="m3 21 12-12 2 2L5 23ZM16 2v4M14 4h4M20 14v4m-2-2h4M5 6v6M2 9h6"/></svg>微信自动调参</button><button class="export" id="export"><svg><use href="#save"/></svg><span id="exportText">导出 MP4</span></button>
-<div class="spec">8 秒<i></i>720p<i></i>30 fps<i></i>约 1.5 Mbps</div></div>
+<div class="spec">8 秒<i></i>720p<i></i>30 fps<i></i>约 1.5 Mbps</div>
+<p id="handNote">微信可能限制文件保存。建议先点右上角「…」在浏览器打开，再制作和导出。草稿仅保存在当前浏览器。</p></div>
 </section></div>
 <div class="bottom"><div class="shortcuts"><span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>←</kbd><kbd>→</kbd> 逐帧查看</span><span><kbd>F</kbd> 全屏</span></div><div class="summary"><svg><use href="#film"/></svg><span class="frameNumber" id="counter">001 / 240</span> 帧</div></div>
 </main>
@@ -700,7 +840,7 @@ button.export{box-shadow:none}
           <button id="stillMode" aria-pressed="true">暂停帧</button><button id="motionMode" aria-pressed="false">运动差分</button><button id="clipMode" aria-pressed="false">播放视频</button>
         </div>
       </div>
-      <div class="monitor"><canvas id="review" width="320" height="180" aria-label="导入视频的当前帧"></canvas><video id="clip" playsinline muted controls loop preload="metadata" hidden></video></div>
+      <div class="monitor"><canvas id="review" width="320" height="180" aria-label="导入视频的当前帧"></canvas><video id="clip" playsinline webkit-playsinline x5-playsinline muted controls loop preload="metadata" hidden></video></div>
       <div class="bar" id="reviewBar">
         <button class="icon" id="goPrev" title="上一帧 (←)" aria-label="上一帧"><svg><use href="#back"/></svg></button>
         <span class="times" id="position"></span>
@@ -903,14 +1043,38 @@ button.export{box-shadow:none}
   <div class="row padTools"><span id="padHint" role="status">白色部分会藏在噪点里。</span><div class="padOps"><button id="undo">撤销</button><button id="redo">重做</button><button id="emptyPad">清空</button></div></div>
   <div class="tuneActions"><button class="guide" id="padCancel">取消</button><button class="export" id="padDone">使用轮廓</button></div>
 </dialog>
+<dialog id="shareSheet" class="handoff" aria-labelledby="shareTitle">
+  <div class="row"><h2 id="shareTitle">分享这幅作品</h2><button class="icon" id="shareClose" aria-label="关闭分享"><svg><use href="#x"/></svg></button></div>
+  <img id="invite" alt="作品海报，含在线体验二维码">
+  <p id="shareHint"></p>
+  <div class="linkBox"><input id="demoUrl" aria-label="当前作品的公开链接" type="text" readonly><button id="copyDemo">复制链接</button></div>
+  <div class="shareActions">
+    <a id="keepInvite" download><svg><use href="#save"/></svg>保存海报</a>
+    <button id="sendDemo"><svg><use href="#shareIcon"/></svg>分享链接</button>
+  </div>
+  <p class="reply" id="shareMsg" role="status"></p>
+</dialog>
+<dialog id="filmSheet" class="handoff" aria-labelledby="filmTitle">
+  <div class="row"><h2 id="filmTitle">短片已生成</h2><button class="icon" id="filmClose" aria-label="关闭短片"><svg><use href="#x"/></svg></button></div>
+  <video id="filmPreview" preload="metadata" playsinline webkit-playsinline x5-playsinline muted controls loop aria-label="导出成片"></video>
+  <p id="filmSize"></p>
+  <div class="shareActions">
+    <a id="saveFilm" download><svg><use href="#save"/></svg>保存 MP4</a>
+    <button id="sendFilm" hidden><svg><use href="#shareIcon"/></svg>分享视频</button>
+  </div>
+  <p id="filmHint"></p>
+  <p class="reply" id="filmMsg" role="status"></p>
+</dialog>
 <dialog id="manual"><div class="row"><h2>使用说明</h2><button class="icon" aria-label="关闭" id="close"><svg><use href="#x"/></svg></button></div>
 <h3>先看，再暂停</h3><p>播放时，主体和背景的噪点以不同方式运动。按空格或点击画面暂停，左右键逐帧查看。「揭示原理」按生成时的轮廓给噪点分区上色，方便观察。这一层不会写入视频。</p>
 <h3>创作一条 8 秒短片</h3><p>用文字、图片、手绘、GIF 或视频制作。透明素材优先用透明通道，固定镜头可以试运动提取。调节「大小与方向」核对主体。画面含快速变化的黑白颗粒，光敏人群请勿播放。</p>
 <h3>发送和复核</h3><p>「微信自动调参」会用本机编码器模拟压缩。下载的 MP4 只包含噪点。实际平台会改变画质，发送后在「实验室」导入实收视频，也可用 NG-1 标定。同一条片的连续帧可以还原内容，请勿用于保密。</p>
 <h3>一次只留一份草稿</h3><p>应用修改后，最近草稿会自动覆盖，含完整素材。可在「作品选项」里停用、清除草稿或下载可编辑作品。旧版多版本和加密工程请在原版另存。2.0 不改动旧版记录。</p>
+<h3>手机分享</h3><p>在体验画面左右滑动，点「分享」复制所选作品的链接或保存二维码海报。分享链接只打开内置演示。要发自己的作品，请在「创作」导出 MP4。微信内若无法保存，建议先从右上角用浏览器打开再制作。</p>
 <h3>离线使用</h3><p>文字、图片和视频均在本机处理。若内嵌预览限制下载，请保存 HTML 文件后用浏览器打开。自定义文字使用本机字体。字体导入部分改编自 Veilocity（© 2025 NQR，MIT），完整许可见文件开头。</p></dialog>
 <div class="status" id="message" role="status" hidden><span id="msg"></span><a id="again" hidden>再次下载</a><button id="dismiss" aria-label="关闭提示"><svg><use href="#x"/></svg></button></div>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:-1px;top:0;width:0;height:0" aria-hidden="true">
+<symbol id="shareIcon" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/></symbol>
 <symbol id="uploadIcon" viewBox="0 0 24 24"><path d="M4 15v4q0 2 2 2h12q2 0 2-2v-4M12 15V3M7 8l5-5 5 5"/></symbol>
 <symbol id="addIcon" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
 <symbol id="compareIcon" viewBox="0 0 24 24"><path d="M12 2v20M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m8 0h4a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></symbol>
@@ -3663,8 +3827,10 @@ async function save(){
     if(!data||job!==id)return;
     if(kind==='clip')lastClipExport=scene;
     if(url)URL.revokeObjectURL(url);
-    url=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
+    const movieFile=new Blob([data],{type:'video/mp4'});
+    url=URL.createObjectURL(movieFile);
     const link=byId('again');link.href=url;link.download=filename;
+    if(portableView()){presentFilm(movieFile,url,filename);return}
     toast('已生成 MP4 · '+(data.length/1e6).toFixed(2)+' Mbps'+(data.length>1600000?' · 建议调参后再发送':''),true);
     link.click()
   }catch(error){
@@ -4407,7 +4573,7 @@ async function openClip(file,signal){
   const v=document.createElement('video'),url=URL.createObjectURL(file);
   const close=()=>{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)};
   try{
-    v.muted=true;v.playsInline=true;v.preload='auto';
+    v.muted=true;v.playsInline=true;v.setAttribute('webkit-playsinline','');v.setAttribute('x5-playsinline','');v.preload='auto';
     const ready=mediaReady(v,'loadeddata',signal);v.src=url;await ready;aborted(signal);
     if(!Number.isFinite(v.duration)||!v.videoWidth||v.duration<.06)throw Error('请导入有明确时长的短视频。');
     const w=v.videoWidth,h=v.videoHeight;
@@ -4471,7 +4637,7 @@ async function sampleClip(media,plan,signal,notify){
 
 async function byTimestamp(movie,file,signal,progress){
   const v=document.createElement('video'),url=URL.createObjectURL(file);
-  v.muted=true;v.playsInline=true;v.preload='auto';
+  v.muted=true;v.playsInline=true;v.setAttribute('webkit-playsinline','');v.setAttribute('x5-playsinline','');v.preload='auto';
   const sample=colorSampler(movie.width,movie.height);
   try{
     const ready=mediaReady(v,'loadeddata',signal);v.src=url;await ready;
@@ -5187,6 +5353,179 @@ function getKoi(){
     result:{masks:ids.map(k=>poses[k])},
     options:{mode:'alpha',w,h,span,start:0,at:0,level:128,playback:'loop',clean:'tidy'}}
 }
+// Public links represent only the three bundled works. Never copy the current
+// address, local file name, draft or tracking parameters into a shared URL.
+const publicHome='https://zian10001.github.io/NoiseGlyph/';
+const isWeChat=/MicroMessenger/i.test(navigator.userAgent);
+const portableView=()=>isWeChat||matchMedia('(pointer: coarse)').matches||/iPhone|iPad|Android/i.test(navigator.userAgent);
+const publicDemo=i=>publicHome+'?demo='+demoKeys[i][0];
+// QR version 5, EC Q. Precomputed offline with libqrencode, byte mode.
+// Each row is packed continuously, MSB first, without a quiet zone.
+const demoKeys=[
+  [
+    "gallop",
+    37,
+    "/neKq/wVC/0QbqVekrt0zYHF26FN6y7BMPIhB/qqqq/gC3VzAHYFRlg2aI9ryCHcXPU5yHTQ4fDwPr7nHi8OTdbo8POQlgo8FqGPehNQdqt5FJFu6nNltkq1ZVYd77nwzGjL1aCyPCO/Cx21qDPOOjOfprAIr2cc2LE6Al160S4rAeiY5PqAWzHsf/kP8SswUMRnGrpho4/F18JWlq6nn/b1BUQQ5U/nLYRngA=="
+  ],
+  [
+    "koi",
+    37,
+    "/vk7Q/wVm3wQbpQ/RLt0iv+126bxNC7BJ6t1B/qqqq/gCChLAEPvcKwbL5MbWDjqp56vuim1R6orw4k8TMMUnpm9xnD9MChMEb066QxmqIId1sg3j9ne2xrx5RsQ7GyNeuy6EpzDr1YISHCQLmbrN4FE74asRCtzIuvXsM8LGjJoyK0+Pv8AbEqMa/rVxKvwS4KTGbo0L9+t0d9zUa6FUvtDBX2Gcx/nQyK8gA=="
+  ],
+  [
+    "type",
+    37,
+    "/jfSq/wWSb0QbrFakrt07GHF26Md6y7BMLIhB/qqqq/gC0VzAHYFxlg2aINr0DHcHPVgSHnQ4PzwTr7jOkMmTdb/kDOQl6g4FqGKkktQdow6lJFszmdltkvF1VYMOb/wzHLZBaC5vC2/CwG1GDNO+jEfrLOIg2ct2LBaAF1a2i4oAeh45P6AczHsf/jP0SswXMpnGrphs4/F14JWlq61j/b1BWSQ5U/gLYRngA=="
+  ]
+];
+const demoNames=['奔马','游鱼','隐字'];
+const demoColors=['#ffd4bc','#b8d9d0','#d1d3ed'];
+function readDemo(){
+  const slug=new URLSearchParams(location.search).get('demo');
+  return Math.max(0,demoKeys.findIndex(d=>d[0]===slug))
+}
+function markDemo(i){
+  if(!/^https?:$/.test(location.protocol))return;
+  try{
+    const u=new URL(location.href);
+    if(u.searchParams.get('demo')===demoKeys[i][0])return;
+    u.searchParams.set('demo',demoKeys[i][0]);history.replaceState(history.state,'',u)
+  }catch{} // Some embedded browsers do not allow replaceState.
+}
+// Draw a print from the same binary silhouette as the gallery. All artwork,
+// including QR pixels, is created in memory. The PNG is not fetched.
+function drawPrint(g,mask,i,x,y,w,h){
+  const random=randomizer(901+i);
+  let l=320,r=0,t=180,b=0;
+  for(let n=0;n<mask.length;n++)if(mask[n]){
+    const a=n%320,c=n/320|0;
+    l=Math.min(l,a);r=Math.max(r,a);t=Math.min(t,c);b=Math.max(b,c)
+  }
+  const unit=Math.min(w/(r-l+1),h/(b-t+1)),side=Math.ceil(unit);
+  g.save();g.fillStyle='#20201e';
+  for(let n=0;n<mask.length;n++)if(mask[n]){
+    const px=Math.floor(x+w/2+(n%320-(l+r+1)/2)*unit);
+    const py=Math.floor(y+h/2+((n/320|0)-(t+b+1)/2)*unit);
+    g.globalAlpha=1;g.fillRect(px,py,side,side);
+    if(random()<.23){
+      const q=random(),d=Math.round(3+7*random());
+      g.globalAlpha=.82-.66*q;
+      g.fillRect(Math.round(px-q*w*.49),Math.round(py+(random()-.5)*h*.34*q),d,d)
+    }
+  }
+  g.restore()
+}
+function invitation(mask,i){
+  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1120;
+  const g=canvas.getContext('2d'),paper='#f8f7f3',fire='#e34320',ink='#20201e';
+  const text=(str,x,y,size,weight=700,color=ink)=>{
+    g.fillStyle=color;g.font=weight+' '+size+'px Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
+    g.fillText(str,x,y)
+  };
+  g.fillStyle=demoColors[i];g.fillRect(0,0,900,1120);
+  g.fillStyle=fire;
+  for(let j=0;j<8;j++)g.fillRect(54+Math.floor(j/3)*19,48+j%3*19+[6,0,3][Math.floor(j/3)],15,15);
+  text('NoiseGlyph',122,96,45,900);
+  text('0'+(i+1)+'   /   03',713,90,30);
+  text('按下暂停，',48,223,96,900);text('它就消失了',48,340,96,900);text('。',528,340,96,900,fire);
+  g.save();g.beginPath();g.rect(0,360,900,448);g.clip();
+  drawPrint(g,mask,i,133,394,708,378);g.restore();
+  g.fillStyle=paper;g.fillRect(0,808,900,312);
+  text('长按或扫码体验',52,921,50,900);
+  text('盯住噪点，你看见了什么？',54,982,29,500);
+  text('画面快速变化，光敏人群请勿播放。',54,1060,22,500,'#696960');
+  const [,size,encoded]=demoKeys[i],bits=from64(encoded);
+  g.fillStyle='#fff';g.fillRect(576,829,270,270);g.fillStyle='#111';
+  for(let n=0;n<size*size;n++)if(bits[n>>3]&(128>>(n%8)))g.fillRect(600+6*(n%size),853+6*Math.floor(n/size),6,6);
+  return canvas.toDataURL('image/png')
+}
+function openShare(i,mask){
+  const $=byId,dialog=$('shareSheet'),box=$('demoUrl'),msg=$('shareMsg');
+  const address=publicDemo(i);
+  const data={title:'按下暂停，它就消失了。｜NoiseGlyph',url:address};
+  $('shareTitle').textContent='分享「'+demoNames[i]+'」';
+  $('shareHint').textContent=isWeChat?'长按保存海报，或复制链接发给朋友。':
+    portableView()?'长按海报或复制链接，朋友打开就能体验这一幅。':'扫码在手机上体验，或复制这幅作品的链接。';
+  box.value=address;msg.textContent='';
+  box.onclick=()=>box.select();
+  $('copyDemo').onclick=async()=>{
+    try{await navigator.clipboard.writeText(address)}
+    catch{
+      box.focus();box.select();box.setSelectionRange(0,address.length);
+      let copied=false;try{copied=document.execCommand('copy')}catch{}
+      if(!copied){msg.textContent='请长按或选中上方链接，手动复制。';return}
+    }
+    msg.textContent='链接已复制'
+  };
+  $('shareClose').onclick=()=>dialog.close();
+  $('sendDemo').hidden=typeof navigator.share!=='function';
+  $('sendDemo').onclick=async()=>{
+    try{await navigator.share(data)}
+    catch(e){if(e.name!=='AbortError')msg.textContent='无法调起系统分享，请复制链接。'}
+  };
+  $('invite').hidden=$('keepInvite').hidden=true;
+  try{
+    const png=invitation(mask,i);
+    $('invite').src=$('keepInvite').href=png;
+    $('keepInvite').download='NoiseGlyph-'+demoKeys[i][0]+'.png';
+    $('invite').hidden=false;$('keepInvite').hidden=isWeChat
+  }catch{$('shareHint').textContent='复制链接，朋友打开就能体验这一幅。'}
+  dialog.showModal()
+}
+// Mobile Safari and embedded webviews can drop downloads triggered after an
+// asynchronous encode. Present a real link and a fresh user gesture instead.
+function presentFilm(blob,href,name){
+  const $=byId,dialog=$('filmSheet'),v=$('filmPreview'),msg=$('filmMsg'),send=$('sendFilm');
+  const resume=playing;setPlaying(false);
+  $('filmSize').textContent='8 秒 · 720p · 30 fps · '+(blob.size/1e6).toFixed(2)+' MB';
+  $('saveFilm').href=href;$('saveFilm').download=name;
+  $('filmHint').textContent=isWeChat?'微信内若无法保存，请尝试长按视频。仍不可用时，可从右上角在浏览器打开，再制作并导出。草稿不会随链接转移。':'保存后可从文件或相册分享。若系统打开了预览，请使用播放器的分享菜单。';
+  msg.textContent='';v.src=href;
+  v.onerror=()=>{msg.textContent='当前浏览器无法预览，仍可尝试保存 MP4。'};
+  send.hidden=true;let files;
+  try{
+    files=[new File([blob],name,{type:'video/mp4'})];
+    send.hidden=!(navigator.share&&navigator.canShare?.({files}))
+  }catch{}
+  send.onclick=async()=>{
+    try{await navigator.share({files})}
+    catch(e){if(e.name!=='AbortError')msg.textContent='无法分享文件，请先保存 MP4。'}
+  };
+  $('filmClose').onclick=()=>dialog.close();
+  dialog.onclose=()=>{
+    v.onerror=null;v.pause();v.removeAttribute('src');v.load();
+    send.onclick=null;$('saveFilm').removeAttribute('href');
+    if(resume&&pageMode==='create'&&valid)setPlaying(true)
+  };
+  dialog.showModal()
+}
+// Use the same document for Pages and file://. Touch exports do not rely on
+// asynchronous download clicks, and no third-party bootstrap script is needed.
+if(isWeChat)document.documentElement.classList.add('inWechat');
+if(/^https?:$/.test(location.protocol)){
+  const offline=byId('getHTML');
+  offline.hidden=false;
+  offline.href=offline.download=document.querySelector('.exp')?'NoiseGlyph-AI.html':'index.html'
+}
+// A few WebViews implement <dialog> but lack showModal(). Give them a
+// focusable overlay and restoration path before attaching any open handlers.
+for(const el of document.querySelectorAll('dialog')){
+  if(typeof el.showModal==='function'&&typeof el.close==='function')continue;
+  el.classList.add('ngDialog');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  let previous;
+  if(!('open' in el))Object.defineProperty(el,'open',{get(){return el.hasAttribute('open')}});
+  el.showModal=()=>{
+    previous=document.activeElement;el.setAttribute('open','');
+    el.querySelector('button')?.focus()
+  };
+  el.close=()=>{
+    if(!el.open)return;
+    el.removeAttribute('open');previous?.focus();
+    const event=new Event('close');el.dispatchEvent(event);
+    if(!('onclose' in document.createElement('dialog')))el.onclose?.(event)
+  };
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'&&el.dispatchEvent(new Event('cancel',{cancelable:true})))el.close()})
+}
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const gallery=(()=>{
   const $=byId,c=$('theatre'),g=c.getContext('2d',{alpha:false}),panel=$('bigPlayer');
@@ -5226,7 +5565,7 @@ const gallery=(()=>{
       colors[i]=show?(mask[i]!==2?ink:bits[i]?0xff333332:dark):bits[i]?0xffffffff:dark
     }
     g.putImageData(img,0,0);bar.value=k;progress(bar);
-    $('showTime').textContent=formatTime(k);
+    $('showTime').textContent=running?formatTime(k):'#'+String(k+1).padStart(3,'0');
     bar.setAttribute('aria-valuetext','第 '+(k+1)+' 帧');
     $('showTime').title='第 '+(k+1)+' / 240 帧'
   }
@@ -5236,13 +5575,18 @@ const gallery=(()=>{
     loop=requestAnimationFrame(tick)
   }
   function labels(){
+    $('showTime').textContent=running?formatTime(k):'#'+String(k+1).padStart(3,'0');
     const label=running?'暂停画面':'继续播放';
     $('tryPause').querySelector('b').textContent=label;
     $('toggleShow').setAttribute('aria-label',label);
     for(const id of ['showIcon','heroIcon'])$(id).setAttribute('href',running?'#pause':'#playIcon');
     $('reveal').setAttribute('aria-pressed',String(show));
     $('reveal').querySelector('b').textContent=show?'回到噪点':'揭示原理';
-    $('introCopy').textContent=show?
+    const compact=matchMedia('(max-width:620px)').matches;
+    $('introCopy').textContent=compact?
+      (show?'橙色标出轮廓，导出的视频只有噪点。':
+        running?'盯住噪点，你能看出藏在里面的图案吗？':'拖动进度条，试着在单帧里找到它。'):
+      show?
       '橙色标出藏在噪点里的轮廓。轮廓内外的噪点运动不同，眼睛便能分辨出它们。':
       running?'看着噪点中央，让视线放松。试试播放和暂停，你能看见什么？':
       '现在试着逐帧查看。单帧只留下噪点，播放时图案才会浮现。'
@@ -5251,18 +5595,20 @@ const gallery=(()=>{
     cancelAnimationFrame(loop);running=on;labels();
     if(on){start=performance.now()-k/.03;loop=requestAnimationFrame(tick)}
   }
-  function choose(i){
+  function choose(i,mark=false){
+    if(mark)markDemo(i);
     which=i;show=false;
     deck.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
     $('artNumber').textContent='0'+(i+1)+' / 03';
     draw(0);run(!reduced.matches)
   }
-  deck.forEach((b,i)=>{cover(i);b.onclick=()=>choose(i)});
+  deck.forEach((b,i)=>{cover(i);b.onclick=()=>choose(i,true)});
   $('tryPause').onclick=$('toggleShow').onclick=c.onclick=()=>run(!running);
   $('reveal').onclick=()=>{show=!show;draw(k);labels()};
   bar.onpointerdown=()=>run(false);
   bar.oninput=()=>{run(false);draw(+bar.value)};
   function fullscreenState(){
+    document.documentElement.classList.toggle('expanded',panel.classList.contains('max'));
     const full=document.fullscreenElement===panel||panel.classList.contains('max');
     $('showFullIcon').setAttribute('href',full?'#reduce':'#expand');
     $('showFull').setAttribute('aria-label',full?'退出全屏':'全屏')
@@ -5290,7 +5636,37 @@ const gallery=(()=>{
     switchKind(target,true,k);
     if(which===2){words.focus();words.select()}
   };
-  choose(0);
+  // Preserve vertical scrolling and pinch zoom. A horizontal swipe must
+  // change the selected work exactly once without also pausing it.
+  let finger=null;
+  c.addEventListener('touchstart',e=>{
+    const t=e.touches[0];
+    finger=e.touches.length===1?[t.clientX,t.clientY]:null
+  },{passive:true});
+  c.addEventListener('touchmove',e=>{
+    if(!finger||e.touches.length!==1||!e.cancelable)return;
+    const dx=e.touches[0].clientX-finger[0],dy=e.touches[0].clientY-finger[1];
+    if(Math.abs(dx)>6&&Math.abs(dx)>1.6*Math.abs(dy))e.preventDefault()
+  },{passive:false});
+  c.addEventListener('touchcancel',()=>{finger=null},{passive:true});
+  c.addEventListener('touchend',e=>{
+    if(!finger||!e.changedTouches.length)return;
+    const t=e.changedTouches[0],dx=t.clientX-finger[0],dy=t.clientY-finger[1];
+    finger=null;
+    if(Math.abs(dx)<42||Math.abs(dx)<1.6*Math.abs(dy))return;
+    if(e.cancelable)e.preventDefault();
+    choose((which+(dx<0?1:2))%3,true)
+  },{passive:false});
+  $('openShare').onclick=()=>openShare(which,binaryMask(demos[which],[4,42,0][which]));
+  $('shareSheet').onclose=()=>{$('invite').removeAttribute('src');$('keepInvite').removeAttribute('href')};
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      cancelAnimationFrame(loop);cancelAnimationFrame(raf)
+    }else if(!$('exhibit').hidden&&running)run(true);
+    else if(!$('createMain').hidden&&playing)setPlaying(true)
+  });
+  window.addEventListener('popstate',()=>{if(!$('exhibit').hidden)choose(readDemo())});
+  choose(readDemo());
   return {run}
 })();
 function syncMode(){

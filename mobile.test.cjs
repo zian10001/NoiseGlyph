@@ -1,0 +1,193 @@
+// Playwright touch and WebView capability simulations. Never contact a public
+// host or send the file. GitHub Pages responses are served from this checkout.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {readFileSync,mkdtempSync,rmSync}=require('node:fs')
+const {join}=require('node:path')
+const {pathToFileURL}=require('node:url')
+const {tmpdir}=require('node:os')
+const {execFileSync}=require('node:child_process')
+const pages='https://zian10001.github.io/NoiseGlyph/'
+// Exercise the download attribute over real same-origin HTTP on loopback.
+// Network routing stubs cannot deliver browser-managed downloads.
+const server=require('node:http').createServer((req,res)=>{
+  const pathname=new URL(req.url,'http://localhost/').pathname
+  const file=pathname.split('/').pop()||'index.html'
+  if(!['index.html','NoiseGlyph-AI.html'].includes(file)){
+    res.writeHead(404);res.end();return
+  }
+  res.writeHead(200,{'Content-Type':'text/html; charset=UTF-8'})
+  res.end(readFileSync(join(__dirname,file)))
+})
+let local
+const android='Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'
+const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 17_3 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'
+const wx=' MicroMessenger/8.0.51'
+const tmp=mkdtempSync(join(tmpdir(),'ng-touch-'))
+const errors=[]
+async function device(browser,width,height,agent,mode='none'){
+  const p=await browser.newPage({viewport:{width,height},userAgent:agent,isMobile:true,hasTouch:true,
+    deviceScaleFactor:2,acceptDownloads:true,reducedMotion:'no-preference'})
+  p.setDefaultTimeout(12500)
+  p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  await p.route('**/*',r=>{
+    const address=r.request().url()
+    if(!/^https?:/.test(address))return r.continue()
+    if(address.startsWith(local))return r.continue()
+    errors.push(address);return r.abort()
+  })
+  await p.addInitScript(mode=>{
+    // No platform API or real account is used by these tests.
+    window.sent=[];window.copied=[]
+    const mock=(key,value)=>Object.defineProperty(navigator,key,{value,configurable:true})
+    const native=mode==='native'
+    mock('canShare',native?data=>data.files?.length===1:undefined)
+    mock('share',native?async data=>{
+      const f=data.files?.[0]
+      window.sent.push(f?[f.type,f.size]:data.url)
+    }:undefined)
+    mock('clipboard',native?{writeText:async s=>window.copied.push(s)}:undefined)
+    if(!native){
+      document.execCommand=()=>false
+      Element.prototype.requestFullscreen=undefined
+    }
+    if(mode==='legacy'){
+      HTMLDialogElement.prototype.showModal=undefined
+      HTMLDialogElement.prototype.close=undefined
+      window.VideoEncoder=undefined;window.VideoDecoder=undefined
+    }
+  },mode)
+  return p
+}
+async function layout(p){
+  const info=await p.evaluate(()=>[innerWidth,document.documentElement.scrollWidth])
+  assert.ok(info[1]<=info[0]+1,'overflow '+info)
+}
+async function swipe(p,left){
+  const cdp=await p.context().newCDPSession(p)
+  const box=await p.locator('#theatre').boundingBox()
+  for(let i=0;i<=5;i++){
+    const x=box.x+box.width*(left ? 0.8-i*0.12 : 0.2+i*0.12)
+    await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x,y:box.y+box.height*.5}]})
+  }
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await cdp.detach()
+}
+async function sharing(p,native){
+  await p.goto(local+'?demo=koi&from=timeline&ignored=DO_NOT_SHARE#secret')
+  const tap=id=>p.tap('#'+id)
+  const selected=()=>p.getAttribute('#gallery [aria-pressed=true]','data-art')
+  assert.equal(await selected(),'1')
+  await p.waitForFunction(()=>+document.getElementById('showSeek').value>1)
+  await tap('theatre')
+  const n=await p.inputValue('#showSeek')
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))))
+  assert.equal(await p.inputValue('#showSeek'),n)
+  assert.match(await p.textContent('#showTime'),/^#\d{3}$/)
+  await swipe(p,true);assert.equal(await selected(),'2')
+  await swipe(p,false);assert.equal(await selected(),'1')
+  await p.waitForFunction(()=>+document.getElementById('showSeek').value>0)
+  if(!native){
+    await tap('showFull');await p.waitForSelector('#bigPlayer.max');assert.match(await p.getAttribute('#bigPlayer','class'),/max/)
+    await tap('showFull');await p.waitForSelector('#bigPlayer:not(.max)');assert.doesNotMatch(await p.getAttribute('#bigPlayer','class'),/max/)
+  }
+  for(const [i,key] of ['gallop','koi','type'].entries()){
+    await p.tap('[data-art="'+i+'"]')
+    await p.waitForSelector('[data-art="'+i+'"][aria-pressed="true"]')
+    const url=pages+'?demo='+key
+    assert.equal(new URL(p.url()).searchParams.get('demo'),key)
+    await tap('openShare')
+    await p.waitForSelector('#shareSheet[open]')
+    assert.equal(await p.inputValue('#demoUrl'),url)
+    assert.equal(await p.isVisible('#sendDemo'),native)
+    assert.equal(await p.isVisible('#keepInvite'),native)
+    assert.ok(await p.locator('#invite').evaluate(q=>q.naturalWidth===900&&q.naturalHeight===1120))
+    await tap('copyDemo')
+    if(native){
+      assert.equal(await p.evaluate(()=>window.copied.pop()),url)
+      await tap('sendDemo')
+      assert.equal(await p.evaluate(()=>window.sent.pop()),url)
+    }else{
+      assert.match(await p.textContent('#shareMsg'),/手动/)
+    }
+    await tap('shareClose');await p.waitForSelector('#shareSheet',{state:'hidden'})
+  }
+  await p.reload()
+  assert.equal(await selected(),'2')
+  await layout(p)
+  console.log('PASS public demo links, pause, swipe, sharing and copy fallbacks',native)
+}
+async function film(p,native){
+  const tap=id=>p.tap('#'+id)
+  await tap('editorTab')
+  await p.fill('#words','TEST')
+  await layout(p)
+  await tap('export')
+  await p.waitForSelector('#filmSheet[open]',{timeout:90000})
+  assert.equal(await p.isVisible('#sendFilm'),native)
+  assert.ok(await p.locator('#filmPreview').evaluate(v=>v.playsInline&&v.muted&&v.src.startsWith('blob:')))
+  assert.equal(await p.isVisible('#handNote'),!native)
+  assert.ok(!p.url().includes('TEST'))
+  if(native){
+    await tap('sendFilm')
+    const [type,n]=await p.evaluate(()=>window.sent.pop())
+    assert.ok(type==='video/mp4'&&n>1000000)
+  }
+  const wait=p.waitForEvent('download')
+  await tap('saveFilm')
+  const file=join(tmp,'check.mp4');await (await wait).saveAs(file)
+  const stream=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',file])).streams[0]
+  assert.deepEqual([stream.width,stream.height,stream.nb_frames,stream.r_frame_rate],[1280,720,'240','30/1'])
+  await tap('filmClose');await p.waitForSelector('#filmSheet',{state:'hidden'})
+  await tap('exploreTab')
+  await tap('openShare');assert.equal(await p.inputValue('#demoUrl'),pages+'?demo=type')
+  await tap('shareClose')
+  console.log('PASS mobile export, explicit save, file sharing availability',native)
+}
+async function run(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  local='http://127.0.0.1:'+server.address().port+'/NoiseGlyph/'
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined})
+  try{
+    for(const native of [false,true]){
+      const p=await device(b,390,780,native?iphone:android+wx,native?'native':'legacy')
+      await sharing(p,native)
+      await film(p,native)
+      await p.close()
+    }
+    const p=await device(b,320,640,iphone+wx)
+    await p.goto(local+'?demo=unknown')
+    assert.equal(await p.getAttribute('#gallery [aria-pressed=true]','data-art'),'0')
+    for(const [width,height] of [[320,640],[360,720],[393,803],[430,843],[768,1024],[812,375],[932,430]]){
+      await p.setViewportSize({width,height})
+      for(const id of ['editorTab','checkTab','exploreTab']){
+        await p.tap('#'+id);await layout(p)
+      }
+      for(const id of ['openShare','remix','reveal']){
+        const box=await p.locator('#'+id).boundingBox()
+        assert.ok(box.height>=39&&box.x+box.width<=width+1,JSON.stringify({width,id,box}))
+      }
+      await p.tap('#openShare');await layout(p);await p.tap('#shareClose')
+    }
+    console.log('PASS 7 portrait, tablet and landscape sizes')
+    await p.setViewportSize({width:390,height:760})
+    for(const name of ['index.html','NoiseGlyph-AI.html']){
+      await p.goto(local+name+'?demo=gallop')
+      const pending=p.waitForEvent('download')
+      await p.tap('#getHTML')
+      const d=await pending
+      assert.equal(d.suggestedFilename(),name)
+      const save=join(tmp,name);await d.saveAs(save)
+      assert.ok(readFileSync(save).equals(readFileSync(join(__dirname,name))))
+      await p.context().setOffline(true)
+      await p.goto(pathToFileURL(save).href)
+      await p.waitForFunction(()=>+document.getElementById('showSeek').value>1)
+      assert.equal(await p.isVisible('#getHTML'),false)
+      await p.tap('#openShare');assert.equal(await p.inputValue('#demoUrl'),pages+'?demo=gallop')
+      await p.context().setOffline(false)
+    }
+    assert.deepEqual(errors,[])
+    console.log('PASS exact HTML downloads, offline reopen and sharing, no external requests')
+  }finally{await b.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{server.close();rmSync(tmp,{recursive:true,force:true})})

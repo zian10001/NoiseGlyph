@@ -3,7 +3,7 @@
 **按下暂停，它就消失了。**<br>
 Hide a galloping horse, a fish or a few words in moving noise. Pause the video and try to find them.
 
-[**下载标准版 · 1.10 MB**](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html)　[AI 实验版 · 10.63 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/NoiseGlyph-AI.html)　[复现实验](CONTRIBUTING.md)
+[**▶ 点开体验**](https://zian10001.github.io/NoiseGlyph/)　[下载标准版 · 1.12 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/index.html)　[AI 实验版 · 10.66 MB](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/NoiseGlyph-AI.html)　[复现实验](CONTRIBUTING.md)
 
 画面含快速变化的黑白噪点，光敏人群请勿播放。
 
@@ -13,14 +13,26 @@ Hide a galloping horse, a fish or a few words in moving noise. Pause the video a
 
 [奔马 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/gallop.mp4)　[游鱼 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/koi.mp4)　[风清气正 MP4](https://github.com/zian10001/NoiseGlyph/raw/refs/heads/main/type.mp4)
 
+## 手机上玩
+
+<a href="https://zian10001.github.io/NoiseGlyph/?demo=gallop"><img src="scan.png" align="right" width="135" alt="扫码直达奔马"></a>
+
+点开 [奔马](https://zian10001.github.io/NoiseGlyph/?demo=gallop) · [游鱼](https://zian10001.github.io/NoiseGlyph/?demo=koi) · [隐字](https://zian10001.github.io/NoiseGlyph/?demo=type)，或用微信扫右侧二维码。
+
+- 轻点画面暂停，拖动进度条逐帧看，左右滑动切换作品。
+- 点「分享」复制链接或长按保存专属海报。二维码直达所选演示，链接不含编辑内容。
+- 想分享自己做的作品，请导出 MP4。若系统支持文件分享，可直接点「分享视频」。微信内若无法保存，建议**制作前**先从右上角用浏览器打开，草稿不会随链接转移。
+
+<br clear="right">
+
 ## 做一条发给朋友
 
-1. **体验**　下载一个 HTML，用桌面版 Chrome 或 Edge 打开。点画面或按空格暂停，按 ← → 逐帧看。点「揭示原理」查看橙色轮廓。
+1. **体验**　[在线打开](https://zian10001.github.io/NoiseGlyph/)，或下载单文件后用浏览器打开。点画面或按空格暂停，按 ← → 逐帧看。点「揭示原理」查看橙色轮廓。
 2. **创作**　点「制作自己的」接着改，或直接进「创作」输入两到四个粗体字。也可以画一笔、导入图片、GIF 或视频。先用「经典雪花」看看效果。
 3. **发出去**　点「微信自动调参」，选择模拟接收画质。应用推荐后导出 MP4。把视频发给朋友，先别告诉他藏了什么。
 4. **实验室**　导入对方保存的完整视频。再加上同一次导出的原片，检查风险最高的帧、运动差分和停顿。可下载逐帧 CSV。
 
-两版各自只需一个文件。没有服务器、运行时下载或遥测。导出为无声 H.264 MP4，1280 × 720，30 fps，240 帧，目标约 1.5 Mbps。浏览器的 H.264 编解码支持会影响试压和逐帧检查，未模拟或只能按时间定位时界面会说明。
+[标准版](https://zian10001.github.io/NoiseGlyph/)和 [AI 实验版](https://zian10001.github.io/NoiseGlyph/NoiseGlyph-AI.html)各自只需一个文件。在线版由 GitHub Pages 静态托管，首次打开需要联网。页面底部可下载对应的 HTML，保存后可断网使用。素材处理在设备上完成，无需上传或额外下载模型。导出为无声 H.264 MP4，1280 × 720，30 fps，240 帧，目标约 1.5 Mbps。浏览器的 H.264 编解码支持会影响试压和逐帧检查，未模拟或只能按时间定位时界面会说明。
 
 ## 暂停键没有魔法
 
