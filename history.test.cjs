@@ -98,6 +98,219 @@ async function test(){
     await click('vRestore');await click('vYes')
     await el('versions').waitFor({state:'hidden'})
   }
+  async function testMigration(){
+    const secret=()=>require('node:crypto').randomUUID()
+    const first=secret(),second='新的密钥 '+secret(),note='私有底稿',mark='切换前的双鱼'
+    const contains=(id,t)=>el(id).filter({hasText:t}).waitFor({state:'visible'})
+    const hidden=id=>el(id).waitFor({state:'hidden'})
+    async function summary(name='history'){
+      return page.evaluate(async({name,note,mark,first,second})=>{
+        const result=req=>new Promise((ok,no)=>{
+          req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)
+        })
+        const db=await result(indexedDB.open('NoiseGlyph.'+name+'.v1:'+location.pathname))
+        const read=(store,key=false)=>{
+          const s=db.transaction(store).objectStore(store)
+          return result(key?s.getAllKeys():s.getAll())
+        }
+        const rows=name==='history'?await read('versions'):[],plain=name==='history'?await read('media'):[]
+        const heads=await read('projects'),keys=await read('objects',true),blocks=await read('objects')
+        db.close()
+        const digest=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))).join('.')
+        const stored=[JSON.stringify([heads,keys,localStorage,sessionStorage])]
+        for(const b of [...blocks,...heads.map(h=>h.index)]){
+          if(!(b instanceof Blob)||b instanceof File)throw Error('Unexpected object or unfinished transfer')
+          stored.push(await b.text())
+        }
+        const clean=stored.every(s=>![first,second,note,mark,'crossing.mp4','双鱼原版','"options"'].some(t=>s.includes(t)))
+        return {clean,ids:rows.map(r=>r.id),plain:await Promise.all([...plain,...rows.map(r=>r.payload)].map(digest)),
+          media:plain.length,projects:heads.length,keys,salt:heads.map(h=>[...h.salt]),revs:heads.map(h=>h.rev)}
+      },{name,note,mark,first,second})
+    }
+    async function fill(password,old=''){
+      await enabled('transferGo')
+      if(old)await el('oldSecret').fill(old)
+      await el('nextSecret').fill(password);await el('repeatSecret').fill(password)
+      await click('transferGo')
+    }
+    async function modal(name){
+      await enabled('transferGo')
+      for(const width of [320,390,768]){
+        await page.setViewportSize({width,height:760})
+        assert.ok(await el('transferDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+      }
+      await page.setViewportSize({width:1440,height:980})
+      if(out!==dir)await el('transferDialog').screenshot({path:join(out,name+'.png')})
+    }
+    async function fault(mode){
+      // In this test profile only, interrupt the draft read-back or fail
+      // the last write after the old rows have already been queued for removal.
+      await page.evaluate(mode=>{
+        const proto=IDBObjectStore.prototype,put=proto.put
+        proto.put=function(...args){
+          if(this.name==='objects'&&args[1]==='~transfer'&&mode==='damage'){
+            const [token,data]=args[0].writes.at(-1)
+            args[0]={...args[0],writes:[...args[0].writes.slice(0,-1),[token,data.slice(0,-1)]]}
+            proto.put=put
+          }
+          if(this.name==='projects'&&mode==='quota'){
+            proto.put=put
+            throw new DOMException('simulated','QuotaExceededError')
+          }
+          return put.apply(this,args)
+        }
+        if(mode==='crash'||mode==='cancel'){
+          const subtle=SubtleCrypto.prototype,decrypt=subtle.decrypt
+          subtle.decrypt=function(...args){
+            if(document.getElementById('transferProgress').value>0){
+              if(mode==='cancel'){
+                subtle.decrypt=decrypt
+                document.getElementById('transferCancel').click()
+                return decrypt.apply(this,args)
+              }
+              document.body.dataset.readback='paused'
+              return new Promise(()=>{})
+            }
+            return decrypt.apply(this,args)
+          }
+        }
+      },mode)
+    }
+    async function unlock(password,wrong=null,expected=0){
+      await visible('safeResume');await click('safeResume');await enabled('safeAccept')
+      if(wrong){
+        await el('safePassword').fill(wrong);await click('safeAccept')
+        await contains('safeStatus','密码错误')
+        assert.equal(await el('safeRevision option').count(),0)
+      }
+      await el('safePassword').fill(password);await click('safeAccept');await visible('safeRevision')
+      if(expected)assert.equal(await el('safeRevision option').count(),expected)
+      await click('safeAccept');await hidden('safeDialog');await visible('safeLock')
+    }
+    await launch()
+    // Change the portable copy without restoring anything or importing rows.
+    const fileSecret=secret(),portable=join(dir,'changed.nglyph')
+    await el('projectFile').setInputFiles(join(__dirname,'crossing-locked.nglyph'))
+    await visible('projectPassword');await click('rotateFile')
+    await fill(fileSecret,secret());await contains('transferStatus','密码错误')
+    const [copy]=await Promise.all([page.waitForEvent('download'),fill(fileSecret,'NoiseGlyph-Demo')])
+    await copy.saveAs(portable);await hidden('transferDialog')
+    assert.equal(readFileSync(portable).length,readFileSync(join(__dirname,'crossing-locked.nglyph')).length)
+    assert.deepEqual((await summary()).plain,[])
+    assert.equal((await summary('locked')).projects,0)
+    await el('projectFile').setInputFiles(portable);await visible('projectPassword')
+    await el('projectPassword').fill('NoiseGlyph-Demo');await click('projectAction');await contains('projectStatus','密码错误')
+    await el('projectPassword').fill(fileSecret);await click('projectAction');await visible('safeOption')
+    assert.equal(await el('packContents .packItem').count(),2)
+    await click('projectCancel')
+    console.log('PASS portable password change, complete history and no local import')
+    await click('kindBar [data-kind="text"]');await el('words').fill(note);await click('shuffle')
+    await history();await el('vTitle').fill(note);await click('vKeep');await enabled('vClose');await click('vClose')
+    const sample=join(dir,'original-history.nglyph')
+    copyFileSync(join(__dirname,'crossing-history.nglyph'),sample)
+    await el('projectFile').setInputFiles(sample);await enabled('projectAction');await click('projectAction')
+    await hidden('projectDialog');await state();rmSync(sample)
+    const original=await download('export','original.mp4')
+    await history();await el('vTitle').fill(mark);await click('vKeep');await enabled('vClose');await click('vClose')
+    await click('down');await el('size').press('End');await click('swatches [data-style="classic"]')
+    await state()
+    const before=await download('export','before.mp4')
+    assert.ok(!before.equals(original))
+    await history()
+    const old=await summary()
+    assert.ok(old.ids.length>=7);assert.equal(old.media,1);assert.equal(old.projects,0)
+    const names=await el('vList button').allTextContents()
+    await click('migratePlain');await modal('migrate')
+    await click('transferCancel');assert.deepEqual(await summary(),old)
+    await click('migratePlain');await fault('cancel');await fill(first);await hidden('transferDialog')
+    assert.deepEqual(await summary(),old)
+    await click('migratePlain');await fault('crash');await fill(first)
+    await page.locator('body[data-readback=paused]').waitFor({state:'attached'})
+    await interrupt('recoverNow')
+    await page.waitForFunction(async()=>{
+      const db=await new Promise(r=>{
+        const req=indexedDB.open('NoiseGlyph.history.v1:'+location.pathname);req.onsuccess=()=>r(req.result)
+      })
+      const n=await new Promise(r=>{
+        const req=db.transaction('objects').objectStore('objects').count();req.onsuccess=()=>r(req.result)
+      })
+      db.close();return n===0
+    })
+    assert.deepEqual(await summary(),old)
+    console.log('PASS interrupted readback, original history and media intact, draft reclaimed')
+    await history();await click('migratePlain')
+    for(const mode of ['damage','quota']){
+      await fault(mode);await fill(first)
+      await visible('transferStatus[data-error=true]')
+      if(mode==='quota')assert.match(await text('transferStatus'),/空间不足/)
+      assert.deepEqual(await summary(),old)
+    }
+    const main=page
+    page=await ctx.newPage();observe()
+    await page.goto(pathToFileURL(join(__dirname,'index.html')).href);await visible('recoverNow')
+    const stale=page;page=main
+    // A second writer changes the revision, even if the visible rows
+    // subsequently return to exactly the same set.
+    page=stale
+    await history();await el('vTitle').fill('另一个标签页');await click('vKeep')
+    await enabled('vClose');await choose('另一个标签页')
+    await click('vDelete');await click('vYes');await enabled('vClose');await click('vClose')
+    page=main
+    await fill(first);await contains('transferStatus','普通历史已变化')
+    assert.deepEqual(await summary(),old)
+    await click('transferCancel');await click('vClose');await history();await click('migratePlain')
+    console.log('PASS cancellation and concurrent update despite identical final source IDs')
+    await fill(first);await hidden('transferDialog');await visible('safeLock')
+    const migrated=await summary()
+    assert.ok(migrated.clean);assert.equal(migrated.plain.length,0)
+    assert.equal(migrated.projects,1);assert.equal(migrated.keys.length,old.ids.length+old.media)
+    page=stale
+    await click('vOpen');await contains('vNotice','已加密迁移');await stale.close();page=main
+    await visible('editClip');await history()
+    assert.deepEqual(await el('vList button').allTextContents(),names)
+    await click('vClose')
+    console.log('PASS damage, final transaction rollback, stale tab, metadata and cleanup',old.ids.length,'versions',old.media,'source')
+    await interrupt('safeResume');await unlock(first,null,old.ids.length)
+    assert.ok(before.equals(await download('export','migrated.mp4')))
+    await audit('migrated',()=>unlock(first))
+    await click('changeSecret');await modal('rotate')
+    await fill(first,first);await contains('transferStatus','相同')
+    await fill(second,secret());await contains('transferStatus','密码错误')
+    await fault('quota');await fill(second,first);await contains('transferStatus','空间不足')
+    assert.deepEqual(await summary(),migrated)
+    await click('transferCancel');await click('safeLock');await unlock(first)
+    await click('changeSecret');await fill(second,first);await hidden('transferDialog')
+    const changed=await summary()
+    assert.ok(changed.clean);assert.deepEqual(changed.plain,[])
+    assert.notDeepEqual(changed.salt,migrated.salt)
+    assert.equal(changed.keys.length,migrated.keys.length)
+    assert.ok(changed.keys.every(k=>!migrated.keys.includes(k)))
+    await interrupt('safeResume');await unlock(second,first,old.ids.length)
+    assert.ok(before.equals(await download('export','rotated.mp4')))
+    await audit('rotated',()=>unlock(second))
+    await history();await choose(note);await choose(mark);await click('vDiff')
+    assert.match(await text('vPixels'),/[1-9]\d* 格/)
+    await restore()
+    assert.ok(original.equals(await download('export','rollback.mp4')))
+    await audit('rollback',()=>unlock(second))
+    await history();await choose('回退前');await restore()
+    assert.ok(before.equals(await download('export','undo.mp4')))
+    await click('shuffle');await state()
+    assert.deepEqual((await summary()).plain,[])
+    console.log('PASS password change, failed change rollback, old password rejected, history, undo and encrypted autosave')
+    if(process.argv.includes('--firefox')){
+      await ctx.close();await launch('firefox',require('playwright').firefox)
+      await el('projectFile').setInputFiles(join(__dirname,'crossing-locked.nglyph'))
+      await visible('projectPassword');await el('projectPassword').fill('NoiseGlyph-Demo')
+      await click('projectAction');await visible('safeOption');await click('projectAction')
+      await visible('safeLock');await click('changeSecret');await fill(second,'NoiseGlyph-Demo')
+      await hidden('transferDialog');await ctx.close();await launch('firefox',require('playwright').firefox)
+      await unlock(second,'NoiseGlyph-Demo',3)
+      assert.ok(original.equals(await download('export','firefox.mp4')))
+      console.log('PASS Firefox password change for an existing encrypted project and restart')
+    }
+    assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);assert.equal(workers,0)
+  }
   async function testVault(){
     const demo='NoiseGlyph-Demo',pin='不应明文保存的版本',file=join(dir,'fish-locked.nglyph')
     const source=readFileSync(join(__dirname,'crossing.mp4'))
@@ -138,7 +351,7 @@ async function test(){
         const request=req=>new Promise((resolve,reject)=>{
           req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
         })
-        const visit=async name=>request(indexedDB.open('NoiseGlyph.'+name+'.v1:'+location.pathname,1))
+        const visit=async name=>request(indexedDB.open('NoiseGlyph.'+name+'.v1:'+location.pathname))
         const plain=await visit('history')
         const entries=await Promise.all(['versions','media'].map(name=>request(plain.transaction(name).objectStore(name).count())))
         plain.close()
@@ -326,7 +539,7 @@ async function test(){
     async function storage(){
       return page.evaluate(async()=>{
         const db=await new Promise((resolve,reject)=>{
-          const req=indexedDB.open('NoiseGlyph.history.v1:'+location.pathname,1)
+          const req=indexedDB.open('NoiseGlyph.history.v1:'+location.pathname)
           req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
         })
         const counts=await Promise.all(['versions','media'].map(name=>new Promise((resolve,reject)=>{
@@ -646,6 +859,7 @@ async function test(){
     console.log('PASS offline, zero tracking workers, zero network requests')
   }
   try{
+    if(process.argv.includes('--migrate'))return await testMigration()
     if(process.argv.includes('--vault'))return await testVault()
     if(process.argv.includes('--protected'))return await testProtected()
     if(process.argv.includes('--portable'))return await testPortable()

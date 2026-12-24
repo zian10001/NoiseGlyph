@@ -374,6 +374,23 @@ select:focus{outline:2px solid #afbdff}
 #safeBar svg{width:19px;height:19px;flex:none}
 #safeBar button,#safeDialog button,#startSafe{padding:9px 13px;border-radius:8px;font-size:14px;font-weight:600;background:#f2f5fb;color:#3654ac}
 #safeBar button{color:white;background:#167567}
+#migratePlain,#safeBar #changeSecret{font-size:13px;font-weight:600;background:#15685d;color:white;padding:9px 13px;border-radius:8px;white-space:nowrap}
+#migratePlain:disabled{opacity:.5}
+#safeBar #changeSecret{background:transparent;color:#15685d;border:1px solid #9bcfc4}
+#transferDialog{width:min(495px,93vw);max-height:90dvh;overflow:auto}
+#transferDialog h2{margin:0 0 12px;font-size:20px}
+#transferDialog p{font-size:14px;line-height:1.6;color:#566383;margin:9px 0;overflow-wrap:anywhere}
+#transferDialog #transferScope{background:#eff8f6;color:#185e54;padding:11px 13px;border-radius:9px;font-weight:600}
+#transferDialog label{display:block;font-size:14px;font-weight:600;margin:12px 0}
+#transferDialog input{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #cfd5e3;border-radius:9px;margin-top:6px;font:16px system-ui}
+#transferDialog progress{width:100%;height:10px;accent-color:#167567}
+#transferDialog #transferStatus[data-error=true]{color:#973321}
+#transferDialog .safeActions{justify-content:flex-end}
+#transferDialog button{border-radius:8px;padding:10px 14px;font-size:14px;font-weight:600}
+#transferCancel{color:var(--blue);background:#f2f5fb}
+#transferGo{color:white;background:#15685d}
+#transferDialog button:disabled{opacity:.5}
+@media(max-width:520px){#transferDialog{padding:18px}}
 #safeDialog{max-width:min(495px,93vw)}
 #safeDialog h2{margin:0 0 10px}
 #safeDialog p,#safeOption small{display:block;color:var(--muted);font-size:14px;line-height:1.6;margin:9px 0 12px;overflow-wrap:anywhere}
@@ -400,6 +417,7 @@ select:focus{outline:2px solid #afbdff}
 #lockToggle small{margin-left:auto;font:12px var(--mono);color:var(--muted)}
 #lockToggle svg{color:var(--blue);width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #secretFields{padding:14px}
+#rotateFile{font-size:14px;color:#2258b6;font-weight:600;margin-top:9px}
 #lockToggle:not([hidden])+#secretFields{padding-top:0}
 .secretRow{display:flex;flex-wrap:wrap;gap:10px}
 .secretRow label{font-weight:600;min-width:0;flex:1 1 175px}
@@ -564,6 +582,7 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
 <div id="safeBar" hidden>
   <svg aria-hidden="true"><use href="#shield"/></svg><span id="safeText"></span>
   <button id="safeResume">恢复加密工程</button>
+  <button id="changeSecret" hidden>修改密码</button>
   <button id="safeLock" hidden>锁定并刷新</button>
 </div>
 <div id="tempNotice" hidden><strong>临时编辑</strong> 当前标签页不会将新版本写入本机历史。关闭或刷新前请保存工程，并勾选要带走的历史版本。</div>
@@ -928,11 +947,28 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
     <div class="vLine"><h3>保存记录</h3><button id="vClear">清空历史</button></div>
     <div id="vList" aria-label="点击记录切换 B 版本"></div>
   </aside>
-  <footer id="vFooter"><span id="vScope">仅保存在此浏览器的当前页面路径下，包含完整素材，未加密。自动保留最近 30 个版本，命名和导入版本单独保留。清除浏览器数据、移动 HTML 或退出无痕模式可能无法找回，请定期下载工程。</span><button id="startSafe">本机加密工程</button><button id="startTemp">开始临时编辑</button></footer>
+  <footer id="vFooter"><span id="vScope">仅保存在此浏览器的当前页面路径下，包含完整素材，未加密。自动保留最近 30 个版本，命名和导入版本单独保留。清除浏览器数据、移动 HTML 或退出无痕模式可能无法找回，请定期下载工程。</span><button id="migratePlain">一键加密迁移</button><button id="startSafe">本机加密工程</button><button id="startTemp">开始临时编辑</button></footer>
 </dialog>
 <dialog id="vConfirm" aria-labelledby="vQuestion">
   <h2 id="vQuestion"></h2><p id="vExplain"></p>
   <div class="tuneActions"><button id="vNo" class="guide" autofocus>取消</button><button class="export" id="vYes">确认</button></div>
+</dialog>
+<dialog id="transferDialog" aria-labelledby="transferTitle" aria-describedby="transferHelp">
+  <h2 id="transferTitle">一键加密迁移</h2>
+  <p id="transferScope"></p>
+  <p id="transferHelp"></p>
+  <div id="transferFields">
+    <label id="oldField">当前工程密码<input id="oldSecret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+    <label>新密码（至少 8 个字符）<input id="nextSecret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+    <label>确认新密码<input id="repeatSecret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+    <p>操作期间需要额外的本机空间。请保管好新密码，遗忘后无法找回。</p>
+  </div>
+  <progress id="transferProgress" aria-label="加密和验证进度" hidden></progress>
+  <p id="transferStatus" role="status" hidden></p>
+  <div class="safeActions">
+    <button id="transferCancel">取消</button>
+    <button id="transferGo">验证后迁移</button>
+  </div>
 </dialog>
 <dialog id="safeDialog" aria-labelledby="safeHeading">
   <h2 id="safeHeading">本机加密工程</h2>
@@ -992,6 +1028,7 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
       </div>
       <label id="showLabel"><input type="checkbox" id="showSecret">显示密码</label>
       <div id="lockHint"></div>
+      <button class="guide" id="rotateFile" hidden>只修改文件密码</button>
     </div>
   </section>
   <div id="safeOption" hidden>
@@ -1022,8 +1059,8 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
 <h3>普通模式的本机自动保存</h3><p>修改后约半秒写入历史版本，确认看到「已自动保存」后再关闭页面。原片和编辑记录保存在当前浏览器中，未加密。重新打开同一路径的 HTML，选择「恢复上次编辑」。清除浏览器数据、移动文件或退出无痕模式可能导致记录无法找回。</p>
 <h3>历史版本</h3><p>点击「历史版本」可暂停自动保存、清理记录或为当前作品命名留档。选 A 和 B 可同步播放，查看噪点、轮廓或两者的轮廓差异。恢复 B 前会提示是否备份。请定期下载工程。</p>
 <h3>工程密码与本机加密保存</h3><p>保存时勾选「使用密码加密工程」，输入两次密码。当前作品、完整素材、跟踪修正和勾选的历史将一起加密。工具不保存密码，忘记后无法找回。下载文件名会隐藏工程名称，MP4 和此前保存的普通记录不受保护。</p>
-<p>打开加密工程时，默认勾选「在本机加密自动保存和历史版本」。也可在导入素材前，点顶部「本机加密」设置密码。此后原件和编辑记录都在本机加密保存，先前的普通记录仍是明文。</p>
-<p>看到「已加密保存」后，可点「锁定并刷新」。意外关闭后，用相同浏览器和 HTML 路径重新打开，点「恢复加密工程」，输入密码，选择最近一次成功保存的版本或较早的版本。清除浏览器数据后无法恢复，请另存加密工程文件。再次下载时设置的密码只用于下载文件。</p>
+<p>打开加密工程时，默认勾选「在本机加密自动保存和历史版本」。也可在导入素材前，点顶部「本机加密」设置密码。此后原件和编辑记录都在本机加密保存，先前的普通记录仍是明文。可点「历史版本 → 一键加密迁移」，合并此路径下的全部普通记录和原件。逐项验证后自动清理对应明文，并暂停普通自动保存。</p>
+<p>看到「已加密保存」后，可点「锁定并刷新」。意外关闭后，用相同浏览器和 HTML 路径重新打开，点「恢复加密工程」，输入密码，选择最近一次成功保存的版本或较早的版本。清除浏览器数据后无法恢复，请另存加密工程文件。点「修改密码」可更改当前本机工程密码，已下载文件不变。要修改文件密码，点「打开工程」，选择加密文件后点「只修改文件密码」下载新副本。</p>
 <p>取消勾选打开加密工程时的本机保存选项，或点「历史版本 → 开始临时编辑」，可只在当前标签页保留新记录。离开前请保存工程并勾选要带走的历史。</p>
 <h3>携带历史换设备</h3><p>在「保存工程 → 附带历史版本」勾选要带走的记录。列表包含本机其他作品，默认不选。带历史的工程需要新版工具，包含完整原件和字体，可选择加密。在另一台电脑用新版 HTML 打开，勾选「一并导入」后到历史版本对比或回退。普通工程导入的历史可手动删除。临时编辑的历史会在关闭页面时清空。重新下载时需再次勾选。</p>
 <h3>保存与恢复</h3><p>点击「保存工程」或按 Ctrl+S 下载当前作品。用「打开工程」或 Ctrl+O 选择 .nglyph 文件，核对后恢复。动画可直接预览和导出，也可从「调整轮廓与选段」继续纠错。更改选段、播放方式或提取模式会重置跟踪。工程含完整素材，请妥善保管。</p>
@@ -3049,7 +3086,7 @@ const projectCodec=(()=>{
     return {p:read(entries[0],false),bundle:{rows,asset:entries[0].asset,block,
       originals:files.length,planes:parts.length,reused:entries.reduce((n,r)=>n+r.refs.length,0)-parts.length}}
   }
-  return {encode,decode,pack,openProject,maxVersions}
+  return {encode,decode,pack,openProject,maxVersions,equalFiles}
 })();
 
 // v3 is a password-protected envelope around the *complete* v1/v2 file.
@@ -3175,24 +3212,47 @@ const projectLock=(()=>{
     }
     return {seal:(b,ref)=>crypt(b,ref,true),open:(b,ref)=>crypt(b,ref,false)}
   }
-  return {inspect,seal,unlock,passwordError,supported,unavailable,localCipher}
+  // Keep the complete portable payload, including history, in its original
+  // byte layout. Do not restore it to the editor or create browser history.
+  async function rotateFile(file,prior,password,confirm,signal,notify){
+    if(!prior||prior.length>1024)throw Error('请输入当前工程密码。');
+    const head=await inspect(file);
+    if(!head)throw Error(invalid);
+    const step=n=>msg=>notify(msg,n,4);
+    const plain=await transform(file,head,prior,false,signal,step(0));
+    notify('正在校验原件和全部历史…',1,4);
+    await projectCodec.openProject(plain,signal);
+    const copy=await seal(plain,password,signal,step(2));
+    const verify=await transform(copy,await inspect(copy),confirm,false,signal,step(3));
+    if(!await projectCodec.equalFiles(plain,verify,signal))throw Error('验证失败，请重新选择原文件。');
+    signal.throwIfAborted();
+    return copy
+  }
+  return {inspect,seal,unlock,rotateFile,passwordError,supported,unavailable,localCipher}
 })();
 
 // Store the same validated editing data as a portable project, but keep one
 // immutable copy of the original across revisions. No file handles are needed
 // after a restart. The source key is bound to its manifest by the checksum.
 function versionStore(factory,name,limit=30,secure=null){
-  const mediaByFile=new WeakMap();
+  const mediaByFile=secure?.cache||new WeakMap();
   // Temporary mode uses memory only. Protected history uses a separate
   // encrypted backend. Neither can open the ordinary IndexedDB store.
   const memory=factory===null&&!secure?new Map():null;
-  let opening,sequence=0;
+  // v2 adds the destination to the same database as the old stores. That
+  // makes publishing a verified index and removing plaintext ONE transaction.
+  let opening,sequence=0,epoch;
   function database(){
     if(!opening)opening=new Promise((resolve,reject)=>{
-      const req=factory.open(name,1);
-      req.onupgradeneeded=()=>{
-        req.result.createObjectStore('versions',{keyPath:'id',autoIncrement:true});
-        req.result.createObjectStore('media')
+      const req=factory.open(name,2);
+      req.onupgradeneeded=e=>{
+        if(e.oldVersion===0){
+          req.result.createObjectStore('versions',{keyPath:'id',autoIncrement:true});
+          req.result.createObjectStore('media')
+        }
+        req.result.createObjectStore('control');
+        req.result.createObjectStore('projects',{keyPath:'id'});
+        req.result.createObjectStore('objects')
       };
       req.onerror=()=>reject(req.error);
       req.onblocked=()=>reject(Error('请关闭其他旧版页面，再刷新此页。'));
@@ -3207,13 +3267,37 @@ function versionStore(factory,name,limit=30,secure=null){
   async function transaction(write,fn){
     const db=await database();
     return new Promise((resolve,reject)=>{
-      const tx=db.transaction(['versions','media'],write?'readwrite':'readonly');
-      let answer;
-      tx.onabort=()=>reject(tx.error||Error('本机保存中断，请重试。'));
+      const tx=db.transaction(['versions','media','control'],write?'readwrite':'readonly');
+      let answer,reason;
+      tx.onabort=()=>reject(reason||tx.error||Error('本机保存中断，请重试。'));
       tx.oncomplete=()=>resolve(answer);
-      try{fn(tx.objectStore('versions'),tx.objectStore('media'),v=>{answer=v})}
-      catch(e){tx.abort();reject(e)}
+      const control=tx.objectStore('control'),read=control.get('plain');
+      read.onsuccess=()=>{
+        try{
+          const stamp=read.result||{epoch:null,rev:null};
+          if(epoch===undefined)epoch=stamp.epoch;
+          if(epoch!==stamp.epoch)throw Error('另一页已加密迁移，已阻止写回明文。请备份当前作品后刷新。');
+          if(write)control.put({epoch,rev:crypto.randomUUID()},'plain');
+          fn(tx.objectStore('versions'),tx.objectStore('media'),v=>{answer=v},stamp)
+        }catch(e){reason=e;tx.abort()}
+      }
     })
+  }
+  // Read the full immutable records, not the portable export (limited to
+  // 64 entries). Keep source IDs, label, time, pin and import provenance.
+  async function snapshot(){
+    const {records,keys,blobs,stamp}=await transaction(false,(versions,media,done,stamp)=>{
+      const all=versions.getAll(),keys=media.getAllKeys(),contents=media.getAll();
+      contents.onsuccess=()=>done({records:all.result,keys:keys.result,blobs:contents.result,stamp})
+    });
+    if(!records.length)throw Error('没有可迁移的普通历史。');
+    const payloads=new Map(records.map(r=>[r.id,r.payload]));
+    const assets=new Map(keys.map((key,i)=>[key,blobs[i]]));
+    const used=new Set(records.map(r=>r.key).filter(Boolean));
+    if(used.size!==keys.length||keys.some(key=>!used.has(key)))throw Error('原件缺失或引用不一致，未清理普通记录。');
+    const rows=records.map(({payload,...row})=>row);
+    return {rows,keys,stamp,sequence:rows.at(-1).id,cache:mediaByFile,
+      payload:r=>payloads.get(r.id),asset:k=>assets.get(k)}
   }
   function list(){
     if(secure)return secure.list();
@@ -3348,12 +3432,13 @@ function versionStore(factory,name,limit=30,secure=null){
     const added=batch.length?await commit(batch):[];
     return {count,id:autosave?added.at(-1):null}
   }
-  return {id:secure?.id,list,load,prepare,commit,importBundle,keyOf:file=>mediaByFile.get(file)?.key||file}
+  return {id:secure?.id,list,load,prepare,commit,importBundle,keyOf:file=>mediaByFile.get(file)?.key||file,
+    database,snapshot,rotate:secure?.rotate}
 }
 
 // Only opaque identifiers, save times, revisions, KDF salts and ciphertext
 // cross the storage boundary. Index and immutable objects commit atomically.
-function encryptedHistory(name){
+function encryptedHistory(name,archive=null){
   const conflict='本机记录已在另一页更新或删除。请先下载工程备份，再重新解锁。';
   let opening;
   function database(){
@@ -3373,15 +3458,17 @@ function encryptedHistory(name){
     }).catch(e=>{opening=null;throw e});
     return opening
   }
-  async function transaction(write,run){
-    const db=await database();
+  async function transaction(write,run,publishPlain=false){
+    const db=await (archive?archive.database():database());
     return new Promise((resolve,reject)=>{
-      const tx=db.transaction(['projects','objects'],write?'readwrite':'readonly',write?{durability:'strict'}:{});
+      const stores=['projects','objects'];
+      if(publishPlain)stores.push('versions','media','control');
+      const tx=db.transaction(stores,write?'readwrite':'readonly',write?{durability:'strict'}:{});
       let answer,reason;
       const fail=e=>{reason=e;tx.abort()};
       tx.onabort=()=>reject(reason||tx.error||Error('本机加密保存中断，请重试。'));
       tx.oncomplete=()=>resolve(answer);
-      try{run(tx.objectStore('projects'),tx.objectStore('objects'),v=>{answer=v},fail)}
+      try{run(tx.objectStore('projects'),tx.objectStore('objects'),v=>{answer=v},fail,tx)}
       catch(e){fail(e)}
     })
   }
@@ -3394,7 +3481,7 @@ function encryptedHistory(name){
   function list(){
     return transaction(false,(projects,objects,done)=>{
       const req=projects.getAll();
-      req.onsuccess=()=>done(req.result.map(({id,saved,rev})=>({id,saved,rev})).sort((a,b)=>b.saved-a.saved))
+      req.onsuccess=()=>done(req.result.map(({id,saved,rev})=>({id,saved,rev,session,remove})).sort((a,b)=>b.saved-a.saved))
     })
   }
   function update(id,expected,head,add,drop){
@@ -3424,8 +3511,22 @@ function encryptedHistory(name){
     const cipher=await projectLock.localCipher(secret,id,salt);
     const manifest=head?JSON.parse(await (await cipher.open(head.index,label(head))).text()):
       {sequence:0,rows:[],media:[]};
-    let {sequence,rows}=manifest,media=new Map(manifest.media),rev=head?.rev??null;
-    const project={id,list:()=>Promise.resolve(rows.slice().reverse()),load,commit};
+    return attach(id,salt,cipher,manifest,head?.rev??null)
+  }
+  function attach(id,salt,cipher,manifest,rev,cache=new WeakMap()){
+    let {sequence,rows}=manifest,media=new Map(manifest.media);
+    const project={id,cache,rotate,list:()=>Promise.resolve(rows.slice().reverse()),load,commit};
+    async function rotate(oldPassword,password,confirm,notify,signal){
+      if(!rev)throw Error('请先保留一个加密版本。');
+      const expected=rev,head=await get(id);
+      if(head?.rev!==expected)throw Error(conflict);
+      const proof=await projectLock.localCipher(oldPassword,id,head.salt);
+      const index=JSON.parse(await (await proof.open(head.index,label(head))).text());
+      const tokens=new Map(index.media);
+      const source={rows:index.rows,sequence:index.sequence,keys:[...tokens.keys()],cache,
+        payload:r=>read(r.token,'snapshot'),asset:k=>read(tokens.get(k),'media')};
+      return transfer(id,expected,source,password,confirm,notify,signal)
+    }
     async function read(token,kind){
       const blob=token&&await get(id,token);
       if(!blob)throw Error('本机加密数据缺失，请尝试其他版本或打开备份文件。');
@@ -3473,7 +3574,128 @@ function encryptedHistory(name){
     }
     return versionStore(null,name,30,project)
   }
-  return {session,list,remove}
+  // A draft has no public project entry. Its only persistent contents are a
+  // sealed head and ciphertext blobs. Losing the tab never requires a password
+  // to discard it. The old project stays authoritative until the last commit.
+  const draftKey='~transfer',lockName='NoiseGlyph/transfer/'+name;
+  function discard(rev){
+    return transaction(true,(projects,objects)=>{
+      if(!rev){objects.delete(draftKey);return}
+      const check=objects.get(draftKey);
+      check.onsuccess=()=>{if(check.result?.head.rev===rev)objects.delete(draftKey)}
+    })
+  }
+  async function discardInterrupted(){
+    if(navigator.locks)await navigator.locks.request(lockName,{ifAvailable:true},async lock=>{
+      if(lock&&await transaction(false,(projects,objects,done)=>{
+        const req=objects.getKey(draftKey);req.onsuccess=()=>done(req.result)
+      }))await discard()
+    })
+  }
+  function migrate(source,password,confirm,notify,signal){
+    return transfer(crypto.randomUUID(),null,source,password,confirm,notify,signal)
+  }
+  async function transfer(id,expected,source,password,confirm,notify,signal){
+    const run=async()=>{
+      const mismatch='逐项验证未通过，原记录保持不变。';
+      const check=ok=>{if(!ok)throw Error(mismatch)};
+      const {rows,keys,sequence,stamp}=source;
+      const total=rows.length+keys.length;
+      const salt=crypto.getRandomValues(new Uint8Array(16)),rev=crypto.randomUUID();
+      const cipher=await projectLock.localCipher(password,id,salt);
+      const head={id,salt,rev,saved:Date.now()},writes=[],next={sequence,rows:[],media:[]};
+      async function add(blob,role){
+        signal.throwIfAborted();
+        notify('正在加密 '+(writes.length+1)+' / '+total,writes.length,total*2);
+        const token=crypto.randomUUID();
+        writes.push([token,await cipher.seal(blob,role+'/'+token)]);
+        return token
+      }
+      for(const key of keys)next.media.push([key,await add(await source.asset(key),'media')]);
+      for(const r of rows)next.rows.push({...r,token:await add(await source.payload(r),'snapshot')});
+      const json=JSON.stringify(next);
+      head.index=await cipher.seal(new Blob([json]),label(head));
+      signal.throwIfAborted();
+      notify('正在写入密文副本…',total,total*2);
+      await transaction(true,(projects,objects)=>objects.put({head,writes},draftKey));
+      try{
+        // Read back the real database value. Derive from the second input and
+        // the stored salt, authenticate the entire manifest, then compare
+        // every asset and snapshot with its original, including raw bytes.
+        const draft=await transaction(false,(projects,objects,done)=>{
+          const req=objects.get(draftKey);req.onsuccess=()=>done(req.result)
+        });
+        check(draft?.head.rev===rev&&draft.head.id===id);
+        const saved=draft.head,blocks=new Map(draft.writes);
+        const reader=await projectLock.localCipher(confirm,id,saved.salt);
+        const text=await (await reader.open(saved.index,label(saved))).text();
+        check(text===json&&blocks.size===total&&draft.writes.length===total);
+        const verified=JSON.parse(text),assets=new Map();
+        let n=0;
+        async function compare(token,kind,original){
+          signal.throwIfAborted();
+          notify('正在读回验证 '+(n+1)+' / '+total,total+n++,total*2);
+          const blob=await reader.open(blocks.get(token),kind+'/'+token);
+          check(await projectCodec.equalFiles(blob,original,signal));
+          return blob
+        }
+        for(const [key,token] of verified.media){
+          const blob=await compare(token,'media',await source.asset(key));
+          assets.set(key,{key,blob})
+        }
+        for(const [i,row] of verified.rows.entries()){
+          const blob=await compare(row.token,'snapshot',await source.payload(rows[i]));
+          const state=await projectCodec.decode(blob,row.key?assets.get(row.key):null);
+          check(state.kind===row.kind&&state.frame===row.frame&&state.title===row.title)
+        }
+        signal.throwIfAborted();
+        const nextStore=attach(id,saved.salt,reader,verified,rev,source.cache);
+        notify(stamp?'验证完成，正在切换并清理普通记录…':'验证完成，正在切换密码…',total*2,total*2,true);
+        await publish(draft,expected,source);
+        return nextStore
+      }catch(e){
+        await discard(rev).catch(()=>{});
+        throw e
+      }
+    };
+    // The persistent revision guards also protect environments without Web
+    // Locks. An interrupted draft is replaced on the next attempt there.
+    if(!navigator.locks)return run();
+    return navigator.locks.request(lockName,{ifAvailable:true},lock=>{
+      if(!lock)throw Error('其他页面正在迁移或改密，请稍后再试。');
+      return run()
+    })
+  }
+  function publish({head,writes},expected,{stamp,rows,keys}){
+    const {id,rev}=head;
+    return transaction(true,(projects,objects,done,fail,tx)=>{
+      const control=stamp&&tx.objectStore('control');
+      const versions=stamp&&tx.objectStore('versions'),media=stamp&&tx.objectStore('media');
+      const versionKeys=versions&&versions.getAllKeys(),assetKeys=media&&media.getAllKeys();
+      const plain=control&&control.get('plain');
+      const active=projects.get(id),pending=objects.get(draftKey);
+      pending.onsuccess=()=>{
+        try{
+          if(pending.result?.head.rev!==rev||(active.result?.rev??null)!==expected)throw Error(conflict);
+          if(stamp){
+            const now=plain.result||{epoch:null,rev:null};
+            if(now.epoch!==stamp.epoch||now.rev!==stamp.rev||
+              JSON.stringify(versionKeys.result)!==JSON.stringify(rows.map(r=>r.id))||
+              JSON.stringify(assetKeys.result)!==JSON.stringify(keys))
+              throw Error('普通历史已变化，未清理原记录。请重新打开历史版本后再迁移。');
+            versions.clear();media.clear();
+            control.put({epoch:crypto.randomUUID(),rev:crypto.randomUUID()},'plain')
+          }else{
+            objects.delete(IDBKeyRange.bound(id+'/',id+'/\uffff'))
+          }
+          for(const [token,blob] of writes)objects.add(blob,id+'/'+token);
+          projects.put(head);
+          objects.delete(draftKey)
+        }catch(e){fail(e)}
+      }
+    },!!stamp)
+  }
+  return {session,list,remove,migrate,discardInterrupted}
 }
 
 const byId=id=>document.getElementById(id);
@@ -4397,7 +4619,7 @@ manual.addEventListener('click',e=>{if(e.target!==manual)return;const b=manual.g
 byId('full').onclick=fullscreen;document.addEventListener('fullscreenchange',fsState);
 byId('dismiss').onclick=dismiss; exportBtn.onclick=save;
 document.addEventListener('keydown',e=>{
-  if(byId('versions').open||byId('safeDialog').open||byId('projectDialog').open||byId('clipDialog').open||byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
+  if(byId('versions').open||byId('transferDialog').open||byId('safeDialog').open||byId('projectDialog').open||byId('clipDialog').open||byId('pad').open||byId('lab').open||byId('createMain').hidden||manual.open||auditDialog.open||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target===words||e.target.type==='range'&&e.target!==seek||e.target.tagName==='SELECT'||tuneDialog.open)return;
   if(e.code==='Space'&&(!e.target.matches('button')||e.target===play)){e.preventDefault();if(!e.repeat)play.onclick()}
   else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target!==size){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
   else if(e.key==='Enter'&&e.target===screen){e.preventDefault();setPlaying(!playing)}
@@ -4812,6 +5034,7 @@ async function restoreProject(p,beforeApply=null){
   function setupLock(opening){
     clearSecrets();
     panel.hidden=false;
+    $('rotateFile').hidden=!opening;
     $('lockToggle').hidden=opening;
     $('confirmLabel').hidden=opening;
     $('secretFields').hidden=!opening&&!lock.checked;
@@ -4829,6 +5052,11 @@ async function restoreProject(p,beforeApply=null){
     if(e.key!=='Enter'||e.isComposing)return;
     e.preventDefault();
     if(!reading&&field===password&&!confirm.value)confirm.focus();else action.click()
+  };
+  $('rotateFile').onclick=()=>{
+    if(!encryptedFile||job)return;
+    const file=encryptedFile;
+    finish();versions.changeFile(file)
   };
   function askPassword(file){
     encryptedFile=file;busy(false);setupLock(true);
@@ -5205,22 +5433,30 @@ const versions=(()=>{
   const stamp=t=>new Date(t).toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})+' '+clock(t);
   let enabled=true,store,rows=[],resume=false,current=null,target=null,busy=false;
   let temporary=false,dirty=false;
+  const plainStore=versionStore({open:(...args)=>indexedDB.open(...args)},name);
+  const migratedDB=encryptedHistory(name,plainStore);
   const privateDB=encryptedHistory('NoiseGlyph.locked.v1:'+location.pathname);
   let secure=false;
+  for(const db of [privateDB,migratedDB])db.discardInterrupted().catch(()=>{});
+  async function catalogRows(){
+    const lists=await Promise.allSettled([privateDB.list(),migratedDB.list()]);
+    if(lists.every(r=>r.status==='rejected'))throw lists[0].reason;
+    return lists.flatMap(r=>r.value||[]).sort((a,b)=>b.saved-a.saved)
+  }
   const publicName=r=>new Date(r.saved).toLocaleString('zh-CN',{hour12:false})+' · '+r.id.slice(0,8);
   async function offerEncrypted(){
     try{
-      const saved=await privateDB.list();
+      const saved=await catalogRows();
       if(secure)return;
       $('safeBar').hidden=!saved.length;
-      $('safeLock').hidden=true;$('safeResume').hidden=false;
+      $('changeSecret').hidden=$('safeLock').hidden=true;$('safeResume').hidden=false;
       $('safeText').textContent=saved.length?'本机有 '+saved.length+' 个加密工程 · 最近 '+publicName(saved[0]):''
     }catch{/* Plain and temporary projects still work without a private database. */}
   }
   function activateSecure(staged){
     store=staged;secure=started=preferLock=true;temporary=dirty=false;
     enabled=toggle.checked=true;freshId=0;banner.hidden=true;
-    $('safeBar').hidden=$('safeLock').hidden=false;
+    $('changeSecret').hidden=$('safeBar').hidden=$('safeLock').hidden=false;
     $('safeResume').hidden=$('tempNotice').hidden=true;
     $('safeText').textContent='本机加密编辑 · '+staged.id.slice(0,8)+'　此标签页的新版本保存在此工程内。';
     $('versionsHeading').textContent='加密历史版本';
@@ -5292,7 +5528,7 @@ const versions=(()=>{
   try{enabled=localStorage.getItem(pref)!=='1'}catch{}
   toggle.checked=enabled;
   function vault(){
-    if(!store)store=versionStore(indexedDB,name);
+    if(!store)store=plainStore;
     return store
   }
   function status(text,tag='ok'){
@@ -5403,6 +5639,8 @@ const versions=(()=>{
     $('vDelete').disabled=busy||!pair[1].value;
     $('vExport').disabled=locked||!!target?.options?.waiting;
     $('vClear').disabled=busy||!rows.length;
+    $('migratePlain').hidden=temporary||secure;
+    $('migratePlain').disabled=busy||!rows.length;
     $('vKeep').disabled=busy||!current;
     $('startSafe').disabled=$('startTemp').disabled=$('vClose').disabled=toggle.disabled=busy;
     $('vList').inert=busy;
@@ -5594,6 +5832,136 @@ const versions=(()=>{
     resume=false;
     await apply(p,id);dialog.close()
   });
+  const changeFile=(()=>{
+    const box=$('transferDialog'),fields=$('transferFields'),go=$('transferGo'),cancel=$('transferCancel');
+    const old=$('oldSecret'),next=$('nextSecret'),again=$('repeatSecret');
+    const message=$('transferStatus'),bar=$('transferProgress');
+    let source=null,changing=false,job=null,finalizing=false,playAfter=false,file=null;
+    function clear(){old.value=next.value=again.value=''}
+    function report(text='',error=false){
+      message.hidden=!text;message.textContent=text;message.dataset.error=String(error)
+    }
+    function progress(text,value,max,last=false){
+      bar.hidden=false;bar.max=max;bar.value=value;report(text);
+      if(last)cancel.disabled=finalizing=true
+    }
+    function close(){
+      clear();source=job=file=null;box.close();
+      if(playAfter)setPlaying(true);
+      playAfter=false
+    }
+    async function begin(rotate,download=null){
+      if(busy||box.open||exporting||fontPending||(!download&&(temporary||rotate!==secure)))return;
+      file=download;
+      changing=rotate;clear();source=null;report();finalizing=false;
+      playAfter=changing&&playing;
+      if(changing){if(editPending)render();setPlaying(false)}
+      else viewer.stop();
+      $('transferTitle').textContent=changing?'修改本机工程密码':'一键加密迁移';
+      $('oldField').hidden=!changing;
+      $('transferHelp').textContent=changing?
+        '将重新加密当前工程的全部历史和原件。验证成功后旧密码失效。已下载的工程文件仍使用原密码。':
+        '把此路径下所有作品的普通历史合并到一个独立加密工程，逐项验证后自动删除对应的本机明文记录。未保存的修改、其他加密工程和磁盘文件不在迁移范围内。';
+      $('transferScope').textContent='正在核对本机记录…';
+      go.textContent=changing?'确认修改密码':'迁移并清理明文';
+      // Hide the password controls until the snapshot is ready. A visible
+      // but inert field can silently lose input on a slow database open.
+      fields.hidden=!file;go.disabled=fields.inert=true;bar.hidden=true;cancel.disabled=false;
+      if(file){
+        $('transferTitle').textContent='修改文件密码';
+        $('transferScope').textContent='独立副本 · '+(file.size/1048576).toFixed(2)+' MB';
+        $('transferHelp').textContent='包含原文件内的完整素材和全部历史。验证后下载新副本，原文件和本机工程不变。';
+        go.textContent='验证并下载新副本';
+        go.disabled=fields.inert=false;
+        box.showModal();old.focus();return
+      }
+      box.showModal();
+      const task=job=new AbortController();
+      try{
+        if(!projectLock.supported())throw Error(projectLock.unavailable);
+        await flush();
+        if(state.dataset.state==='error')throw Error(state.title);
+        const copy=changing?null:await plainStore.snapshot();
+        const list=copy?copy.rows:await store.list();
+        if(task.signal.aborted)return;
+        if(!list.length)throw Error('请先保存一个版本。');
+        source=copy;
+        const files=new Map(),amount=list.reduce((n,r)=>{
+          if(r.key)files.set(r.key,r.sourceBytes);
+          return n+r.bytes
+        },0)+[...files.values()].reduce((a,b)=>a+b,0);
+        $('transferScope').textContent=(changing?'本机工程 '+store.id.slice(0,8):'全部普通历史')+
+          ' · '+list.length+' 个版本 · '+files.size+' 份原件 · '+(amount/1048576).toFixed(2)+' MB';
+        fields.hidden=go.disabled=fields.inert=false;
+        (changing?old:next).focus()
+      }catch(e){if(!task.signal.aborted)report(explain(e),true)}
+      finally{if(job===task)job=null}
+    }
+    $('migratePlain').onclick=()=>begin(false);
+    $('changeSecret').onclick=()=>begin(true);
+    cancel.onclick=()=>{
+      if(finalizing)return;
+      if(!job){close();return}
+      job.abort();
+      if(bar.hidden){close();return}
+      cancel.disabled=true;report('正在取消并清理临时密文…')
+    };
+    box.oncancel=e=>{e.preventDefault();cancel.click()};
+    for(const input of [old,next,again])input.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing)return;
+      e.preventDefault();
+      if(input===old)next.focus();else if(input===next)again.focus();else go.click()
+    };
+    go.onclick=async()=>{
+      if(job||go.disabled)return;
+      const password=next.value,confirm=again.value,prior=old.value;
+      const issue=(changing&&!prior?'请输入当前工程密码。':'')||projectLock.passwordError(password)||
+        (password!==confirm?'两次新密码不一致。':'')||
+        (changing&&prior.normalize('NFC')===password.normalize('NFC')?'新密码不能与当前密码相同。':'');
+      if(issue){report(issue,true);return}
+      clear();go.disabled=fields.inert=true;
+      const task=job=new AbortController();
+      progress(changing?'正在验证当前工程密码…':'正在准备加密…',0,1);
+      try{
+        if(file){
+          const blob=await projectLock.rotateFile(file,prior,password,confirm,task.signal,progress);
+          const link=document.createElement('a');
+          link.download='NoiseGlyph-'+Date.now()+'.nglyph';link.href=URL.createObjectURL(blob);
+          link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+          close();toast('已验证并发起下载 · 原文件仍使用原密码');return
+        }
+        const result=changing?
+          await store.rotate(prior,password,confirm,progress,task.signal):
+          await migratedDB.migrate(source,password,confirm,progress,task.signal);
+        const size=source?.rows.length,latest=source?.rows.at(-1).id,showLast=!started;
+        if(changing){
+          store=result;close();toast('已修改本机工程密码 · 已下载文件不变');return
+        }
+        const pausedEdits=started&&!enabled;
+        activateSecure(result);
+        try{localStorage.setItem(pref,'1')}catch{}
+        $('recoverText').textContent='';
+        let restored;
+        if(showLast)try{
+          restored=await store.load(latest);
+          await restoreProject(restored);resume=false
+        }catch{
+          close();dialog.close();toast('迁移已完成。请从加密历史中选择版本。');return
+        }
+        close();dialog.close();
+        if(restored?.options?.waiting)try{await resumePoints(restored.source,restored.options)}
+        catch{toast('迁移已完成。请从加密历史重新打开草稿。');return}
+        if(pausedEdits){dirty=true;status('已迁移 · 请保存当前修改','busy')}
+        else saved(latest);
+        toast('已验证并迁移 '+size+' 个版本 · 本机普通记录已清理')
+      }catch(e){
+        if(task.signal.aborted){close();return}
+        bar.hidden=true;cancel.disabled=finalizing=go.disabled=fields.inert=false;
+        report(explain(e),true);(changing?old:next).focus()
+      }finally{job=null}
+    }
+    return f=>begin(true,f)
+  })();
   // Recovery first unlocks just the index. Users can inspect the version
   // list and choose an earlier snapshot before anything touches the editor.
   ;(()=>{
@@ -5638,7 +6006,7 @@ const versions=(()=>{
       reset();box.showModal();busyDoor(true,'正在读取本机记录…');
       try{
         if(!projectLock.supported())throw Error(projectLock.unavailable);
-        catalog=await privateDB.list();
+        catalog=await catalogRows();
         pick.replaceChildren(...catalog.map(r=>new Option(publicName(r),r.id)));
         busyDoor(false);view(catalog.length&&newOnly!==true?'unlock':'new')
       }catch(e){close();toast(explain(e))}
@@ -5661,7 +6029,7 @@ const versions=(()=>{
       const row=catalog.find(r=>r.id===pick.value);
       if(!row||!await confirmAction('删除此本机加密工程？',publicName(row)+' 的全部版本和原件副本将被永久删除。下载的文件不受影响。','删除工程',true))return;
       busyDoor(true,'正在删除本机密文…');
-      try{await privateDB.remove(row);close();await offerEncrypted()}
+      try{await row.remove(row);close();await offerEncrypted()}
       catch(e){message(explain(e))}
       finally{working=false;for(const b of box.querySelectorAll('button'))b.disabled=false;$('safeForm').inert=false}
     };
@@ -5688,7 +6056,7 @@ const versions=(()=>{
         }
         if(mode==='unlock'){
           const row=catalog.find(r=>r.id===pick.value);
-          staged=await privateDB.session(secret,row);
+          staged=await row.session(secret,row);
           const records=await staged.list();
           revision.replaceChildren(...records.map(r=>new Option(badge(r)+' · '+r.title+' · '+stamp(r.time),r.id)));
           $('safeSummary').textContent=records.length+' 个加密版本 · '+row.id.slice(0,8);
@@ -5723,7 +6091,7 @@ const versions=(()=>{
       return count
     }catch(e){throw Error(explain(e)+' 可取消勾选，仅打开当前作品。')}
   }
-  return {note,flush,clip,paint,portableRows,importHistory,startTemporary,startSecure,
+  return {note,flush,clip,paint,portableRows,importHistory,startTemporary,startSecure,changeFile,
     newSession:secret=>privateDB.session(secret),get secure(){return secure},keyOf:f=>vault().keyOf(f),
     downloaded(){dirty=false},get temporary(){return temporary},get enabled(){return enabled}}
 })();
