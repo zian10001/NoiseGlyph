@@ -261,6 +261,82 @@ async function letters(browser,native){
   console.log('PASS text link, 240 frames, hold, reshare, invalid input, draft isolation, offline',native)
 }
 
+async function pictures(browser,native){
+  const make=()=>device(browser,390,780,native?iphone+wx:android+wx,native?'native':'legacy')
+  const p=await make(),r=await make()
+  const file=pathToFileURL(join(__dirname,native?'NoiseGlyph-AI.html':'index.html')).href
+  await p.context().setOffline(true)
+  await p.goto(file+'?from=LOCAL_ONLY#secret')
+  await p.tap('#editorTab');await p.tap('[data-main="image"]')
+  assert.ok(await p.isDisabled('#shareShape'))
+  const load=async name=>{
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180">'+
+      '<title>'+name+'</title><path fill-rule="evenodd" d="M10 8H310V172H10Z M45 35H275V145H45Z"/></svg>'
+    await p.setInputFiles('#artInput',{name,mimeType:'image/svg+xml',buffer:Buffer.from(svg)})
+    await p.waitForFunction(name=>document.getElementById('imgName').textContent===name,name)
+  }
+  if(native){
+    await load('LOCAL_ONLY.svg')
+    await p.tap('[data-style="lateral"]');await p.selectOption('#grain','8')
+    await p.tap('#moreSettings summary');await p.tap('#up');await p.tap('#shuffle')
+  }else{
+    await p.tap('[data-source="paint"]');await p.waitForSelector('#pad[open]')
+    const b=await p.locator('#board').boundingBox()
+    await p.mouse.move(b.x+b.width*.25,b.y+b.height*.25)
+    await p.mouse.down()
+    await p.mouse.move(b.x+b.width*.5,b.y+b.height*.75)
+    await p.mouse.move(b.x+b.width*.75,b.y+b.height*.25)
+    await p.mouse.up()
+    await p.tap('#padDone')
+  }
+  await p.tap('#shareShape');await layout(p)
+  assert.match(await p.innerText('#shapeStats'),/轮廓无损/)
+  const url=await p.inputValue('#demoUrl'),hash=new URL(url).hash
+  assert.equal(url,pages+hash)
+  assert.ok(url.length<=320&&/^#p=[A-Za-z0-9_-]+$/.test(hash))
+  assert.ok(await p.isVisible('#shapeThumb'))
+  await p.tap('#shareClose')
+  if(native){
+    await load('other-name.svg')
+    await p.tap('#shareShape')
+    assert.equal(await p.inputValue('#demoUrl'),url,'filename or metadata changed payload')
+    await p.tap('#shareClose')
+  }
+  const frames=await frameDigest(p,true)
+  const requests=[]
+  r.on('request',req=>requests.push(req.url()))
+  await r.goto(local+'?from=timeline'+hash+'&isappinstalled=0')
+  await r.waitForSelector('#letterTitle')
+  assert.match(await r.textContent('#letterTitle'),/画/)
+  assert.ok(!await r.isVisible('#collection')&&!await r.isVisible('#reveal'))
+  await r.waitForFunction(()=>+document.getElementById('showSeek').value>1)
+  await r.tap('#theatre')
+  const held=await r.inputValue('#showSeek')
+  await r.waitForTimeout(140)
+  assert.equal(await r.inputValue('#showSeek'),held)
+  assert.deepEqual(await frameDigest(r,false),frames)
+  await r.tap('#openShare')
+  assert.ok(!await r.isVisible('#shapeThumb'))
+  assert.equal(await r.inputValue('#demoUrl'),url)
+  await r.tap('#shareClose')
+  assert.deepEqual(requests,[local+'?from=timeline'])
+  await r.tap('#writeText');await r.waitForSelector('#imagePane')
+  assert.ok(await r.isDisabled('#shareShape'))
+  for(const bad of [hash.slice(0,-3),hash.slice(0,9)+(hash[9]==='A'?'B':'A')+hash.slice(10),'#p='+'A'.repeat(800)]){
+    await r.goto(local+'?from=timeline'+bad)
+    await r.waitForSelector('#invalidLink')
+    await r.waitForSelector('#collection')
+  }
+  await r.context().setOffline(true)
+  await r.goto(file+hash)
+  await r.waitForSelector('#letterTitle')
+  await r.tap('#allDemos');await r.waitForSelector('#collection')
+  assert.equal(new URL(r.url()).hash,'')
+  await r.goBack();await r.waitForSelector('#letterTitle')
+  await p.close();await r.close()
+  console.log('PASS picture share · 240 frames, private source, damage, back and offline',native?'image':'drawing')
+}
+
 async function run(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   local='http://127.0.0.1:'+server.address().port+'/NoiseGlyph/'
@@ -268,6 +344,7 @@ async function run(){
   try{
     for(const native of [false,true]){
       const p=await device(b,390,780,native?iphone:android+wx,native?'native':'legacy')
+      await pictures(b,native)
       await letters(b,native)
       await sharing(p,native)
       await film(p,native)
