@@ -1,6 +1,6 @@
 // Run in the checkout with Node.js 20+ and FFmpeg with libx264 on PATH.
 import {createRequire} from 'node:module'
-import {createHash,pbkdf2Sync,createDecipheriv} from 'node:crypto'
+import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {readFileSync, mkdtempSync, rmSync} from 'node:fs'
@@ -8,14 +8,14 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
 
-const html=readFileSync(new URL('./index.html',import.meta.url),'utf8')
+const html=readFileSync(new URL('./NoiseGlyph-AI.html',import.meta.url),'utf8')
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(ids.length,new Set(ids).size,'Duplicate HTML id')
 const js=html.split('<script>')[1].split('</script>')[0]
 const lib=js.slice(0,js.indexOf('const byId=')).trim()+
   '\n'+js.slice(js.indexOf('// Non-fragmented ISO'),js.indexOf('// Keep decoding,'))
-const api='projectCodec,projectLock,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
-const {projectCodec,projectLock,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
+const api='projectCodec,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity'
+const {projectCodec,reviewTimeline,paintStroke,correctTracks,editId,createPointTracker,bidirectionalJobs,occupiedPixels,mergeStep,subjectPlane,clipClean,gifClock,clipSize,clipTimes,sourceIndices,prepareClip,cutClipFrame,composeClip,sequenceDice,gallop,readShape,buildArtwork,noiseCodec,raster,encodeMovie,readMovie,binaryMask,inspectMotion,measureTarget,strideBaseline,quickBaseline,similarity}=
   new Function('return '+lib+';return {'+api+'}})()')()
 const signal=new AbortController().signal
 const probe=noiseCodec()
@@ -632,122 +632,6 @@ async function returnScene(tmp){
 
 const common={title:'测试 · 원본',kind:'horse',seed:4294967295,dir:-1,frame:239,size:93,style:'lateral',grain:'8'}
 // The password exists only for the lifetime of this test.
-async function protectionChecks(){
-  // This public fixture contains only the repository's existing two-fish demo.
-  const demo=readFileSync(new URL('./crossing-locked.nglyph',import.meta.url))
-  const sample=await projectLock.unlock(new Blob([demo]),'NoiseGlyph-Demo')
-  assert.deepEqual(sample.bundle.rows.map(r=>r.label),['双鱼原版','保存修正'])
-  assert.equal(sample.p.options.ai.edits.length,1)
-  const secret='跨设备 🔒 '+crypto.randomUUID()
-  const source=readFileSync(new URL('./crossing.nglyph',import.meta.url))
-  const history=readFileSync(new URL('./crossing-history.nglyph',import.meta.url))
-  const asset=readFileSync(new URL('./crossing.mp4',import.meta.url))
-  for(const buffer of [source,history]){
-    const plain=new Blob([buffer])
-    assert.equal(await projectLock.inspect(plain),null)
-    const file=await projectLock.seal(plain,secret)
-    assert.equal(file.size,plain.size+48+16)
-    const bytes=Buffer.from(await file.arrayBuffer())
-    assert.equal(bytes[4],3)
-    assert.equal(bytes.readUInt32LE(12),600000)
-    assert.equal(bytes.includes(asset.subarray(0,64)),false)
-    assert.equal(bytes.includes('crossing.mp4'),false)
-    assert.equal(bytes.includes('双鱼'),false)
-    assert.equal(bytes.includes(secret),false)
-    // Check file interoperability with the independent Node crypto API.
-    const key=pbkdf2Sync(secret,bytes.subarray(20,36),600000,32,'sha256')
-    const cipher=createDecipheriv('aes-256-gcm',key,bytes.subarray(36,48))
-    cipher.setAAD(bytes.subarray(0,48));cipher.setAuthTag(bytes.subarray(-16))
-    assert.deepEqual(Buffer.concat([cipher.update(bytes.subarray(48,-16)),cipher.final()]),buffer)
-    const {p,bundle}=await projectLock.unlock(file,secret)
-    assert.deepEqual(Buffer.from(await p.source.arrayBuffer()),asset)
-    assert.equal(p.options.ai.picks.length,2)
-    assert.equal(p.options.ai.edits.length,1)
-    assert.deepEqual(bundle?.rows.map(r=>r.label),buffer===source?undefined:['双鱼原版','保存修正'])
-    assert.equal(bundle?.rows[1].load().options.ai.edits.length,buffer===source?undefined:0)
-    const second=await projectLock.seal(plain,secret)
-    assert.notDeepEqual(await file.arrayBuffer(),await second.arrayBuffer())
-    await assert.rejects(projectLock.unlock(file,crypto.randomUUID()),/密码错误/)
-    await assert.rejects(projectLock.unlock(file.slice(0,-1),secret))
-    await assert.rejects(projectLock.unlock(new Blob([file,'x']),secret))
-    for(const at of [5,8,12,16,20,36,52,bytes.length-1]){
-      const changed=Buffer.from(bytes);changed[at]^=1
-      await assert.rejects(projectLock.unlock(new Blob([changed]),secret))
-    }
-  }
-  const data=await projectCodec.decode(new Blob([source]))
-  const large=new File([asset,new Uint8Array(8*1024*1024)],'big.mp4')
-  const plain=await projectCodec.encode({...data,source:large})
-  const file=await projectLock.seal(plain,secret)
-  assert.equal(file.size,plain.size+48+16*3)
-  const restored=await projectLock.unlock(file,secret)
-  assert.deepEqual(await restored.p.source.arrayBuffer(),await large.arrayBuffer())
-  // Local snapshots are independent of exported files. Check reconstruction
-  // in a fresh session, block boundaries and authenticated object identity.
-  const id=crypto.randomUUID(),salt=crypto.getRandomValues(new Uint8Array(16))
-  const local=await projectLock.localCipher(secret,id,salt)
-  const fresh=await projectLock.localCipher(secret,id,salt)
-  const ref='media/'+crypto.randomUUID()
-  const encrypted=await local.seal(large,ref)
-  assert.equal(encrypted.size,large.size+3*28)
-  assert.deepEqual(await (await fresh.open(encrypted,ref)).arrayBuffer(),await large.arrayBuffer())
-  await assert.rejects(fresh.open(encrypted,'snapshot/'+ref.split('/')[1]))
-  await assert.rejects(fresh.open(encrypted.slice(0,-1),ref))
-  const chunk=4*1024*1024
-  const boundary=large.slice(0,chunk)
-  const part=await local.seal(boundary,ref)
-  assert.equal(part.size,chunk+28)
-  assert.deepEqual(await (await fresh.open(part,ref)).arrayBuffer(),await boundary.arrayBuffer())
-  assert.notDeepEqual(await part.slice(0,12).arrayBuffer(),await encrypted.slice(0,12).arrayBuffer())
-  // Exercise both independent recipients and reset without the old password.
-  const {pub,blob:backup}=await projectLock.makeBackup()
-  const credential=await projectLock.loadBackup(backup,pub)
-  assert.equal(credential.privateKey.extractable,false)
-  await assert.rejects(projectLock.loadBackup(backup.slice(0,-1),pub))
-  const other=await projectLock.makeBackup()
-  await assert.rejects(projectLock.loadBackup(other.blob,pub))
-  const wrong=await projectLock.loadBackup(other.blob,other.pub)
-  const reset=crypto.randomUUID()
-  for(const payload of [plain,new Blob([history])]){
-    const file=await projectLock.seal(payload,secret,signal,undefined,pub)
-    const header=await projectLock.inspect(file)
-    assert.equal(header[4],4)
-    assert.deepEqual(projectLock.filePublic(header),pub)
-    const encoded=Buffer.from(await file.arrayBuffer())
-    // PKCS#8 also contains the public modulus. Check the private tail and entire backup.
-    assert.ok(!encoded.includes(Buffer.from(await backup.slice(-160,-32).arrayBuffer())))
-    assert.ok(!encoded.includes(Buffer.from(await backup.arrayBuffer())))
-    assert.equal((await projectLock.unlock(file,secret)).p.title,(await projectLock.unlock(file,credential)).p.title)
-    await assert.rejects(projectLock.unlock(file,wrong))
-    await assert.rejects(projectLock.unlock(file,crypto.randomUUID()))
-    const copy=await projectLock.rotateFile(file,credential,reset,reset,signal,()=>{},other.pub)
-    await assert.rejects(projectLock.unlock(copy,credential))
-    await assert.rejects(projectLock.unlock(copy,secret))
-    assert.equal((await projectLock.unlock(copy,wrong)).p.title,(await projectLock.unlock(copy,reset)).p.title)
-    const damaged=new Blob([file.slice(0,-1),new Uint8Array([new Uint8Array(await file.slice(-1).arrayBuffer())[0]^1])])
-    await assert.rejects(projectLock.unlock(damaged,credential))
-  }
-  const protectedLocal=await projectLock.localCipher(secret,id,salt,null,pub)
-  const localReader=await projectLock.localCipher(credential,id,salt,protectedLocal.box)
-  const localBody=await protectedLocal.seal(large,ref)
-  assert.ok(await projectCodec.equalFiles(await localReader.open(localBody,ref),large))
-  await assert.rejects(projectLock.localCipher(wrong,id,salt,protectedLocal.box))
-  await assert.rejects(projectLock.localCipher(credential,id,salt))
-  await assert.rejects(projectLock.unlock(new Blob([demo]),credential))
-  console.log('PASS independent recovery keys, reset, replacement, corrupted input, multi-block local and portable projects')
-  console.log('PASS encrypted local objects, fresh session, identity, exact block boundary, large media and truncation')
-  const stop=new AbortController()
-  await assert.rejects(projectLock.unlock(file,secret,stop.signal,s=>{
-    if(s.includes('2 / 3'))stop.abort()
-  }),{name:'AbortError'})
-  await assert.rejects(projectLock.seal(plain,'        '))
-  await assert.rejects(projectLock.seal(plain,'short'))
-  const classic=await projectCodec.encode({...common,pace:'16',facing:'left',source:null})
-  const accented=await projectLock.seal(classic,secret+'e\u0301')
-  assert.equal((await projectLock.unlock(accented,secret+'é')).p.kind,'horse')
-  console.log('PASS encrypted v1/v2, fresh salt, independent decryption, unicode, multi-block, cancellation and error handling')
-}
-
 async function projectChecks(){
   const p={...common,pace:'16',facing:'left',source:null}
   const packed=await projectCodec.encode(p)
@@ -795,93 +679,6 @@ async function projectChecks(){
   const again=await round(opened)
   assert.deepEqual(again.options,opened.options)
   assert.deepEqual(again.result.masks,opened.result.masks)
-  // v1 remains the default. v2 must work even if two handles to one
-  // original have different names, and for different bytes under one name.
-  const item=(state,label='编辑')=>({label,time:123456,keep:true,load:async()=>state})
-  const pack=(state,older)=>projectCodec.pack(state,older.map(s=>item(s)))
-  assert.deepEqual(await (await pack(p,[])).arrayBuffer(),await packed.arrayBuffer())
-  assert.deepEqual((await projectCodec.openProject(packed)).p,p)
-  const renamed=new File([opened.source],'另一个名字.mp4',{lastModified:42})
-  const variant={...again,source:renamed,style:'counter'}
-  const archive=await pack(opened,[variant,again])
-  const {p:current,bundle}=await projectCodec.openProject(archive)
-  assert.deepEqual(current.options,opened.options)
-  assert.equal(bundle.originals,1)
-  assert.ok(bundle.reused>=2*(36*2+1))
-  assert.ok(archive.size<fixture.length*1.1)
-  assert.equal(bundle.rows[0].load().source.name,renamed.name)
-  assert.equal(bundle.rows[0].load().source.lastModified,42)
-  assert.deepEqual(bundle.rows[1].load().options,opened.options)
-  const copy=bundle.rows[0].load()
-  copy.options.ai.edits[0][1].delta.fill(0)
-  copy.result.masks[0].fill(1)
-  assert.deepEqual(current.options,opened.options)
-  assert.deepEqual(bundle.rows[0].load().result.masks,opened.result.masks)
-  const other=new File([new Uint8Array([1,2,3,4])],source.name,{type:source.type})
-  const draft={...opened,options:{...opened.options,ai:null,waiting:ai.picks}}
-  const mixed=await pack(drawing,[p,{...common,...text},custom,{...common,...image,source:other},draft])
-  const mix=await projectCodec.openProject(mixed)
-  assert.deepEqual(mix.p,drawing)
-  assert.equal(mix.bundle.originals,3)
-  assert.deepEqual(mix.bundle.rows[0].load(),p)
-  assert.equal(mix.bundle.rows[1].load().text,text.text)
-  assert.deepEqual(await mix.bundle.rows[2].load().source.arrayBuffer(),await source.arrayBuffer())
-  assert.deepEqual(await mix.bundle.rows[3].load().source.arrayBuffer(),await other.arrayBuffer())
-  assert.deepEqual(mix.bundle.rows[4].load().options.waiting,ai.picks)
-  const images=await pack({...common,...image},[{...common,...image,source:other}])
-  const pair=(await projectCodec.openProject(images)).bundle
-  assert.equal(pair.originals,2)
-  assert.equal(pair.planes,1)
-  assert.equal(pair.reused,1)
-  await assert.rejects(pack(draft,[opened]))
-  await assert.rejects(pack(p,Array(65).fill(p)))
-  assert.equal((await projectCodec.openProject(await pack(p,Array(64).fill(p)))).bundle.rows.length,64)
-  await assert.rejects(projectCodec.openProject(archive.slice(0,-1)))
-  const binary=Buffer.from(await archive.arrayBuffer())
-  for(const i of [0,4,5,6,8,12,16,20,24,binary.length-5,binary.length-1]){
-    const bad=Buffer.from(binary);bad[i]^=16
-    await assert.rejects(projectCodec.openProject(new Blob([bad])))
-  }
-  // Rebuild a raw v2 file with a valid checksum to test structural validation
-  // beyond the outer CRC, including a malformed *historical* entry.
-  function rebuild(change){
-    const header=Buffer.from(binary.subarray(0,24)),end=24+header.readUInt32LE(12)
-    const raw=gunzipSync(binary.subarray(24,end)),len=header.readUInt32LE(8)
-    const m=JSON.parse(raw.subarray(0,len))
-    change(m)
-    const json=Buffer.from(JSON.stringify(m)),total=json.length+raw.length-len
-    header[5]=0
-    header.writeUInt32LE(json.length,8);header.writeUInt32LE(total,12);header.writeUInt32LE(total,16)
-    const body=Buffer.concat([header,json,raw.subarray(len),binary.subarray(end,-4)])
-    let crc=-1
-    for(const b of body){
-      crc^=b
-      for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
-    }
-    const tail=Buffer.alloc(4);tail.writeUInt32LE(~crc>>>0)
-    return new Blob([body,tail])
-  }
-  assert.deepEqual((await projectCodec.openProject(rebuild(()=>{}))).p.options,opened.options)
-  for(const change of [
-    m=>m.entries[1].refs.pop(), m=>m.entries[2].refs[0]=999999,
-    m=>m.entries[2].meta.file.name='../private', m=>m.entries[1].asset=4,
-    m=>m.entries[1].keep='yes', m=>m.media[0]++, m=>m.sizes[0]--,
-    m=>m.entries[1].meta.options.ai.edits[0][1].k=999
-  ])await assert.rejects(projectCodec.openProject(rebuild(change)))
-  const cancel=new AbortController()
-  await assert.rejects(projectCodec.pack(opened,[item(again)],()=>cancel.abort(),undefined,cancel.signal),{name:'AbortError'})
-  await assert.rejects(projectCodec.openProject(archive,cancel.signal),{name:'AbortError'})
-  const sample=readFileSync(new URL('./crossing-history.nglyph',import.meta.url))
-  const imported=await projectCodec.openProject(new File([sample],'history.nglyph'))
-  assert.deepEqual(imported.bundle.rows.map(r=>r.label),['双鱼原版','保存修正'])
-  assert.deepEqual(imported.p.options,opened.options)
-  assert.deepEqual(imported.bundle.rows[0].load().options,opened.options)
-  assert.equal(imported.bundle.rows[1].load().options.ai.edits.length,0)
-  assert.equal(imported.bundle.originals,1)
-  assert.equal(imported.bundle.reused,211)
-  assert.equal(imported.p.size,55)
-  assert.equal(imported.p.style,'counter')
-  console.log('PASS portable history, mixed projects, exact deduplication, isolated edits, invalid references and size limits')
   const badKey={...ai,edits:[['0@0',ai.edits[0][1]]]}
   await assert.rejects(round({...opened,options:{...opened.options,ai:badKey}}))
   console.log('PASS offline project modes, checksums, limits, incompatible versions and truncation')
@@ -890,7 +687,7 @@ async function projectChecks(){
 const tmp=mkdtempSync(join(tmpdir(),'noiseglyph-art-'))
 try{
   await projectChecks()
-  await protectionChecks()
+
   correctionChecks()
   const bidiOnly=process.argv.includes('--bidi')||process.argv.includes('--repair')
   if(bidiOnly||process.argv.includes('--full'))await returnScene(tmp)

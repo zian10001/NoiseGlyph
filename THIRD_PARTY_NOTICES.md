@@ -29,7 +29,7 @@ SOFTWARE.
 
 ## Point-guided segmentation
 
-NoiseGlyph redistributes these unmodified files inside index.html using gzip and Base64. Their licenses apply separately from NoiseGlyph's MIT license.
+NoiseGlyph redistributes these unmodified files inside NoiseGlyph-AI.html only, using gzip and Base64. Their licenses apply separately from NoiseGlyph's MIT license.
 
 * Google MediaPipe MagicTouch v1 (float32), Valentin Bazarevsky and Ben Hahn, Google. Apache License 2.0. [Model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MagicTouch.pdf) · [Model](https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite)
 * TensorFlow Lite SIMD Web API from @tensorflow/tfjs-tflite 0.0.1-alpha.10, Google LLC and TensorFlow authors. Apache License 2.0. [npm package](https://registry.npmjs.org/@tensorflow/tfjs-tflite/-/tfjs-tflite-0.0.1-alpha.10.tgz) · [Source](https://github.com/tensorflow/tfjs/tree/master/tfjs-tflite)
