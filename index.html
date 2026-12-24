@@ -394,6 +394,21 @@ select:focus{outline:2px solid #afbdff}
 #safeDialog{max-width:min(495px,93vw)}
 #safeDialog h2{margin:0 0 10px}
 #safeDialog p,#safeOption small{display:block;color:var(--muted);font-size:14px;line-height:1.6;margin:9px 0 12px;overflow-wrap:anywhere}
+.keyPicker,#rescueSource{border-radius:10px;background:#eff8f6;border:1px solid #c6e6df;padding:12px 14px;margin:12px 0 4px;color:#155e55;min-width:0}
+#projectDialog .keyPicker label,#transferDialog .keyPicker label,#safeForm .keyPicker label{display:block;font-size:14px;font-weight:650;margin:0 0 6px;color:#155e55}
+#safeForm .keyPicker select,dialog .keyPicker select{display:block;width:100%;height:39px;padding:0 9px;margin:0;background:white;border:1px solid #aed5cb;border-radius:8px;font:14px system-ui;color:var(--ink)}
+dialog .keyPicker div,#rescueName{font-size:13px;line-height:1.55;overflow-wrap:anywhere;margin-top:7px}
+dialog .keyPicker div[data-state=ok]{font-weight:600}
+dialog .keyPicker div[data-state=error]{color:#9d361b}
+#projectDialog .keyPicker button,#safeDialog .keyPicker button,#transferDialog .keyPicker button,#transferDialog #rescueSelect{display:inline-flex;background:#15685d;color:white;font-size:13px;font-weight:600;border-radius:8px;padding:9px 12px;margin:8px 7px 0 0;white-space:normal;max-width:100%}
+#transferDialog #rescueSelect{margin:0}
+#safeDialog #recoverLocal,#projectDialog #recoverFile{color:#10685d;background:transparent;font-size:14px;font-weight:600;padding:6px 0;text-align:left;height:auto;margin:4px 0;white-space:normal}
+#projectDialog #recoverFile{margin-right:14px}
+#safeDialog,#projectDialog,#transferDialog{max-height:90vh;max-height:90dvh;overflow:auto}
+#safeDialog #safeForm .keyPicker input,#transferDialog .keyPicker input,#transferDialog #rescueInput{display:none}
+#trustRecovery{display:flex;align-items:flex-start;gap:8px;font-weight:600;font-size:14px;line-height:1.5;color:#155e55;background:#eff8f6;padding:12px;border-radius:8px;margin:10px 0;cursor:pointer}
+#trustRecovery input{margin:3px 0;flex:none}
+#trustRecovery small{display:block;font-weight:400;font-size:13px;margin-top:4px}
 #safeOption{margin-top:12px;background:#eff8f6;border:1px solid #c6e6df;border-radius:10px;padding:11px 14px;color:#1e635a}
 #safeOption label{display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer;font-weight:600}
 #safeOption small{margin:5px 0 0;font-size:13px;color:#32665e}
@@ -959,9 +974,15 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
   <p id="transferHelp"></p>
   <div id="transferFields">
     <label id="oldField">当前工程密码<input id="oldSecret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
+    <div id="rescueSource" hidden>
+      <button id="rescueSelect">选择恢复密钥 .ngkey</button>
+      <input type="file" accept=".ngkey" id="rescueInput" hidden>
+      <div id="rescueName" role="status"></div>
+    </div>
     <label>新密码（至少 8 个字符）<input id="nextSecret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
     <label>确认新密码<input id="repeatSecret" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"></label>
-    <p>操作期间需要额外的本机空间。请保管好新密码，遗忘后无法找回。</p>
+    <div id="transferKey" class="keyPicker"></div>
+    <p>操作期间需要额外的本机空间。密码与恢复密钥均遗失时无法找回。</p>
   </div>
   <progress id="transferProgress" aria-label="加密和验证进度" hidden></progress>
   <p id="transferStatus" role="status" hidden></p>
@@ -979,6 +1000,8 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
       <input id="safePassword" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">
     </label>
     <label id="safeVerify" hidden>确认密码<input id="safeAgain" type="password" autocomplete="off" spellcheck="false"></label>
+    <div id="localKey" class="keyPicker" hidden></div>
+    <button id="recoverLocal" hidden>忘记密码？用恢复密钥</button>
     <label id="safeVersions" hidden>恢复到<select id="safeRevision"></select></label>
     <p id="safeSummary" hidden></p>
   </div>
@@ -1028,6 +1051,14 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
       </div>
       <label id="showLabel"><input type="checkbox" id="showSecret">显示密码</label>
       <div id="lockHint"></div>
+      <div id="fileKey" class="keyPicker" hidden></div>
+      <label id="trustRecovery" hidden>
+        <input id="inheritKey" type="checkbox" autocomplete="off">
+        <span>将此文件的恢复密钥用于新建的本机记录
+          <small id="inheritNote"></small>
+        </span>
+      </label>
+      <button class="guide" id="recoverFile" hidden>忘记密码？用恢复密钥</button>
       <button class="guide" id="rotateFile" hidden>只修改文件密码</button>
     </div>
   </section>
@@ -1058,10 +1089,12 @@ label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
 <h3>播放与暂停</h3><p>前景与背景具有不同的运动方式。点击画面或按空格暂停，用左右方向键逐帧检查。点击「查看结果」，能定位到前景与背景风险最高的那一帧。预览循环播放，导出始终从第 1 帧开始。</p>
 <h3>普通模式的本机自动保存</h3><p>修改后约半秒写入历史版本，确认看到「已自动保存」后再关闭页面。原片和编辑记录保存在当前浏览器中，未加密。重新打开同一路径的 HTML，选择「恢复上次编辑」。清除浏览器数据、移动文件或退出无痕模式可能导致记录无法找回。</p>
 <h3>历史版本</h3><p>点击「历史版本」可暂停自动保存、清理记录或为当前作品命名留档。选 A 和 B 可同步播放，查看噪点、轮廓或两者的轮廓差异。恢复 B 前会提示是否备份。请定期下载工程。</p>
-<h3>工程密码与本机加密保存</h3><p>保存时勾选「使用密码加密工程」，输入两次密码。当前作品、完整素材、跟踪修正和勾选的历史将一起加密。工具不保存密码，忘记后无法找回。下载文件名会隐藏工程名称，MP4 和此前保存的普通记录不受保护。</p>
+<h3>工程密码与本机加密保存</h3><p>保存时勾选「使用密码加密工程」，输入两次密码。当前作品、完整素材、跟踪修正和勾选的历史将一起加密。工具不保存密码。未配置恢复密钥时，忘记密码无法找回。下载文件名会隐藏工程名称，MP4 和此前保存的普通记录不受保护。</p>
 <p>打开加密工程时，默认勾选「在本机加密自动保存和历史版本」。也可在导入素材前，点顶部「本机加密」设置密码。此后原件和编辑记录都在本机加密保存，先前的普通记录仍是明文。可点「历史版本 → 一键加密迁移」，合并此路径下的全部普通记录和原件。逐项验证后自动清理对应明文，并暂停普通自动保存。</p>
 <p>看到「已加密保存」后，可点「锁定并刷新」。意外关闭后，用相同浏览器和 HTML 路径重新打开，点「恢复加密工程」，输入密码，选择最近一次成功保存的版本或较早的版本。清除浏览器数据后无法恢复，请另存加密工程文件。点「修改密码」可更改当前本机工程密码，已下载文件不变。要修改文件密码，点「打开工程」，选择加密文件后点「只修改文件密码」下载新副本。</p>
 <p>取消勾选打开加密工程时的本机保存选项，或点「历史版本 → 开始临时编辑」，可只在当前标签页保留新记录。离开前请保存工程并勾选要带走的历史。</p>
+<h3>离线密码恢复</h3><p>加密时在「离线恢复密钥」选择「生成新恢复密钥」，下载后选回 .ngkey 文件验证。请把它与工程分开保管，持有者可以重置密码。后续导出可沿用当前密钥，也可更换或停用，仅影响这次保存。</p>
+<p>忘记本机密码时点「恢复加密工程」，选中对应记录后点「忘记密码？用恢复密钥」。要恢复已下载的文件，点「打开工程」选择 .nglyph，再点同一入口。核对编号，选择 .ngkey 并设置新密码。文件重置会下载新副本，请用新密码打开它。原文件不变。解锁时可勾选将自己的恢复密钥用于新建的本机记录。仅凭密钥无法重建已删除的工程。</p>
 <h3>携带历史换设备</h3><p>在「保存工程 → 附带历史版本」勾选要带走的记录。列表包含本机其他作品，默认不选。带历史的工程需要新版工具，包含完整原件和字体，可选择加密。在另一台电脑用新版 HTML 打开，勾选「一并导入」后到历史版本对比或回退。普通工程导入的历史可手动删除。临时编辑的历史会在关闭页面时清空。重新下载时需再次勾选。</p>
 <h3>保存与恢复</h3><p>点击「保存工程」或按 Ctrl+S 下载当前作品。用「打开工程」或 Ctrl+O 选择 .nglyph 文件，核对后恢复。动画可直接预览和导出，也可从「调整轮廓与选段」继续纠错。更改选段、播放方式或提取模式会重置跟踪。工程含完整素材，请妥善保管。</p>
 <h3>字体与风格</h3><p>可导入本地 TTF、OTF、WOFF、WOFF2 文件，可随当前文字工程保存。缺字会尝试使用系统字体，请在蓝色区域核对字形。阿拉伯文和希伯来文支持右起排版。像素方块固定使用 8 px 颗粒，适合粗体，长句建议分行。</p><h3>微信自动调参</h3><p>选择是否跨风格比较。默认保留输入和字体，比较尺寸、字重、颗粒、方向和随机噪点。按「应用所选方案」后才能影响导出。浏览器若无法编码 H.264，将仅检查原始帧。小于 1× 仅表示未触发统计阈值。</p><h3>导出与分享</h3><p>直接生成无声 H.264 视频，1280 × 720、30 帧/秒、8 秒。码率随字形略有浮动。建议直接分享原文件，平台转码、画面插帧可能影响效果。</p>
@@ -3106,16 +3139,107 @@ const projectLock=(()=>{
   function requireCrypto(){
     if(!supported())throw Error(unavailable)
   }
+  // Recovery is an optional, second recipient of a fresh random content key.
+  // A public SPKI can accompany future exports. The corresponding private
+  // PKCS#8 only travels in an independent .ngkey, never in an application store.
+  const subtle=()=>globalThis.crypto.subtle;
+  const aes={name:'AES-GCM',length:256},rsa={name:'RSA-OAEP',hash:'SHA-256'};
+  const publicSize=422,rsaSize=384,ivAt=publicSize+rsaSize,boxSize=ivAt+12+32+tag;
+  const keyMagic=new Uint8Array([78,71,75,89,1,1,0,0]);
+  const wrongKey='恢复密钥不匹配或工程已损坏。请核对密钥编号。';
+  const badKey='恢复密钥格式错误或文件损坏，请选择完整的 .ngkey 文件。';
+  function joinBytes(...parts){
+    const out=new Uint8Array(parts.reduce((n,p)=>n+p.byteLength,0));
+    let at=0;
+    for(const p of parts){out.set(p instanceof Uint8Array?p:new Uint8Array(p),at);at+=p.byteLength}
+    return out
+  }
+  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  const digest=async bytes=>new Uint8Array(await subtle().digest('SHA-256',bytes));
+  const identity=async pub=>Array.from((await digest(pub)).slice(0,6),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+  function publicPart(box){
+    if(!(box instanceof Uint8Array)||box.length!==boxSize)throw Error(invalid);
+    return box.slice(0,publicSize)
+  }
+  async function importRSA(data,privatePart){
+    const key=await subtle().importKey(privatePart?'pkcs8':'spki',data,rsa,false,[privatePart?'unwrapKey':'wrapKey']);
+    if(key.algorithm.modulusLength!==3072||!same(key.algorithm.publicExponent,[1,0,1]))throw Error(badKey);
+    return key
+  }
+  async function makeBackup(){
+    requireCrypto();
+    const pair=await subtle().generateKey({...rsa,modulusLength:3072,publicExponent:new Uint8Array([1,0,1])},true,['wrapKey','unwrapKey']);
+    const pub=new Uint8Array(await subtle().exportKey('spki',pair.publicKey));
+    if(pub.length!==publicSize)throw Error('此浏览器不支持恢复密钥格式。');
+    const raw=new Uint8Array(await subtle().exportKey('pkcs8',pair.privateKey));
+    const data=joinBytes(keyMagic,pub,raw);
+    try{
+      const blob=new Blob([data,await digest(data)],{type:'application/octet-stream'});
+      return {blob,pub,code:await identity(pub)}
+    }finally{raw.fill(0);data.fill(0)}
+  }
+  async function loadBackup(file,expected){
+    requireCrypto();
+    if(!file||file.size<publicSize+64||file.size>4096)throw Error(badKey);
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    try{
+      if(!same(bytes.subarray(0,8),keyMagic)||!same(await digest(bytes.subarray(0,-32)),bytes.subarray(-32)))throw Error(badKey);
+      const pub=bytes.slice(8,8+publicSize);
+      if(!expected||!same(pub,expected))throw Error(wrongKey);
+      const privateKey=await importRSA(bytes.subarray(8+publicSize,-32),true);
+      // Verify the saved private half actually belongs to this public key.
+      const test=await subtle().generateKey(aes,true,['encrypt']);
+      const wrapped=await subtle().wrapKey('raw',test,await importRSA(pub,false),rsa.name);
+      const back=await subtle().unwrapKey('raw',wrapped,privateKey,rsa.name,aes,false,['decrypt']);
+      const params={name:aes.name,iv:crypto.getRandomValues(new Uint8Array(12))};
+      await subtle().decrypt(params,back,await subtle().encrypt(params,test,keyMagic));
+      return {privateKey,pub}
+    }catch(e){throw Error(e.message===wrongKey?wrongKey:badKey)}
+    finally{bytes.fill(0)}
+  }
+  // Both recipients are bound to the same file prefix or local project ID.
+  // Use Web Crypto for key transport. Only the initial content key is
+  // extractable for wrapping; the returned session key is non-exportable.
+  async function envelope(secret,salt,context,pub,box){
+    const create=!box;
+    if(create&&(!pub||pub.length!==publicSize))throw Error(invalid);
+    if(!create)pub=publicPart(box);
+    const oaep={name:rsa.name,label:joinBytes(context,pub)};
+    const usages=['encrypt','decrypt'];
+    if(typeof secret!=='string'){
+      if(create||!secret?.privateKey||!same(secret.pub,pub))throw Error(wrongKey);
+      try{
+        const key=await subtle().unwrapKey('raw',box.subarray(publicSize,ivAt),secret.privateKey,oaep,aes,false,usages);
+        return {key,box,pub}
+      }catch{throw Error(wrongKey)}
+    }
+    const kek=await derive(secret,salt,create?['wrapKey','unwrapKey']:['unwrapKey']);
+    const params=(prefix,iv)=>({name:aes.name,iv,additionalData:joinBytes(context,prefix),tagLength:128});
+    if(create){
+      const content=await subtle().generateKey(aes,true,usages);
+      const sealed=await subtle().wrapKey('raw',content,await importRSA(pub,false),oaep);
+      const iv=crypto.getRandomValues(new Uint8Array(12)),prefix=joinBytes(pub,sealed);
+      const wrapped=await subtle().wrapKey('raw',content,kek,params(prefix,iv));
+      box=joinBytes(prefix,iv,wrapped)
+    }
+    try{
+      const key=await subtle().unwrapKey('raw',box.subarray(ivAt+12),kek,
+        params(box.subarray(0,ivAt),box.subarray(ivAt,ivAt+12)),aes,false,usages);
+      return {key,box,pub}
+    }catch{throw Error('密码错误或文件已损坏。请检查工程密码。')}
+  }
+  const filePublic=head=>head?.[4]===4?publicPart(head.subarray(headerSize)):null;
   async function inspect(file){
-    const head=new Uint8Array(await file.slice(0,headerSize).arrayBuffer());
+    const head=new Uint8Array(await file.slice(0,headerSize+boxSize).arrayBuffer());
     const view=new DataView(head.buffer);
-    if(head.length<5||view.getUint32(0)!==0x4e474c59||head[4]!==3)return null;
-    if(head.length!==headerSize||head[5]!==1||view.getUint16(6)||
+    if(head.length<5||view.getUint32(0)!==0x4e474c59||![3,4].includes(head[4]))return null;
+    const length=headerSize+(head[4]===4?boxSize:0);
+    if(head.length<length||head[5]!==1||view.getUint16(6)||
        view.getUint32(12,true)!==rounds||view.getUint32(16,true)!==chunk)throw Error(invalid);
     const size=view.getUint32(8,true);
-    if(size<28||size>maxBytes||file.size!==headerSize+size+tag*Math.ceil(size/chunk))throw Error(invalid);
+    if(size<28||size>maxBytes||file.size!==length+size+tag*Math.ceil(size/chunk))throw Error(invalid);
     requireCrypto();
-    return head
+    return head.slice(0,length)
   }
   async function derive(secret,salt,usages){
     const subtle=globalThis.crypto.subtle,bytes=new TextEncoder().encode(normalize(secret));
@@ -3125,21 +3249,31 @@ const projectLock=(()=>{
         base,{name:'AES-GCM',length:256},false,usages)
     }finally{bytes.fill(0)}
   }
-  async function transform(file,head,secret,writing,signal,progress){
+  async function transform(file,head,secret,writing,signal,progress,pub=null){
     const view=new DataView(head.buffer),size=view.getUint32(8,true),count=Math.ceil(size/chunk);
-    const usage=writing?'encrypt':'decrypt',parts=writing?[head]:[];
+    const usage=writing?'encrypt':'decrypt';
     signal?.throwIfAborted();
-    progress('正在根据密码生成密钥…');
-    const key=await derive(secret,head.subarray(20,36),[usage]);
+    progress(typeof secret==='string'?'正在根据密码生成密钥…':'正在验证恢复密钥…');
+    const salt=head.subarray(20,36);
+    let key;
+    if(head[4]===4){
+      const sealed=await envelope(secret,salt,head.subarray(0,headerSize),pub,writing?null:head.subarray(headerSize));
+      key=sealed.key;
+      if(writing)head=joinBytes(head,sealed.box)
+    }else{
+      if(typeof secret!=='string')throw Error(wrongKey);
+      key=await derive(secret,salt,[usage])
+    }
+    const parts=writing?[head]:[];
     for(let i=0;i<count;i++){
       signal?.throwIfAborted();
       progress((writing?'正在加密':'正在解密并验证')+' · '+(i+1)+' / '+count);
       // Each export uses a fresh salt and 96-bit nonce. Increment its last
       // word for each block. The authenticated header fixes size and count.
-      const iv=head.slice(36);
+      const iv=head.slice(36,headerSize);
       new DataView(iv.buffer).setUint32(8,view.getUint32(44)+i);
       const params={name:'AES-GCM',iv,additionalData:head,tagLength:128};
-      const at=writing?i*chunk:headerSize+i*(chunk+tag);
+      const at=writing?i*chunk:head.length+i*(chunk+tag);
       const n=Math.min(chunk,size-i*chunk)+(writing?0:tag);
       const data=await file.slice(at,at+n).arrayBuffer();
       if(data.byteLength!==n)throw Error(invalid);
@@ -3154,16 +3288,16 @@ const projectLock=(()=>{
     signal?.throwIfAborted();
     return new Blob(parts,{type:'application/octet-stream'})
   }
-  async function seal(file,secret,signal,progress=()=>{}){
+  async function seal(file,secret,signal,progress=()=>{},pub=null){
     requireCrypto();
     const problem=passwordError(secret);
     if(problem)throw Error(problem);
     if(file.size<28||file.size>maxBytes)throw Error(invalid);
     const head=new Uint8Array(headerSize),view=new DataView(head.buffer);
-    head.set([78,71,76,89,3,1,0,0]);
+    head.set([78,71,76,89,pub?4:3,1,0,0]);
     view.setUint32(8,file.size,true);view.setUint32(12,rounds,true);view.setUint32(16,chunk,true);
     globalThis.crypto.getRandomValues(head.subarray(20));
-    return transform(file,head,secret,true,signal,progress)
+    return transform(file,head,secret,true,signal,progress,pub)
   }
   async function unlock(file,secret,signal,progress=()=>{}){
     if(!secret||secret.length>1024)throw Error('请输入工程密码。');
@@ -3174,16 +3308,23 @@ const projectLock=(()=>{
     progress('正在校验工程与历史版本…');
     const result=await projectCodec.openProject(plain,signal);
     signal?.throwIfAborted();
-    return result
+    return {...result,recovery:filePublic(head)}
   }
   // Local history has its own independent salt and non-exportable session
   // key. No password, key, file name or plaintext digest goes to IndexedDB.
-  async function localCipher(secret,id,salt){
+  async function localCipher(secret,id,salt,stored=null,pub=null){
     requireCrypto();
     if(!secret||secret.length>1024)throw Error('请输入工程密码。');
     if(!(salt instanceof Uint8Array)||salt.length!==16)throw Error(invalid);
     const utf8=new TextEncoder(),domain=utf8.encode('NoiseGlyph/local/v1/');
-    const key=await derive(secret,new Uint8Array([...domain,...salt]),['encrypt','decrypt']);
+    let key,box=null;
+    if(stored||pub){
+      const prefix=utf8.encode('NoiseGlyph/local/v2/');
+      ({key,box,pub}=await envelope(secret,joinBytes(prefix,salt),joinBytes(prefix,utf8.encode(id),salt),pub,stored))
+    }else{
+      if(typeof secret!=='string')throw Error(wrongKey);
+      key=await derive(secret,joinBytes(domain,salt),['encrypt','decrypt'])
+    }
     // Each block has an independent 96-bit IV. AAD binds its identity,
     // position and total length to the owning project and object.
     async function crypt(blob,ref,write){
@@ -3197,7 +3338,7 @@ const projectLock=(()=>{
         const data=new Uint8Array(await blob.slice(start,start+chunk+(write?0:overhead)).arrayBuffer());
         const iv=write?crypto.getRandomValues(new Uint8Array(12)):data.subarray(0,12);
         const additionalData=utf8.encode(JSON.stringify(['NoiseGlyph/local/v1',id,ref,size,i]));
-        const params={name:'AES-GCM',iv,tagLength:128,additionalData};
+        const params={name:'AES-GCM',iv,tagLength:128,additionalData:box?joinBytes(additionalData,box):additionalData};
         if(write){
           try{parts.push(iv,new Blob([await crypto.subtle.encrypt(params,key,data)]))}
           finally{data.fill(0)}
@@ -3210,11 +3351,11 @@ const projectLock=(()=>{
       }
       return new Blob(parts)
     }
-    return {seal:(b,ref)=>crypt(b,ref,true),open:(b,ref)=>crypt(b,ref,false)}
+    return {pub,box,seal:(b,ref)=>crypt(b,ref,true),open:(b,ref)=>crypt(b,ref,false)}
   }
   // Keep the complete portable payload, including history, in its original
   // byte layout. Do not restore it to the editor or create browser history.
-  async function rotateFile(file,prior,password,confirm,signal,notify){
+  async function rotateFile(file,prior,password,confirm,signal,notify,pub=null){
     if(!prior||prior.length>1024)throw Error('请输入当前工程密码。');
     const head=await inspect(file);
     if(!head)throw Error(invalid);
@@ -3222,13 +3363,14 @@ const projectLock=(()=>{
     const plain=await transform(file,head,prior,false,signal,step(0));
     notify('正在校验原件和全部历史…',1,4);
     await projectCodec.openProject(plain,signal);
-    const copy=await seal(plain,password,signal,step(2));
+    const copy=await seal(plain,password,signal,step(2),pub);
     const verify=await transform(copy,await inspect(copy),confirm,false,signal,step(3));
     if(!await projectCodec.equalFiles(plain,verify,signal))throw Error('验证失败，请重新选择原文件。');
     signal.throwIfAborted();
     return copy
   }
-  return {inspect,seal,unlock,rotateFile,passwordError,supported,unavailable,localCipher}
+  return {inspect,seal,unlock,rotateFile,passwordError,supported,unavailable,localCipher,
+    makeBackup,loadBackup,filePublic,publicPart,identity}
 })();
 
 // Store the same validated editing data as a portable project, but keep one
@@ -3432,7 +3574,7 @@ function versionStore(factory,name,limit=30,secure=null){
     const added=batch.length?await commit(batch):[];
     return {count,id:autosave?added.at(-1):null}
   }
-  return {id:secure?.id,list,load,prepare,commit,importBundle,keyOf:file=>mediaByFile.get(file)?.key||file,
+  return {id:secure?.id,pub:secure?.pub,list,load,prepare,commit,importBundle,keyOf:file=>mediaByFile.get(file)?.key||file,
     database,snapshot,rotate:secure?.rotate}
 }
 
@@ -3481,7 +3623,11 @@ function encryptedHistory(name,archive=null){
   function list(){
     return transaction(false,(projects,objects,done)=>{
       const req=projects.getAll();
-      req.onsuccess=()=>done(req.result.map(({id,saved,rev})=>({id,saved,rev,session,remove})).sort((a,b)=>b.saved-a.saved))
+      req.onsuccess=()=>done(req.result.map(({id,saved,rev,box})=>{
+        let pub=null;
+        if(box)try{pub=projectLock.publicPart(box)}catch{/* a damaged record must not hide others */}
+        return {id,saved,rev,session,remove,pub}
+      }).sort((a,b)=>b.saved-a.saved))
     })
   }
   function update(id,expected,head,add,drop){
@@ -3503,29 +3649,29 @@ function encryptedHistory(name,archive=null){
   }
   function remove({id,rev}){return update(id,rev,null)}
   const label=h=>'index/'+h.rev+'/'+h.saved;
-  async function session(secret,lock=null){
+  async function session(secret,lock=null,pub=null){
     const id=lock?.id||crypto.randomUUID();
     const head=lock?await get(id):null;
     if(lock&&(!head||head.rev!==lock.rev))throw Error(conflict);
     const salt=head?head.salt:crypto.getRandomValues(new Uint8Array(16));
-    const cipher=await projectLock.localCipher(secret,id,salt);
+    const cipher=await projectLock.localCipher(secret,id,salt,head?.box,head?null:pub);
     const manifest=head?JSON.parse(await (await cipher.open(head.index,label(head))).text()):
       {sequence:0,rows:[],media:[]};
     return attach(id,salt,cipher,manifest,head?.rev??null)
   }
   function attach(id,salt,cipher,manifest,rev,cache=new WeakMap()){
     let {sequence,rows}=manifest,media=new Map(manifest.media);
-    const project={id,cache,rotate,list:()=>Promise.resolve(rows.slice().reverse()),load,commit};
-    async function rotate(oldPassword,password,confirm,notify,signal){
+    const project={id,cache,rotate,pub:cipher.pub,list:()=>Promise.resolve(rows.slice().reverse()),load,commit};
+    async function rotate(oldPassword,password,confirm,notify,signal,pub=cipher.pub){
       if(!rev)throw Error('请先保留一个加密版本。');
       const expected=rev,head=await get(id);
       if(head?.rev!==expected)throw Error(conflict);
-      const proof=await projectLock.localCipher(oldPassword,id,head.salt);
+      const proof=await projectLock.localCipher(oldPassword,id,head.salt,head.box);
       const index=JSON.parse(await (await proof.open(head.index,label(head))).text());
       const tokens=new Map(index.media);
       const source={rows:index.rows,sequence:index.sequence,keys:[...tokens.keys()],cache,
         payload:r=>read(r.token,'snapshot'),asset:k=>read(tokens.get(k),'media')};
-      return transfer(id,expected,source,password,confirm,notify,signal)
+      return transfer(id,expected,source,password,confirm,notify,signal,pub)
     }
     async function read(token,kind){
       const blob=token&&await get(id,token);
@@ -3567,6 +3713,7 @@ function encryptedHistory(name,archive=null){
       }
       const index=new Blob([JSON.stringify({sequence:next,rows:recent,media:[...sources]})]);
       const newHead={id,salt,saved:Date.now(),rev:crypto.randomUUID()};
+      if(cipher.box)newHead.box=cipher.box;
       newHead.index=await cipher.seal(index,label(newHead));
       await update(id,expected,newHead,writes,drop);
       rows=recent;media=sources;sequence=next;rev=newHead.rev;
@@ -3592,18 +3739,19 @@ function encryptedHistory(name,archive=null){
       }))await discard()
     })
   }
-  function migrate(source,password,confirm,notify,signal){
-    return transfer(crypto.randomUUID(),null,source,password,confirm,notify,signal)
+  function migrate(source,password,confirm,notify,signal,pub=null){
+    return transfer(crypto.randomUUID(),null,source,password,confirm,notify,signal,pub)
   }
-  async function transfer(id,expected,source,password,confirm,notify,signal){
+  async function transfer(id,expected,source,password,confirm,notify,signal,pub){
     const run=async()=>{
       const mismatch='逐项验证未通过，原记录保持不变。';
       const check=ok=>{if(!ok)throw Error(mismatch)};
       const {rows,keys,sequence,stamp}=source;
       const total=rows.length+keys.length;
       const salt=crypto.getRandomValues(new Uint8Array(16)),rev=crypto.randomUUID();
-      const cipher=await projectLock.localCipher(password,id,salt);
+      const cipher=await projectLock.localCipher(password,id,salt,null,pub);
       const head={id,salt,rev,saved:Date.now()},writes=[],next={sequence,rows:[],media:[]};
+      if(cipher.box)head.box=cipher.box;
       async function add(blob,role){
         signal.throwIfAborted();
         notify('正在加密 '+(writes.length+1)+' / '+total,writes.length,total*2);
@@ -3627,7 +3775,7 @@ function encryptedHistory(name,archive=null){
         });
         check(draft?.head.rev===rev&&draft.head.id===id);
         const saved=draft.head,blocks=new Map(draft.writes);
-        const reader=await projectLock.localCipher(confirm,id,saved.salt);
+        const reader=await projectLock.localCipher(confirm,id,saved.salt,saved.box);
         const text=await (await reader.open(saved.index,label(saved))).text();
         check(text===json&&blocks.size===total&&draft.writes.length===total);
         const verified=JSON.parse(text),assets=new Map();
@@ -3696,6 +3844,86 @@ function encryptedHistory(name,archive=null){
     },!!stamp)
   }
   return {session,list,remove,migrate,discardInterrupted}
+}
+
+// This picker only retains a public recipient. A new key becomes eligible
+// after the user's downloaded copy has been re-opened and tested locally.
+function keyPicker(prefix){
+  const root=byId(prefix);
+  function element(tag,suffix,text=''){
+    const e=document.createElement(tag);
+    e.id=prefix+suffix;e.textContent=text;root.append(e);return e
+  }
+  const title=element('label','Label','离线恢复密钥'),mode=element('select','Mode');
+  title.htmlFor=mode.id;mode.autocomplete='off';
+  const make=element('button','Create','生成并下载密钥');
+  const check=element('button','Verify','选择下载的密钥验证');
+  const input=element('input','Check'),hint=element('div','Hint');
+  input.type='file';input.accept='.ngkey';input.hidden=true;
+  hint.setAttribute('role','status');
+  let inherited=null,issued=null,verified=false,serial=0;
+  function message(text,state=''){
+    hint.textContent=text;hint.dataset.state=state
+  }
+  function refresh(){
+    const fresh=mode.value==='new';
+    make.hidden=!fresh||verified;check.hidden=!fresh||!issued||verified;
+    make.textContent=issued?'重新生成':'生成并下载密钥';
+    if(fresh){
+      if(verified)message('已验证 · '+issued.code+'。请将 .ngkey 与工程分开保管。','ok');
+      else if(issued)message('选择刚下载的 NoiseGlyph-'+issued.code+'.ngkey 验证。私钥只在密钥文件中。');
+      else message('持有密钥的人可重置密码。请单独存放，下载后需选回验证。')
+    }else if(mode.value==='keep'){
+      const request=serial;
+      message('将沿用原恢复密钥。');
+      projectLock.identity(inherited).then(code=>{
+        if(request===serial)message('编号 '+code+' · 持有此密钥的人仍可重置密码。')
+      })
+    }else message(inherited?'本次保存后仅用密码保护。其他副本不受影响。':'仅用密码时，忘记密码将无法恢复。')
+  }
+  function reset(pub=null){
+    serial++;issued=null;verified=false;inherited=pub;input.value='';
+    make.disabled=check.disabled=false;
+    mode.replaceChildren();
+    if(pub)mode.add(new Option('沿用当前恢复密钥','keep'));
+    mode.add(new Option('仅用密码','none'));
+    mode.add(new Option('生成新恢复密钥','new'));
+    mode.selectedIndex=0;refresh()
+  }
+  mode.onchange=()=>{
+    serial++;issued=null;verified=false;make.disabled=check.disabled=false;input.value='';refresh()
+  };
+  make.onclick=async()=>{
+    const request=++serial;
+    issued=null;verified=false;make.disabled=true;check.hidden=true;
+    message('正在本机生成独立密钥…');
+    try{
+      const {blob,pub,code}=await projectLock.makeBackup();
+      if(request!==serial)return;
+      const link=document.createElement('a');
+      link.download='NoiseGlyph-'+code+'.ngkey';
+      const url=URL.createObjectURL(blob);
+      try{link.href=url;link.click()}finally{setTimeout(()=>URL.revokeObjectURL(url),5000)}
+      issued={pub,code};refresh();check.focus()
+    }catch{if(request===serial)message('未能生成密钥。请使用支持 Web Crypto 的浏览器。','error')}
+    finally{if(request===serial)make.disabled=false}
+  };
+  check.onclick=()=>input.click();
+  input.onchange=async()=>{
+    const file=input.files[0];input.value='';
+    if(!file||!issued)return;
+    const request=++serial;
+    make.disabled=check.disabled=true;message('正在验证下载的密钥…');
+    try{
+      await projectLock.loadBackup(file,issued.pub);
+      if(request!==serial)return;
+      verified=true;refresh()
+    }catch(e){if(request===serial)message(e.message,'error')}
+    finally{if(request===serial)make.disabled=check.disabled=false}
+  };
+  reset();
+  return {reset,issue:()=>mode.value==='new'&&!verified?'请先下载并验证恢复密钥，或选择仅用密码。':'',
+    value:()=>mode.value==='keep'?inherited:mode.value==='new'&&verified?issued.pub:null}
 }
 
 const byId=id=>document.getElementById(id);
@@ -5003,12 +5231,15 @@ async function restoreProject(p,beforeApply=null){
   let selected=[],bundle=null,token=0,review=false;
   const panel=$('protection'),lock=$('lockFile'),password=$('projectPassword'),confirm=$('projectConfirm'),show=$('showSecret');
   let encryptedFile=null,unlocked=false,versionOnly=false,localSession=null;
+  const fileKeys=keyPicker('fileKey');
+  let filePub=null;
   const local=$('localLock'),option=$('safeOption');
   function localOption(){
     option.hidden=versionOnly||(reading?!unlocked:(!lock.checked||versions.secure));
     if(option.hidden)return;
     $('localHint').textContent=local.checked?
-      '使用同一密码创建独立的本机记录。下次可在此浏览器输入密码恢复，原有明文记录不变。':
+      (reading?(localSession.pub?'本机记录将沿用此文件的密码和恢复密钥。':'新建的本机记录只使用此文件的密码。'):
+        '使用同一密码和密钥设置创建本机记录。原有明文记录不变。'):
       reading?'只在此标签页临时编辑，关闭或刷新后无法恢复。':
       versions.temporary?'继续临时编辑，不写入本机历史。':'仅加密下载文件。普通自动保存仍为明文。'
   }
@@ -5035,12 +5266,23 @@ async function restoreProject(p,beforeApply=null){
     clearSecrets();
     panel.hidden=false;
     $('rotateFile').hidden=!opening;
+    $('trustRecovery').hidden=$('recoverFile').hidden=!opening||!filePub;
+    $('inheritKey').checked=false;
+    if(opening&&filePub){
+      const current=filePub;
+      $('inheritNote').textContent='';
+      projectLock.identity(current).then(code=>{
+        if(filePub===current)$('inheritNote').textContent='编号 '+code+' · 持有者可重置本机密码。请仅为自己的密钥勾选。'
+      })
+    }
+    $('fileKey').hidden=opening||!lock.checked;
+    fileKeys.reset(opening?null:versions.pub);
     $('lockToggle').hidden=opening;
     $('confirmLabel').hidden=opening;
     $('secretFields').hidden=!opening&&!lock.checked;
     $('secretLabel').textContent=opening?'输入工程密码':'设置密码';
     $('lockHint').textContent=opening?'在本机解密。验证通过后可核对工程内容，再决定是否恢复。':
-      '至少 8 个字符，建议 12 个以上。工具不保存密码，忘记后无法找回。';
+      '至少 8 个字符，建议 12 个以上。工具不保存密码。';
     protectionNote()
   }
   lock.onchange=()=>{
@@ -5053,12 +5295,15 @@ async function restoreProject(p,beforeApply=null){
     e.preventDefault();
     if(!reading&&field===password&&!confirm.value)confirm.focus();else action.click()
   };
-  $('rotateFile').onclick=()=>{
+  function changeCopy(recover){
     if(!encryptedFile||job)return;
-    const file=encryptedFile;
-    finish();versions.changeFile(file)
-  };
-  function askPassword(file){
+    const file=encryptedFile,pub=filePub;
+    finish();versions.changeFile(file,pub,recover)
+  }
+  $('rotateFile').onclick=()=>changeCopy(false);
+  $('recoverFile').onclick=()=>changeCopy(true);
+  function askPassword(file,header){
+    filePub=projectLock.filePublic(header);
     encryptedFile=file;busy(false);setupLock(true);
     $('projectHeading').textContent='解锁加密工程';
     details.textContent='输入密码后才能查看作品、原始素材与历史版本。';
@@ -5078,7 +5323,7 @@ async function restoreProject(p,beforeApply=null){
     try{
       const result=await projectLock.unlock(encryptedFile,secret,job.signal,progress);
       job.signal.throwIfAborted();
-      localSession=await versions.newSession(secret);
+      localSession=await versions.newSession(secret,$('inheritKey').checked?result.recovery:null);
       job.signal.throwIfAborted();unlocked=true;local.checked=true;localOption();
       $('projectHeading').textContent='已解锁 · 核对工程';
       action.textContent='恢复工程';
@@ -5238,7 +5483,7 @@ async function restoreProject(p,beforeApply=null){
     try{
       const header=await projectLock.inspect(file);
       job.signal.throwIfAborted();
-      if(header)askPassword(file);
+      if(header)askPassword(file,header);
       else acceptResult(await projectCodec.openProject(file,job.signal))
     }catch(e){fail(e);cancel.focus()}
   };
@@ -5252,7 +5497,7 @@ async function restoreProject(p,beforeApply=null){
   function finish(){
     box.close();token++;job=pending=bundle=encryptedFile=null;selected=[];
     clearSecrets();lock.checked=unlocked=versionOnly=false;
-    localSession=null;title.value=search.value='';details.textContent='';
+    filePub=localSession=null;fileKeys.reset();title.value=search.value='';details.textContent='';
     $('packList').replaceChildren();$('packContents').replaceChildren();
     if(resume)setPlaying(true)
   }
@@ -5287,8 +5532,9 @@ async function restoreProject(p,beforeApply=null){
         const name=title.value.trim().replace(/\.nglyph$/i,'').replace(/[\x00-\x1f\\/:*?"<>|]/g,'_').replace(/[ .]+$/,'');
         if(!name){busy(false,'请填写工程名称。');title.focus();return}
         const protect=lock.checked,secret=protect?password.value:'';
+        const pub=protect?fileKeys.value():null;
         if(protect){
-          const issue=projectLock.passwordError(secret);
+          const issue=projectLock.passwordError(secret)||fileKeys.issue();
           if(issue){busy(false,issue);password.focus();return}
           if(confirm.value!==secret){busy(false,'两次密码不一致，请重新确认。');confirm.focus();return}
           if(!projectLock.supported()){busy(false,projectLock.unavailable);return}
@@ -5300,9 +5546,9 @@ async function restoreProject(p,beforeApply=null){
         let blob=await projectCodec.pack(p,rows,progress,versions.keyOf,job.signal);
         const activate=protect&&!versionOnly&&!versions.secure&&local.checked;
         const history=activate&&rows.length?(await projectCodec.openProject(blob,job.signal)).bundle:null;
-        if(protect)blob=await projectLock.seal(blob,secret,job.signal,progress);
+        if(protect)blob=await projectLock.seal(blob,secret,job.signal,progress,pub);
         job.signal.throwIfAborted();
-        if(activate)await versions.startSecure(await versions.newSession(secret),p,history,progress);
+        if(activate)await versions.startSecure(await versions.newSession(secret,pub),p,history,progress);
         const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=(protect?'NoiseGlyph-'+Date.now():name)+'.nglyph';
         link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
         if(protect)preferLock=true;
@@ -5837,6 +6083,14 @@ const versions=(()=>{
     const old=$('oldSecret'),next=$('nextSecret'),again=$('repeatSecret');
     const message=$('transferStatus'),bar=$('transferProgress');
     let source=null,changing=false,job=null,finalizing=false,playAfter=false,file=null;
+    const keys=keyPicker('transferKey'),keyInput=$('rescueInput');
+    let recipient=null,resetting=false,localReset=null,selectedKey=null;
+    $('rescueSelect').onclick=()=>keyInput.click();
+    keyInput.onchange=()=>{
+      selectedKey=keyInput.files[0]||null;keyInput.value='';
+      $('rescueName').textContent=selectedKey?'已选择 · '+selectedKey.name:'请选择对应的 .ngkey 文件';
+      report()
+    };
     function clear(){old.value=next.value=again.value=''}
     function report(text='',error=false){
       message.hidden=!text;message.textContent=text;message.dataset.error=String(error)
@@ -5846,19 +6100,24 @@ const versions=(()=>{
       if(last)cancel.disabled=finalizing=true
     }
     function close(){
-      clear();source=job=file=null;box.close();
+      clear();keys.reset();source=job=file=selectedKey=recipient=localReset=null;
+      keyInput.value='';$('rescueName').textContent='';box.close();
       if(playAfter)setPlaying(true);
       playAfter=false
     }
-    async function begin(rotate,download=null){
-      if(busy||box.open||exporting||fontPending||(!download&&(temporary||rotate!==secure)))return;
+    async function begin(rotate,download=null,pub=null,recover=false,request=null){
+      if(busy||box.open||exporting||fontPending||(!download&&!request&&(temporary||rotate!==secure)))return;
+      resetting=recover;localReset=request;selectedKey=null;
+      recipient=(download||request)?pub:rotate?store.pub:null;
+      keys.reset(recipient);
       file=download;
       changing=rotate;clear();source=null;report();finalizing=false;
       playAfter=changing&&playing;
       if(changing){if(editPending)render();setPlaying(false)}
       else viewer.stop();
       $('transferTitle').textContent=changing?'修改本机工程密码':'一键加密迁移';
-      $('oldField').hidden=!changing;
+      $('oldField').hidden=!changing||resetting;
+      $('rescueSource').hidden=!resetting;
       $('transferHelp').textContent=changing?
         '将重新加密当前工程的全部历史和原件。验证成功后旧密码失效。已下载的工程文件仍使用原密码。':
         '把此路径下所有作品的普通历史合并到一个独立加密工程，逐项验证后自动删除对应的本机明文记录。未保存的修改、其他加密工程和磁盘文件不在迁移范围内。';
@@ -5867,6 +6126,22 @@ const versions=(()=>{
       // Hide the password controls until the snapshot is ready. A visible
       // but inert field can silently lose input on a slow database open.
       fields.hidden=!file;go.disabled=fields.inert=true;bar.hidden=true;cancel.disabled=false;
+      if(resetting){
+        if(!recipient)return;
+        $('transferTitle').textContent=file?'用恢复密钥重置文件密码':'用恢复密钥重置本机密码';
+        $('transferScope').textContent='正在读取密钥编号…';
+        const current=recipient;
+        projectLock.identity(current).then(code=>{
+          if(recipient===current)$('transferScope').textContent=(file?'工程文件':'本机工程 '+request.row.id.slice(0,8))+' · 密钥 '+code
+        });
+        $('rescueName').textContent='请选择与编号匹配的 .ngkey 文件';
+        $('transferHelp').textContent=file?
+          '验证密钥和文件中的全部历史后，另存新密码副本。请用新密码打开下载的副本，原文件保持不变。':
+          '验证所有版本与原件后替换本机密码。此操作不改变已下载的工程文件。';
+        go.textContent=file?'重置并下载新副本':'重置密码并恢复';
+        fields.hidden=go.disabled=fields.inert=false;
+        box.showModal();$('rescueSelect').focus();return
+      }
       if(file){
         $('transferTitle').textContent='修改文件密码';
         $('transferScope').textContent='独立副本 · '+(file.size/1048576).toFixed(2)+' MB';
@@ -5914,25 +6189,38 @@ const versions=(()=>{
     };
     go.onclick=async()=>{
       if(job||go.disabled)return;
-      const password=next.value,confirm=again.value,prior=old.value;
-      const issue=(changing&&!prior?'请输入当前工程密码。':'')||projectLock.passwordError(password)||
+      const password=next.value,confirm=again.value,pub=keys.value();
+      let prior=old.value;
+      const issue=(resetting?!selectedKey?'请选择恢复密钥。':'':changing&&!prior?'请输入当前工程密码。':'')||
+        projectLock.passwordError(password)||keys.issue()||
         (password!==confirm?'两次新密码不一致。':'')||
-        (changing&&prior.normalize('NFC')===password.normalize('NFC')?'新密码不能与当前密码相同。':'');
+        (changing&&!resetting&&prior.normalize('NFC')===password.normalize('NFC')?'新密码不能与当前密码相同。':'');
       if(issue){report(issue,true);return}
       clear();go.disabled=fields.inert=true;
       const task=job=new AbortController();
-      progress(changing?'正在验证当前工程密码…':'正在准备加密…',0,1);
+      progress(resetting?'正在验证恢复密钥…':changing?'正在验证当前工程密码…':'正在准备加密…',0,1);
       try{
+        if(resetting){
+          prior=await projectLock.loadBackup(selectedKey,recipient);
+          task.signal.throwIfAborted()
+        }
+        if(localReset){
+          const {row,done}=localReset;
+          const unlocked=await row.session(prior,row);
+          task.signal.throwIfAborted();
+          const restored=await unlocked.rotate(prior,password,confirm,progress,task.signal,pub);
+          close();await done(restored);return
+        }
         if(file){
-          const blob=await projectLock.rotateFile(file,prior,password,confirm,task.signal,progress);
+          const blob=await projectLock.rotateFile(file,prior,password,confirm,task.signal,progress,pub);
           const link=document.createElement('a');
           link.download='NoiseGlyph-'+Date.now()+'.nglyph';link.href=URL.createObjectURL(blob);
           link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
           close();toast('已验证并发起下载 · 原文件仍使用原密码');return
         }
         const result=changing?
-          await store.rotate(prior,password,confirm,progress,task.signal):
-          await migratedDB.migrate(source,password,confirm,progress,task.signal);
+          await store.rotate(prior,password,confirm,progress,task.signal,pub):
+          await migratedDB.migrate(source,password,confirm,progress,task.signal,pub);
         const size=source?.rows.length,latest=source?.rows.at(-1).id,showLast=!started;
         if(changing){
           store=result;close();toast('已修改本机工程密码 · 已下载文件不变');return
@@ -5957,16 +6245,16 @@ const versions=(()=>{
       }catch(e){
         if(task.signal.aborted){close();return}
         bar.hidden=true;cancel.disabled=finalizing=go.disabled=fields.inert=false;
-        report(explain(e),true);(changing?old:next).focus()
+        report(explain(e),true);(resetting?$('rescueSelect'):changing?old:next).focus()
       }finally{job=null}
     }
-    return f=>begin(true,f)
+    return (f,pub,recover,request)=>begin(true,f,pub,recover,request)
   })();
   // Recovery first unlocks just the index. Users can inspect the version
   // list and choose an earlier snapshot before anything touches the editor.
   ;(()=>{
     const box=$('safeDialog'),pick=$('safePick'),revision=$('safeRevision');
-    const first=$('safePassword'),again=$('safeAgain'),accept=$('safeAccept');
+    const first=$('safePassword'),again=$('safeAgain'),accept=$('safeAccept'),localKeys=keyPicker('localKey');
     let mode='unlock',catalog=[],staged=null,working=false,resumePlay=false;
     function message(msg=''){
       $('safeStatus').textContent=msg;$('safeStatus').hidden=!msg
@@ -5976,7 +6264,7 @@ const versions=(()=>{
       for(const id of ['safeAccept','safeRemove','safeCancel','safeNew'])$(id).disabled=v
     }
     function reset(){
-      first.value=again.value='';revision.replaceChildren();staged=null;
+      first.value=again.value='';revision.replaceChildren();staged=null;localKeys.reset();
       $('safeSummary').textContent=''
     }
     function close(){
@@ -5989,11 +6277,12 @@ const versions=(()=>{
       if(!review)reset();
       $('safeHeading').textContent=create?'开启本机加密保存':review?'已解锁 · 选择版本':'恢复本机加密工程';
       $('safeHint').textContent=create?
-        '从当前作品开始独立的加密历史。已有普通记录不会删除或加密。请保管密码，遗忘后无法找回。':
+        '从当前作品开始独立的加密历史。已有普通记录不会删除或加密。':
         review?'默认选中上次写入成功的版本。恢复后可继续编辑、对比和回退。':
         '用创建本机记录时的密码解锁。无需再选原片或下载的工程文件。';
       $('safeProjects').hidden=$('safeRemove').hidden=$('safeNew').hidden=create||review;
-      $('safeEntry').hidden=review;$('safeVerify').hidden=!create;
+      $('safeEntry').hidden=review;$('localKey').hidden=$('safeVerify').hidden=!create;
+      $('recoverLocal').hidden=create||review||!catalog.find(r=>r.id===pick.value)?.pub;
       $('safeVersions').hidden=$('safeSummary').hidden=!review;
       $('safePrompt').textContent=create?'设置工程密码（至少 8 个字符）':'工程密码';
       accept.textContent=create?'开启加密保存':review?'恢复编辑':'解锁';
@@ -6022,7 +6311,23 @@ const versions=(()=>{
     $('safeNew').onclick=()=>view('new');
     $('safeCancel').onclick=close;
     box.oncancel=e=>{e.preventDefault();if(!working)close()};
-    pick.onchange=()=>{first.value='';message();first.focus()};
+    pick.onchange=()=>{first.value='';view('unlock')};
+    async function reviewStore(result,id){
+      staged=result;
+      const records=await staged.list();
+      revision.replaceChildren(...records.map(r=>new Option(badge(r)+' · '+r.title+' · '+stamp(r.time),r.id)));
+      $('safeSummary').textContent=records.length+' 个加密版本 · '+id.slice(0,8);
+      busyDoor(false);view('review')
+    }
+    $('recoverLocal').onclick=()=>{
+      const row=catalog.find(r=>r.id===pick.value);
+      if(working||mode!=='unlock'||!row?.pub)return;
+      first.value='';message();
+      changeFile(null,row.pub,true,{row,done:async result=>{
+        await reviewStore(result,row.id);
+        $('safeHint').textContent='本机密码已重置。选择要恢复的版本，已下载的文件不变。'
+      }})
+    };
     revision.onchange=()=>message();
     $('safeRemove').onclick=async()=>{
       if(working||mode!=='unlock')return;
@@ -6042,7 +6347,7 @@ const versions=(()=>{
       if(working)return;
       const secret=first.value;
       if(mode==='new'){
-        const issue=projectLock.passwordError(secret);
+        const issue=projectLock.passwordError(secret)||localKeys.issue();
         if(issue||secret!==again.value){message(issue||'两次密码不一致。');return}
       }else if(mode==='unlock'&&!secret){message('请输入工程密码。');return}
       first.value=again.value='';
@@ -6051,16 +6356,12 @@ const versions=(()=>{
         if(mode==='new'){
           const p=active();
           if(!p)throw Error('请先准备当前作品，或切到奔马再开启加密保存。');
-          await startSecure(await privateDB.session(secret),p,null,message);
+          await startSecure(await privateDB.session(secret,null,localKeys.value()),p,null,message);
           busyDoor(false);close();return
         }
         if(mode==='unlock'){
           const row=catalog.find(r=>r.id===pick.value);
-          staged=await row.session(secret,row);
-          const records=await staged.list();
-          revision.replaceChildren(...records.map(r=>new Option(badge(r)+' · '+r.title+' · '+stamp(r.time),r.id)));
-          $('safeSummary').textContent=records.length+' 个加密版本 · '+row.id.slice(0,8);
-          busyDoor(false);view('review');return
+          await reviewStore(await row.session(secret,row),row.id);return
         }
         const id=+revision.value,p=await staged.load(id);
         await flush();
@@ -6092,7 +6393,7 @@ const versions=(()=>{
     }catch(e){throw Error(explain(e)+' 可取消勾选，仅打开当前作品。')}
   }
   return {note,flush,clip,paint,portableRows,importHistory,startTemporary,startSecure,changeFile,
-    newSession:secret=>privateDB.session(secret),get secure(){return secure},keyOf:f=>vault().keyOf(f),
+    newSession:(secret,pub)=>privateDB.session(secret,null,pub),get pub(){return store?.pub},get secure(){return secure},keyOf:f=>vault().keyOf(f),
     downloaded(){dirty=false},get temporary(){return temporary},get enabled(){return enabled}}
 })();
 

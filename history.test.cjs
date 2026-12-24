@@ -98,6 +98,200 @@ async function test(){
     await click('vRestore');await click('vYes')
     await el('versions').waitFor({state:'hidden'})
   }
+  async function testRecovery(){
+    const secret=()=>require('node:crypto').randomUUID()
+    const first=secret(),second=secret(),third=secret()
+    // Keep secrets, keys and project files out of the results directory.
+    const key=join(dir,'initial.ngkey'),replacement=join(dir,'replacement.ngkey')
+    const file=join(dir,'original.nglyph'),copy=join(dir,'copy.nglyph')
+    const hidden=id=>el(id).waitFor({state:'hidden'})
+    const contains=(id,t)=>el(id).filter({hasText:t}).waitFor({state:'visible'})
+    const done=()=>hidden('projectDialog')
+    async function save(id,path){
+      const [d]=await Promise.all([page.waitForEvent('download',{timeout:60000}),click(id)])
+      await d.saveAs(path)
+    }
+    async function generate(id,path){
+      await el(id+'Mode').selectOption('new')
+      await save(id+'Create',path)
+      await visible(id+'Verify')
+      if(id==='fileKey'){
+        if(out!==dir)await el('projectDialog').screenshot({path:join(out,'recovery-key.png')})
+        await el(id+'Check').setInputFiles({name:'incomplete.ngkey',mimeType:'application/octet-stream',
+          buffer:readFileSync(path).subarray(0,200)})
+        await visible(id+'Hint[data-state=error]')
+      }
+      await el(id+'Check').setInputFiles(path);await visible(id+'Hint[data-state=ok]')
+    }
+    async function pick(path){
+      await el('projectFile').setInputFiles(path);await enabled('projectAction')
+    }
+    async function reset(path,next){
+      await el('rescueInput').setInputFiles(path)
+      await el('nextSecret').fill(next);await el('repeatSecret').fill(next)
+    }
+    async function reject(path,next){
+      await reset(path,next);await click('transferGo')
+      await visible('transferStatus[data-error=true]')
+      assert.equal(await el('safeRevision option').count(),0)
+      assert.equal(await el('nextSecret').inputValue(),'')
+      return await text('transferStatus')
+    }
+    async function resume(){
+      await click('safeAccept');await hidden('safeDialog');await visible('safeLock');await visible('editClip')
+    }
+    async function unlock(password,wrong=null){
+      await click('safeResume');await enabled('safeAccept')
+      if(wrong){
+        await el('safePassword').fill(wrong);await click('safeAccept');await contains('safeStatus',/密码错误/)
+        assert.equal(await el('safeRevision option').count(),0)
+      }
+      await el('safePassword').fill(password);await click('safeAccept');await visible('safeRevision')
+      await resume()
+    }
+    async function layout(id){
+      for(const width of [320,390,768,1440]){
+        await page.setViewportSize({width,height:width===1440?980:670})
+        assert.ok(await el(id).evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+      }
+    }
+    async function encryptedRows(){
+      return page.evaluate(async()=>{
+        const result=q=>new Promise((resolve,reject)=>{
+          q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)
+        })
+        const db=await result(indexedDB.open('NoiseGlyph.locked.v1:'+location.pathname))
+        const rows=await result(db.transaction('projects').objectStore('projects').getAll())
+        db.close()
+        if(rows.length!==1)throw Error('Unexpected project count')
+        const {id,rev,box}=rows[0]
+        return {id,rev,box:box&&Array.from(box),fields:Object.keys(rows[0]).sort()}
+      })
+    }
+    await launch()
+    await pick(join(__dirname,'crossing-history.nglyph'));await click('projectAction');await done();await state()
+    const original=await download('export','before.mp4')
+    await click('projectSave');await click('packPicker summary')
+    for(const label of ['双鱼原版','保存修正'])
+      await el('packList').locator('label').filter({hasText:label}).first().locator('input').check()
+    await click('packPicker summary');await click('lockFile')
+    await generate('fileKey',key);await layout('projectDialog')
+    await el('projectPassword').fill(first);await el('projectConfirm').fill(first)
+    await save('projectAction',file);await done();await visible('safeLock');await state()
+    const bytes=readFileSync(file)
+    assert.equal(bytes[4],4)
+    assert.ok(!bytes.includes(readFileSync(key).subarray(-96,-32)))
+    await click('down');await el('size').press('End');await click('swatches [data-style="classic"]')
+    await state()
+    const modified=await download('export','modified.mp4')
+    assert.ok(!original.equals(modified))
+    console.log('PASS verified key enrollment, protected archive and local autosave')
+    const head=await encryptedRows()
+    assert.deepEqual(head.fields,['box','id','index','rev','salt','saved'])
+    assert.equal(head.box.length,866)
+    assert.ok(Buffer.from(head.box).subarray(0,422).equals(bytes.subarray(48,470)))
+    assert.ok(!Buffer.from(head.box).equals(bytes.subarray(48,914)))
+    await interrupt('safeResume')
+    await click('safeResume');await visible('recoverLocal');await click('recoverLocal')
+    await contains('transferScope',/密钥 [A-F0-9]{12}/)
+    await layout('transferDialog')
+    if(out!==dir)await el('transferDialog').screenshot({path:join(out,'reset-password.png')})
+    assert.equal(await el('transferKeyMode').inputValue(),'keep')
+    await reject({name:'damaged.ngkey',mimeType:'application/octet-stream',buffer:readFileSync(key).subarray(0,900)},second)
+    await page.evaluate(()=>{
+      const put=IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put=function(...args){
+        if(this.name==='projects'){
+          IDBObjectStore.prototype.put=put
+          throw new DOMException('test','QuotaExceededError')
+        }
+        return put.apply(this,args)
+      }
+    })
+    assert.match(await reject(key,second),/空间不足/)
+    assert.deepEqual(await encryptedRows(),head)
+    await reset(key,second);await click('transferGo');await hidden('transferDialog');await visible('safeRevision')
+    assert.ok(await el('safeRevision option').count()>=4)
+    assert.match(await text('safeRevision'),/双鱼原版/)
+    await resume()
+    const updated=await encryptedRows()
+    assert.equal(updated.id,head.id);assert.notEqual(updated.rev,head.rev)
+    assert.deepEqual(updated.box.slice(0,422),head.box.slice(0,422))
+    assert.notDeepEqual(updated.box.slice(422),head.box.slice(422))
+    assert.ok(modified.equals(await download('export','local.mp4')))
+    await click('safeLock');await unlock(second,first)
+    await click('projectSave');await visible('fileKeyMode')
+    assert.equal(await el('fileKeyMode').inputValue(),'keep')
+    await click('projectCancel')
+    await history();await choose('保存修正');await choose('双鱼原版');await click('vClose')
+    console.log('PASS local key reset after crash, damaged key, atomic quota abort, old password rejected, exact MP4')
+    await ctx.close()
+    await launch('portable-recovery',process.argv.includes('--firefox')?require('playwright').firefox:chromium)
+    await pick(file);await click('recoverFile')
+    await generate('transferKey',replacement)
+    assert.match(await reject(replacement,third),/密钥/)
+    await reset(key,third);await save('transferGo',copy);await hidden('transferDialog')
+    assert.ok(bytes.equals(readFileSync(file)))
+    await pick(copy);await click('recoverFile')
+    assert.match(await reject(key,third),/密钥/)
+    await click('transferCancel')
+    await pick(copy);await el('projectPassword').fill(first);await click('projectAction')
+    await contains('projectStatus',/密码错误/)
+    assert.equal(await el('inheritKey').isChecked(),false)
+    await el('inheritKey').check()
+    await el('projectPassword').fill(third);await click('projectAction');await visible('safeOption')
+    assert.equal(await el('packContents .packItem').count(),2)
+    await click('projectAction');await done();await visible('safeLock')
+    await click('safeLock');await click('safeResume');await click('recoverLocal')
+    await reset(replacement,second);await click('transferGo');await visible('safeRevision')
+    assert.ok(await el('safeRevision option').count()>=3)
+    await resume();await history();await choose('保存修正');await choose('双鱼原版');await click('vClose')
+    console.log('PASS portable reset, wrong key, replacement, unchanged source, both revisions, inherited key')
+    await ctx.close();await launch('file-check')
+    await pick(copy);await el('projectPassword').fill(third);await click('projectAction');await visible('safeOption')
+    await click('projectAction');await done();await visible('safeLock');await visible('editClip')
+    assert.equal((await encryptedRows()).box,undefined) // Shared file, no consent to inherit.
+    assert.ok(original.equals(await download('export','file.mp4')))
+    await audit('file',()=>unlock(third))
+    await ctx.close();await launch();await unlock(second)
+    await audit('local',()=>unlock(second))
+    // Local-only enrollment, removing a key, and upgrading an old v3 archive.
+    await ctx.close();await launch('new-project')
+    await click('quickSafe');await visible('localKeyMode')
+    await layout('safeDialog');await generate('localKey',key)
+    await el('safePassword').fill(first);await el('safeAgain').fill(first);await click('safeAccept')
+    await visible('safeLock');await click('safeLock');await click('safeResume');await click('recoverLocal')
+    await reset(key,second);await el('transferKeyMode').selectOption('none')
+    await click('transferGo');await visible('safeRevision')
+    assert.equal((await encryptedRows()).box,undefined)
+    await click('safeCancel');await click('safeResume');await enabled('safeAccept')
+    assert.equal(await el('recoverLocal').isVisible(),false)
+    await click('safeCancel')
+    await pick(join(__dirname,'crossing-locked.nglyph'))
+    assert.equal(await el('recoverFile').isVisible(),false)
+    await click('rotateFile');await generate('transferKey',replacement)
+    await el('oldSecret').fill('NoiseGlyph-Demo')
+    await el('nextSecret').fill(second);await el('repeatSecret').fill(second)
+    await save('transferGo',copy);await hidden('transferDialog')
+    await pick(copy);await click('recoverFile');await reset(replacement,third)
+    await save('transferGo',file);await hidden('transferDialog')
+    await pick(file);await el('projectPassword').fill(third);await click('projectAction');await visible('safeOption')
+    assert.equal(await el('packContents .packItem').count(),2)
+    console.log('PASS local-only enrollment, key removal, v3 upgrade and v4 reset')
+    await ctx.close();await launch('migration-with-key')
+    await pick(join(__dirname,'crossing-history.nglyph'));await click('projectAction');await done();await state()
+    await history();await click('migratePlain');await enabled('transferGo')
+    await generate('transferKey',key)
+    await el('nextSecret').fill(first);await el('repeatSecret').fill(first)
+    await click('transferGo');await hidden('transferDialog');await visible('safeLock')
+    await click('safeLock');await click('safeResume');await click('recoverLocal')
+    await reset(key,second);await click('transferGo');await visible('safeRevision')
+    assert.match(await text('safeRevision'),/双鱼原版/)
+    await resume();await history();await choose('保存修正');await click('vClose')
+    console.log('PASS migration with a recovery key, history intact after reset')
+    assert.equal(workers,0);assert.deepEqual(errors,[]);assert.deepEqual(requests,[])
+    console.log('PASS offline, no worker, no network, byte-identical portable and local MP4s')
+  }
   async function testMigration(){
     const secret=()=>require('node:crypto').randomUUID()
     const first=secret(),second='新的密钥 '+secret(),note='私有底稿',mark='切换前的双鱼'
@@ -859,6 +1053,7 @@ async function test(){
     console.log('PASS offline, zero tracking workers, zero network requests')
   }
   try{
+    if(process.argv.includes('--recovery'))return await testRecovery()
     if(process.argv.includes('--migrate'))return await testMigration()
     if(process.argv.includes('--vault'))return await testVault()
     if(process.argv.includes('--protected'))return await testProtected()
