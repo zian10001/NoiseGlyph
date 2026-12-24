@@ -23,9 +23,9 @@ async function test(){
   const enabled=id=>visible(id+':not(:disabled)')
   const state=()=>visible('vState[data-state=ok]')
   const shot=async name=>{if(out!==dir)await page.screenshot({path:join(out,name+'.png')})}
-  async function launch(){
-    ctx=await chromium.launchPersistentContext(join(dir,'profile'),{
-      executablePath:process.env.CHROMIUM_PATH||undefined,offline:true,
+  async function launch(profile='profile',engine=chromium){
+    ctx=await engine.launchPersistentContext(join(dir,profile),{
+      executablePath:engine===chromium?process.env.CHROMIUM_PATH||undefined:undefined,offline:true,
       acceptDownloads:true,timezoneId:'Asia/Shanghai',viewport:{width:1440,height:980},reducedMotion:'reduce'
     })
     page=ctx.pages()[0]||await ctx.newPage()
@@ -97,7 +97,186 @@ async function test(){
     await click('vRestore');await click('vYes')
     await el('versions').waitFor({state:'hidden'})
   }
+  async function testPortable(){
+    const pack=join(out,'crossing-history.nglyph')
+    const pick=label=>el('packList').locator('label').filter({hasText:label}).first().locator('input')
+    async function save(name){
+      await click('projectSave')
+      await el('projectTitle').fill('双鱼试验')
+      const data=await download('projectAction',name+'.nglyph')
+      assert.equal(data[4],1)
+      await state()
+      return data
+    }
+    async function open(file){
+      await el('projectFile').setInputFiles(file)
+      await enabled('projectAction')
+    }
+    async function accept(){
+      await click('projectAction');await el('projectDialog').waitFor({state:'hidden'});await visible('vState:not([data-state=busy])')
+    }
+    async function keep(name){
+      await el('vTitle').fill(name);await click('vKeep');await enabled('vRestore')
+    }
+    async function fresh(name,engine=chromium){
+      await ctx.close()
+      await launch(name,engine)
+      assert.equal(await el('recoverBar').isVisible(),false)
+    }
+    async function sizes(){
+      for(const width of [320,390,768]){
+        await page.setViewportSize({width,height:820})
+        assert.ok(await el('projectDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1),'Overflow at '+width)
+        if(width===390)await shot('mobile-'+(await el('packImport').isVisible()?'import':'selection'))
+      }
+      await page.setViewportSize({width:1440,height:980})
+    }
+    await launch()
+    await click('vOpen');await enabled('vKeep');await keep('不带走的作品');await click('vClose')
+    await open(input);await accept()
+    rmSync(input)
+    const base=await download('export','before-base.mp4')
+    await history();await keep('双鱼原版');await click('vClose')
+    const v1=await save('original')
+    await click('editClip');await enabled('fixOpen');await click('fixOpen')
+    await enabled('fixRemove');await click('fixRemove')
+    await enabled('fixSave');await click('fixSave');await enabled('clipApply')
+    await click('clipApply');await state()
+    const v2=await save('no-brush')
+    await history();await choose('双鱼原版');await restore()
+    await click('up');await el('size').press('Home');await click('swatches [data-style="counter"]')
+    await state()
+    const variant=await download('export','before-current.mp4')
+    assert.ok(!variant.equals(base))
+    const v3=await save('current')
+    await click('projectSave');await click('packPicker summary')
+    await pick('不带走的作品').waitFor()
+    assert.equal(await el('packList input:checked').count(),0)
+    await el('packSearch').fill('双鱼原版')
+    await click('packNamed')
+    assert.equal(await el('packList input:checked').count(),1)
+    await click('packClear')
+    assert.equal(await el('packList input:checked').count(),0)
+    await pick('双鱼原版').check()
+    await el('packSearch').fill('保存修正')
+    assert.match(await text('packTip'),/1 条隐藏/)
+    await pick('保存修正').check()
+    await el('packSearch').fill('')
+    assert.equal(await el('packList input:checked').count(),2)
+    await click('packReview')
+    assert.equal(await el('packList label:visible').count(),2)
+    await sizes();await shot('selection')
+    if(out!==dir)await el('projectDialog').screenshot({path:join(out,'picker.png')})
+    const bytes=await download('projectAction','crossing-history.nglyph')
+    const separate=v1.length+v2.length+v3.length
+    console.log('Three standalone files',v1.length,v2.length,v3.length,'sum',separate,'bundle',bytes.length)
+    assert.equal(bytes[4],2)
+    assert.ok(bytes.length<separate*.5)
+    const src=readFileSync(join(__dirname,'crossing.mp4'))
+    assert.equal(bytes.indexOf(src),bytes.length-src.length-4)
+    assert.equal(bytes.indexOf(src),bytes.lastIndexOf(src))
+    const raw=require('node:zlib').gunzipSync(bytes.subarray(24,24+bytes.readUInt32LE(12)))
+    const m=JSON.parse(raw.subarray(0,bytes.readUInt32LE(8)))
+    assert.equal(m.media.length,1)
+    assert.deepEqual(m.entries.slice(1).map(r=>[r.label,r.keep]),[['双鱼原版',true],['保存修正',false]])
+    assert.doesNotMatch(JSON.stringify(m),/不带走的作品/)
+    assert.deepEqual(m.entries[0].refs,m.entries[1].refs)
+    assert.deepEqual(m.entries[0].refs.slice(0,72),m.entries[2].refs.slice(0,72))
+    console.log('Binary planes',m.sizes.length,'references',m.entries.reduce((s,r)=>s+r.refs.length,0))
+    await fresh('new-device')
+    const bad=Buffer.from(bytes);bad[bad.length-7]^=1
+    await el('projectFile').setInputFiles({name:'bad.nglyph',mimeType:'application/octet-stream',buffer:bad})
+    await page.waitForFunction(()=>document.querySelector('#projectStatus').textContent.includes('校验失败'))
+    assert.equal(await el('projectAction').isVisible(),false)
+    await click('projectCancel')
+    await open(pack)
+    // Abort the asynchronous preparation before the first database write.
+    await page.evaluate(()=>{
+      document.querySelector('#projectAction').click()
+      document.querySelector('#projectCancel').click()
+    })
+    await el('projectDialog').waitFor({state:'hidden'})
+    assert.equal(await el('editClip').isVisible(),false)
+    await open(pack);await sizes()
+    assert.equal(await el('packContents .packItem').count(),2)
+    await shot('import')
+    if(out!==dir)await el('projectDialog').screenshot({path:join(out,'importer.png')})
+    await click('projectCancel')
+    await open(pack);await accept()
+    assert.equal(await el('size').inputValue(),'55')
+    assert.ok(variant.equals(await download('export','imported.mp4')))
+    await audit('imported')
+    await history()
+    assert.equal(await el('vList button').count(),3)
+    assert.doesNotMatch(await text('vList'),/不带走的作品/)
+    await choose('保存修正')
+    await page.waitForFunction(()=>document.querySelector('#vInfoB').textContent.includes('0 处修正'))
+    await choose('双鱼原版');await click('vDiff');await el('vSeek').press('End')
+    assert.match(await text('vInfoB'),/1 处修正/)
+    assert.match(await text('vPixels'),/[1-9]\d* 格/)
+    assert.equal(await text('vTime'),'240 / 240')
+    await shot('cross-profile-diff')
+    await restore()
+    assert.ok(base.equals(await download('export','rollback.mp4')))
+    await audit('rollback')
+    await history();await choose('回退前');await restore()
+    assert.ok(variant.equals(await download('export','undo-rollback.mp4')))
+    await open(pack);await accept();await history()
+    assert.equal(await el('vList button').filter({hasText:'导入 ·'}).count(),2)
+    await click('vClose')
+    await page.reload();await visible('recoverNow');await click('recoverNow');await visible('editClip')
+    await click('editClip');await enabled('fixOpen');await click('fixOpen');await enabled('fixRemove')
+    await click('fixRemove');await enabled('fixSave');await click('fixSave');await enabled('clipApply')
+    await click('clipApply');await state();await history();await choose('双鱼原版')
+    assert.match(await text('vInfoA'),/0 处修正/)
+    assert.match(await text('vInfoB'),/1 处修正/)
+    await click('vClose')
+    console.log('PASS isolated profile, 240-frame comparison, byte-identical export, rollback, undo, re-import and independent edits')
+    await fresh('failure')
+    await click('vOpen');await enabled('vKeep');await keep('本机版本')
+    await click('autoKeep');await click('vClose')
+    await open(pack)
+    await page.evaluate(()=>{
+      let calls=0
+      const add=IDBObjectStore.prototype.add
+      IDBObjectStore.prototype.add=function(...args){
+        if(++calls===2){
+          IDBObjectStore.prototype.add=add
+          throw new DOMException('Test quota','QuotaExceededError')
+        }
+        return add.apply(this,args)
+      }
+    })
+    await click('projectAction')
+    await page.waitForFunction(()=>document.querySelector('#projectStatus').textContent.includes('空间不足'))
+    assert.equal(await el('editClip').isVisible(),false)
+    await click('packInclude');await accept()
+    await visible('editClip');await history()
+    assert.equal(await el('vList button').count(),1)
+    assert.match(await text('vList'),/本机版本/)
+    await click('vClose');await open(pack);await accept();await history()
+    assert.equal(await el('vList button').count(),3)
+    assert.match(await text('vList'),/本机版本/)
+    await click('vClose')
+    console.log('PASS transaction failure on second insert, local history preserved, current only, autosave off')
+    if(process.argv.includes('--firefox')){
+      await fresh('firefox',require('playwright').firefox)
+      await open(pack);await accept();await history();await choose('双鱼原版');await click('vDiff')
+      assert.match(await text('vPixels'),/[1-9]\d* 格/)
+      await restore()
+      assert.equal(await el('size').inputValue(),'105')
+      assert.ok(base.equals(await download('export','firefox-rollback.mp4')))
+      await click('down');await el('size').press('Home');await state()
+      await page.reload();await visible('recoverNow');await click('recoverNow');await visible('editClip')
+      assert.equal(await el('size').inputValue(),'55')
+      console.log('PASS Chromium → Firefox, compare, restore, re-export, edit and restart')
+    }
+    assert.equal(workers,0)
+    assert.deepEqual(requests,[]);assert.deepEqual(errors,[])
+    console.log('PASS offline, zero tracking workers, zero network requests')
+  }
   try{
+    if(process.argv.includes('--portable'))return await testPortable()
     await launch()
     await el('projectFile').setInputFiles(input)
     await enabled('projectAction');await click('projectAction');await state()
@@ -245,7 +424,7 @@ async function test(){
   }catch(e){
     if(page&&!page.isClosed()){
       await shot('failed')
-      for(const k of ['vState','vNotice','vInfoA','vInfoB','recoverText','clipMessage']){
+      for(const k of ['vState','vNotice','vInfoA','vInfoB','recoverText','clipMessage','projectStatus','packTip']){
         console.log(k,(await text(k).catch(()=>''))?.slice(0,145))
       }
     }

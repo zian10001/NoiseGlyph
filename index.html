@@ -365,6 +365,27 @@ select:focus{outline:2px solid #afbdff}
 .projectBar .guide{background:white;border:1px solid #dfe4f0;gap:7px;padding:0 13px;height:36px;white-space:nowrap}
 #projectSave{color:#284eda;background:#e8edff;border-color:#dbe3ff}
 .projectBar .guide:hover,#projectSave:hover{border-color:var(--blue)}
+#projectDialog{max-width:min(580px,93vw)}
+#projectDialog #projectInfo{margin-bottom:10px}
+#projectDialog #projectNote{margin:13px 0 0}
+#packTools button:disabled{color:var(--muted);opacity:.65}
+#packTools button[aria-pressed=true]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
+#packPicker,#packImport{margin-top:16px;border:1px solid var(--hair);border-radius:12px;font-size:14px;line-height:1.5;overflow:hidden}
+#packPicker summary,#packImport>label{cursor:pointer;font-weight:650;padding:12px 14px;background:#f7f9fd}
+#packCount{color:var(--blue);font-size:13px;float:right}
+#packTools,#packImport>label,.packItem{display:flex;align-items:center;gap:12px}
+#packTools{padding:10px 12px 0;flex-wrap:wrap}
+#packTools input{font:inherit;padding:7px 9px;border-radius:7px;border:1px solid #cfd5e3;flex:1;min-width:min(140px,100%)}
+#packTools button{color:var(--blue);font-size:13px;min-height:32px}
+#packPicker small,#packImport small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+#packTip,#packStats{padding:8px 14px}
+.packList{max-height:min(228px,29dvh);overflow:auto;overscroll-behavior:contain}
+.packItem{border-top:1px solid var(--hair);padding:9px 14px;overflow-wrap:anywhere}
+label.packItem{cursor:pointer}
+label.packItem:hover,.packItem:has(:checked){background:#f0f5ff}
+#projectDialog [type=checkbox]{accent-color:var(--blue);height:16px;width:16px;flex:none;margin:0}
+#projectDialog .tuneActions{flex-wrap:wrap;gap:10px}
+@media(max-width:440px){#projectDialog{padding:17px}#packTools input{flex-basis:100%}#packPicker summary{padding:12px 10px}}
 #projectDialog h2{margin:0 0 12px}
 #projectInfo,#projectNote,#projectStatus{font-size:14px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-line}
 #projectInfo{color:var(--muted)}
@@ -851,7 +872,7 @@ select:focus{outline:2px solid #afbdff}
     <div class="vLine"><h3>保存记录</h3><button id="vClear">清空历史</button></div>
     <div id="vList" aria-label="点击记录切换 B 版本"></div>
   </aside>
-  <footer>仅保存在此浏览器的当前页面路径下，包含完整素材，未加密。自动保留最近 30 个版本，命名版本单独保留。清除浏览器数据、移动 HTML 或退出无痕模式可能无法找回，请定期下载工程。</footer>
+  <footer>仅保存在此浏览器的当前页面路径下，包含完整素材，未加密。自动保留最近 30 个版本，命名和导入版本单独保留。清除浏览器数据、移动 HTML 或退出无痕模式可能无法找回，请定期下载工程。</footer>
 </dialog>
 <dialog id="vConfirm" aria-labelledby="vQuestion">
   <h2 id="vQuestion"></h2><p id="vExplain"></p>
@@ -861,6 +882,22 @@ select:focus{outline:2px solid #afbdff}
   <h2 id="projectHeading">本地工程</h2>
   <p id="projectInfo"></p>
   <label id="projectField">工程名称<span><input id="projectTitle" type="text" maxlength="80" autocomplete="off">.nglyph</span></label>
+  <details id="packPicker" hidden>
+    <summary><span id="packCount" aria-live="polite"></span>附带历史版本</summary>
+    <div id="packTools">
+      <input id="packSearch" type="search" aria-label="查找版本或作品" placeholder="查找版本或作品">
+      <button id="packNamed">选中可见星标</button>
+      <button id="packReview" aria-pressed="false">只看已选</button>
+      <button id="packClear">清空选择</button>
+    </div>
+    <small id="packTip" role="status"></small>
+    <div class="packList" id="packList"></div>
+  </details>
+  <section id="packImport" hidden>
+    <label><input type="checkbox" id="packInclude"><span id="packLabel"></span></label>
+    <small id="packStats"></small>
+    <div class="packList" id="packContents"></div>
+  </section>
   <p id="projectNote" hidden></p>
   <p id="projectStatus" role="status" hidden></p>
   <div class="tuneActions"><button class="guide" id="projectCancel">取消</button><button class="export" id="projectAction">下载工程</button></div>
@@ -884,6 +921,7 @@ select:focus{outline:2px solid #afbdff}
 <h3>播放与暂停</h3><p>前景与背景具有不同的运动方式。点击画面或按空格暂停，用左右方向键逐帧检查。点击「查看结果」，能定位到前景与背景风险最高的那一帧。预览循环播放，导出始终从第 1 帧开始。</p>
 <h3>本机自动保存</h3><p>修改后约半秒写入历史版本，确认看到「已自动保存」后再关闭页面。原片和编辑记录保存在当前浏览器中，未加密。重新打开同一路径的 HTML，选择「恢复上次编辑」。清除浏览器数据、移动文件或退出无痕模式可能导致记录无法找回。</p>
 <h3>历史版本</h3><p>点击「历史版本」可暂停自动保存、清理记录或为当前作品命名留档。选 A 和 B 可同步播放，查看噪点、轮廓或两者的轮廓差异。恢复 B 前会提示是否备份。请定期下载工程。</p>
+<h3>携带历史换设备</h3><p>在「保存工程 → 附带历史版本」勾选要带走的记录。列表包含本机其他作品，默认不选。带历史的工程需要新版工具，包含完整原件和字体，未加密。在另一台电脑用新版 HTML 打开，勾选「一并导入」后到历史版本对比或回退。已导入的记录会长期保留，可手动删除。重新下载时需再次勾选。</p>
 <h3>保存与恢复</h3><p>点击「保存工程」或按 Ctrl+S 下载当前作品。用「打开工程」或 Ctrl+O 选择 .nglyph 文件，核对后恢复。动画可直接预览和导出，也可从「调整轮廓与选段」继续纠错。更改选段、播放方式或提取模式会重置跟踪。工程含完整素材，请妥善保管。</p>
 <h3>字体与风格</h3><p>可导入本地 TTF、OTF、WOFF、WOFF2 文件，可随当前文字工程保存。缺字会尝试使用系统字体，请在蓝色区域核对字形。阿拉伯文和希伯来文支持右起排版。像素方块固定使用 8 px 颗粒，适合粗体，长句建议分行。</p><h3>微信自动调参</h3><p>选择是否跨风格比较。默认保留输入和字体，比较尺寸、字重、颗粒、方向和随机噪点。按「应用所选方案」后才能影响导出。浏览器若无法编码 H.264，将仅检查原始帧。小于 1× 仅表示未触发统计阈值。</p><h3>导出与分享</h3><p>直接生成无声 H.264 视频，1280 × 720、30 帧/秒、8 秒。码率随字形略有浮动。建议直接分享原文件，平台转码、画面插帧可能影响效果。</p>
 <h3>回传标定</h3><p>用同一条标准测试片比较两种运动和两种颗粒。一次导入可得到四组数据。校准与当前文案无关。应用推荐后请再检查自己的成片。</p>
@@ -2521,16 +2559,20 @@ const projectCodec=(()=>{
   function check(value,msg='工程内容无效，请检查文件是否完整。'){
     if(!value)throw Error(msg)
   }
-  async function checksum(blob){
+  async function checksum(blob,signal){
     let c=0xffffffff;
     const reader=blob.stream().getReader();
     try{
       for(;;){
         const {value,done}=await reader.read();
+        signal?.throwIfAborted();
         if(done)break;
         for(const b of value)c=(c>>>8)^crcTable[(c^b)&255]
       }
-    }finally{reader.releaseLock()}
+    }finally{
+      if(signal?.aborted)await reader.cancel().catch(()=>{});
+      reader.releaseLock()
+    }
     return (c^0xffffffff)>>>0
   }
   function number(v,min,max){check(Number.isFinite(v)&&v>=min&&v<=max);return v}
@@ -2681,25 +2723,46 @@ const projectCodec=(()=>{
       parts.push(a)
     }
     const meta=transfer(p,source,put,true,!!mediaKey);
-    if(source){
-      check(source.size>0&&source.size<=sourceLimit);
-      const type=safeType(source.type)?string(source.type,255):'';
-      meta.file={name:validateName(source.name),type,modified:int(source.lastModified,-8640000000000000,8640000000000000)}
-    }
+    if(source)meta.file=fileInfo(source);
     if(mediaKey)meta.local={key:mediaKey,size:source.size};
     const embedded=mediaKey?null:source;
     const json=new TextEncoder().encode(JSON.stringify(meta)),planes=new Blob(parts);
     check(json.length<=metaLimit&&planes.size<=planeLimit,'工程编辑数据过大。');
     const zip=planes.size>0&&typeof CompressionStream!=='undefined';
     const data=zip?await new Response(planes.stream().pipeThrough(new CompressionStream('gzip'))).blob():planes;
+    return envelope(1,zip,[json.length,data.size,planes.size,embedded?.size||0],[json,data,embedded||''])
+  }
+  function fileInfo(source){
+    check(source.size>0&&source.size<=sourceLimit);
+    const type=safeType(source.type)?string(source.type,255):'';
+    return {name:validateName(source.name),type,modified:int(source.lastModified,-8640000000000000,8640000000000000)}
+  }
+  function readFile(info,blob){
+    const name=validateName(info.name),type=string(info.type,255);
+    check(!type||safeType(type));
+    return new File([blob],name,{type,lastModified:int(info.modified,-8640000000000000,8640000000000000)})
+  }
+  function readPlane(bytes,at,n,type){
+    check(at+n<=bytes.length);
+    const ctor=type==='delta'?Int8Array:type==='rgba'?Uint8ClampedArray:Uint8Array;
+    const a=new ctor(bytes.buffer,at,n);
+    if(type==='bits')check(!a.some(v=>v>1));
+    if(type==='delta')check(!a.some(v=>v< -1||v>1));
+    return a
+  }
+  async function envelope(version,zip,sizes,parts,signal){
     const header=new Uint8Array(24),view=new DataView(header.buffer);
-    header.set([78,71,76,89,1,+zip,0,0]);
-    [json.length,data.size,planes.size,embedded?.size||0].forEach((v,i)=>view.setUint32(8+i*4,v,true));
-    const body=new Blob([header,json,data,embedded||'']),crc=new DataView(new ArrayBuffer(4));
-    crc.setUint32(0,await checksum(body),true);
+    header.set([78,71,76,89,version,+zip,0,0]);
+    sizes.forEach((v,i)=>view.setUint32(8+i*4,v,true));
+    const body=new Blob([header,...parts]),crc=new DataView(new ArrayBuffer(4));
+    crc.setUint32(0,await checksum(body,signal),true);
     return new Blob([body,crc],{type:'application/octet-stream'})
   }
-  async function unpack(blob,size,zip){
+  async function verify(file,signal){
+    const crc=new DataView(await file.slice(-4).arrayBuffer()).getUint32(0,true);
+    check(crc===await checksum(file.slice(0,-4),signal),'工程校验失败，文件可能已损坏。当前作品未变更。')
+  }
+  async function unpack(blob,size,zip,signal){
     if(!zip){check(blob.size===size);return new Uint8Array(await blob.arrayBuffer())}
     check(typeof DecompressionStream!=='undefined','请使用支持本地解压的新版 Chrome 或 Edge。');
     const reader=blob.stream().pipeThrough(new DecompressionStream('gzip')).getReader();
@@ -2708,6 +2771,7 @@ const projectCodec=(()=>{
     try{
       for(;;){
         const {value,done}=await reader.read();
+        signal?.throwIfAborted();
         if(done)break;
         check(offset+value.length<=size);
         bytes.set(value,offset);offset+=value.length
@@ -2725,32 +2789,163 @@ const projectCodec=(()=>{
     const [jsonLen,packed,raw,size]=[8,12,16,20].map(i=>head.getUint32(i,true));
     const end=24+jsonLen,offset=end+packed;
     check(jsonLen<=metaLimit&&raw<=planeLimit&&packed<=planeLimit+MiB&&size<=sourceLimit&&offset+size+4===file.size);
-    const crc=new DataView(await file.slice(-4).arrayBuffer()).getUint32(0,true);
-    check(crc===await checksum(file.slice(0,-4)),'工程校验失败，文件可能已损坏。当前作品未变更。');
+    await verify(file);
     const p=JSON.parse(await file.slice(24,end).text());
     check(!!p.local===!!asset&&!!(size||asset)===!!p.file);
     if(asset)check(!size&&p.local.key===asset.key&&p.local.size===asset.blob.size&&asset.blob.size<=sourceLimit);
-    let source=null;
-    if(p.file){
-      const name=validateName(p.file.name),mime=string(p.file.type,255);
-      check(!mime||safeType(mime));
-      source=new File([asset?.blob||file.slice(offset,-4)],name,{type:mime,lastModified:int(p.file.modified,-8640000000000000,8640000000000000)})
-    }
+    const source=p.file?readFile(p.file,asset?.blob||file.slice(offset,-4)):null;
     const bytes=await unpack(file.slice(end,offset),raw,zip);
     let at=0;
     function get(_,n,type){
-      check(at+n<=bytes.length);
-      const ctor=type==='delta'?Int8Array:type==='rgba'?Uint8ClampedArray:Uint8Array;
-      const a=new ctor(bytes.buffer,at,n);at+=n;
-      if(type==='bits')check(!a.some(v=>v>1));
-      if(type==='delta')check(!a.some(v=>v< -1||v>1));
-      return a
+      const a=readPlane(bytes,at,n,type);at+=n;return a
     }
     const state=transfer(p,source,get,false,!!asset);
     check(at===bytes.length);
     return {...state,source}
   }
-  return {encode,decode}
+  // v2 stores the current work first, then explicitly selected history, oldest
+  // first. Binary planes are interned individually, not as a whole snapshot.
+  const maxVersions=64,maxJSON=24*MiB,maxData=256*MiB,maxMedia=512*MiB,maxExpanded=2048*MiB;
+  const tooBig='工程包过大，请分批打包或减少所选版本。';
+  function equalBytes(a,b){
+    if(a.length!==b.length)return false;
+    for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+    return true
+  }
+  async function equalFiles(a,b,signal){
+    if(a===b)return true;
+    if(a.size!==b.size)return false;
+    for(let i=0;i<a.size;i+=MiB){
+      signal?.throwIfAborted();
+      const [x,y]=await Promise.all([a,b].map(f=>f.slice(i,i+MiB).arrayBuffer()));
+      if(!equalBytes(new Uint8Array(x),new Uint8Array(y)))return false
+    }
+    return true
+  }
+  function historyInfo(r){
+    return {label:string(r.label,256),time:int(r.time,0,8640000000000000),keep:one(r.keep,[true,false])}
+  }
+  async function pack(p,items,progress=()=>{},keyOf=f=>f,signal){
+    signal?.throwIfAborted();
+    if(!items.length)return encode(p);
+    list(items,1,maxVersions);
+    const entries=[],parts=[],files=[],known=new Map(),sources=new Map(),planes=new Map();
+    let dataSize=0,mediaSize=0,expanded=0;
+    // A checksum only narrows the search. Never merge a collision.
+    async function assetId(file){
+      if(!file)return -1;
+      check(file.size>0&&file.size<=sourceLimit);
+      const key=keyOf(file);
+      if(known.has(key))return known.get(key);
+      const signature=file.size+':'+await checksum(file,signal);
+      const bucket=sources.get(signature)||[];
+      for(const id of bucket)if(await equalFiles(files[id],file,signal)){
+        known.set(key,id);return id
+      }
+      mediaSize+=file.size;check(mediaSize<=maxMedia,tooBig);
+      const id=files.push(file)-1;
+      known.set(key,id);bucket.push(id);sources.set(signature,bucket);
+      return id
+    }
+    async function append(state,r){
+      signal?.throwIfAborted();
+      const source=state.source||null,asset=await assetId(source),refs=[];
+      let logical=0;
+      function put(a,n){
+        check(ArrayBuffer.isView(a)&&a.BYTES_PER_ELEMENT===1&&a.length===n);
+        logical+=n;expanded+=n;
+        check(logical<=planeLimit&&expanded<=maxExpanded,tooBig);
+        const bytes=new Uint8Array(a.buffer,a.byteOffset,n);
+        let c=-1;
+        for(let i=0;i<n;i++)c=(c>>>8)^crcTable[(c^bytes[i])&255];
+        const key=n+':'+c,bucket=planes.get(key)||[];
+        let id=bucket.find(i=>equalBytes(bytes,parts[i]));
+        if(id===undefined){
+          dataSize+=n;check(dataSize<=maxData,tooBig);
+          id=parts.push(bytes.slice())-1;bucket.push(id);planes.set(key,bucket)
+        }
+        refs.push(id)
+      }
+      const meta=transfer(state,source,put,true,!!r);
+      if(source)meta.file=fileInfo(source);
+      check(new TextEncoder().encode(JSON.stringify(meta)).length<=metaLimit,tooBig);
+      entries.push({meta,asset,refs,...(r?historyInfo(r):{})})
+    }
+    await append(p);
+    for(const [i,r] of items.entries()){
+      progress('正在合并历史版本 '+(i+1)+' / '+items.length+'…');
+      await append(await r.load(),r)
+    }
+    progress('正在压缩共享数据并校验…');
+    const manifest={entries,sizes:parts.map(a=>a.length),media:files.map(f=>f.size)};
+    const json=new TextEncoder().encode(JSON.stringify(manifest));
+    check(json.length<=maxJSON,tooBig);
+    const plain=new Blob([json,...parts]),zip=typeof CompressionStream!=='undefined';
+    const data=zip?await new Response(plain.stream().pipeThrough(new CompressionStream('gzip'),{signal})).blob():plain;
+    return envelope(2,zip,[json.length,data.size,plain.size,mediaSize],[data,...files],signal)
+  }
+  async function openProject(file,signal){
+    signal?.throwIfAborted();
+    // File slices can become unreadable if the user moves the .nglyph file
+    // after opening it. Keep a stable stream-backed Blob for subsequent saves.
+    if(file instanceof File){
+      check(file.size>=28&&file.size<=maxMedia+maxJSON+maxData+MiB+28,tooBig);
+      file=await new Response(file.stream().pipeThrough(new TransformStream(),{signal})).blob()
+    }
+    const head=new DataView(await file.slice(0,24).arrayBuffer());
+    if(head.byteLength!==24||head.getUint8(4)!==2)return {p:await decode(file)};
+    check(head.getUint32(0)===0x4e474c59&&!head.getUint16(6));
+    const zip=one(head.getUint8(5),[0,1]);
+    const [jsonLen,packed,raw,size]=[8,12,16,20].map(i=>head.getUint32(i,true));
+    check(jsonLen<=maxJSON&&jsonLen<=raw&&raw-jsonLen<=maxData&&packed<=raw+MiB&&
+      size<=maxMedia&&24+packed+size+4===file.size);
+    await verify(file,signal);
+    const block=file.slice(24,24+packed),bytes=await unpack(block,raw,zip,signal);
+    const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes.subarray(0,jsonLen)));
+    const entries=list(manifest.entries,2,maxVersions+1);
+    let offset=jsonLen,start=24+packed,expanded=0;
+    const parts=list(manifest.sizes,0,entries.length*2160).map(n=>{
+      const at=offset;offset+=int(n,1,960*540*4);check(offset<=raw);
+      return {at,n}
+    });
+    const files=list(manifest.media,0,entries.length).map(n=>{
+      const at=start;start+=int(n,1,sourceLimit);check(start<=file.size-4);
+      return file.slice(at,start)
+    });
+    check(offset===raw&&start===file.size-4);
+    const used=new Set(),linked=new Set();
+    function read(entry,history,validate=false){
+      const {meta,asset,refs}=entry;
+      check(!meta.local);int(asset,-1,files.length-1);list(refs,0,2160);
+      check((asset!==-1)===!!meta.file);
+      if(asset!==-1)linked.add(asset);
+      const source=meta.file?readFile(meta.file,files[asset]):null;
+      let i=0,logical=0;
+      function get(_,n,type){
+        const id=int(refs[i++],0,parts.length-1),part=parts[id];
+        check(part.n===n);used.add(id);logical+=n;
+        check(logical<=planeLimit);
+        if(validate){expanded+=n;check(expanded<=maxExpanded,tooBig)}
+        const plane=readPlane(bytes,part.at,n,type);
+        // Only validation borrows views. Editable instances never alias other versions.
+        return validate?plane:plane.slice()
+      }
+      const state=transfer(meta,source,get,false,history);
+      check(i===refs.length);
+      if(validate)check(new TextEncoder().encode(JSON.stringify(meta)).length<=metaLimit,tooBig);
+      return {...state,source}
+    }
+    const rows=entries.slice(1).map(entry=>{
+      const info=historyInfo(entry),s=read(entry,true,true);
+      return {...info,asset:entry.asset,title:s.title,kind:s.kind,style:s.style,frame:s.frame,
+        waiting:!!s.options?.waiting,sourceName:s.source?.name,load:()=>read(entry,true)}
+    });
+    read(entries[0],false,true);
+    check(used.size===parts.length&&linked.size===files.length);
+    return {p:read(entries[0],false),bundle:{rows,asset:entries[0].asset,block,
+      originals:files.length,planes:parts.length,reused:entries.reduce((n,r)=>n+r.refs.length,0)-parts.length}}
+  }
+  return {encode,decode,pack,openProject,maxVersions}
 })();
 
 // Store the same validated editing data as a portable project, but keep one
@@ -2812,15 +3007,18 @@ function versionStore(factory,name,limit=30){
     if(asset)mediaByFile.set(p.source,asset);
     return p
   }
+  // A File obtained from a picker can become unreadable if moved.
+  async function copySource(file){
+    const blob=await new Response(file.stream()).blob();
+    if(blob.size!==file.size)throw Error('原件读取不完整，请检查素材。');
+    return blob
+  }
   async function prepare(p,label,keep=false){
     let asset=null;
     if(p.source){
       asset=mediaByFile.get(p.source);
       if(!asset){
-        // A File obtained from a picker can become unreadable if moved.
-        const blob=await new Response(p.source.stream()).blob();
-        if(blob.size!==p.source.size)throw Error('原件读取不完整，请检查素材。');
-        asset={key:crypto.randomUUID(),blob};
+        asset={key:crypto.randomUUID(),blob:await copySource(p.source)};
         mediaByFile.set(p.source,asset)
       }
     }
@@ -2835,20 +3033,21 @@ function versionStore(factory,name,limit=30){
     return transaction(true,(versions,media,done)=>{
       if(remove==='all'){versions.clear();media.clear();return}
       if(remove)versions.delete(remove);
-      const added=[];
+      const added=[],offered=new Set();
       for(const {row,asset} of batch){
-        if(asset){
+        if(asset&&!offered.has(asset.key)){
+          offered.add(asset.key);
           const lookup=media.getKey(asset.key);
           lookup.onsuccess=()=>{if(!lookup.result)media.put(asset.blob,asset.key)}
         }
-        added.push(versions.add({...row,time:Date.now()}))
+        added.push(versions.add({time:Date.now(),...row}))
       }
       const all=versions.getAll();
       all.onsuccess=()=>{
         const used=new Set();
         let n=0;
         for(const row of all.result.reverse()){
-          if(!row.keep&&++n>limit){versions.delete(row.id);continue}
+          if(!row.keep&&!row.imported&&++n>limit){versions.delete(row.id);continue}
           if(row.key)used.add(row.key)
         }
         const keys=media.getAllKeys();
@@ -2859,7 +3058,46 @@ function versionStore(factory,name,limit=30){
       }
     })
   }
-  return {list,load,prepare,commit}
+  // Content IDs stay in this database. Hash fixed-size pieces to avoid loading
+  // a large movie into one ArrayBuffer. No path, database ID or handle travels.
+  async function contentId(blob){
+    if(!globalThis.crypto?.subtle)return crypto.randomUUID();
+    const digests=[],hash=b=>crypto.subtle.digest('SHA-256',b);
+    for(let i=0;i<blob.size;i+=4194304)
+      digests.push(await hash(await blob.slice(i,i+4194304).arrayBuffer()));
+    const id=await hash(await new Blob(digests).arrayBuffer());
+    return Array.from(new Uint8Array(id),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+  async function importBundle(p,bundle,autosave,progress){
+    const assets=new Map(),batch=[],previous=new Set((await list()).map(r=>r.origin));
+    const prefix=await contentId(bundle.block);
+    async function attach(state,ref){
+      if(!state.source)return;
+      if(!assets.has(ref)){
+        const blob=await copySource(state.source);
+        assets.set(ref,{key:'import:'+await contentId(blob),blob})
+      }
+      mediaByFile.set(state.source,assets.get(ref))
+    }
+    for(const [i,r] of bundle.rows.entries()){
+      progress('正在准备历史版本 '+(i+1)+' / '+bundle.rows.length+'…');
+      const state=r.load();
+      await attach(state,r.asset);
+      const origin=prefix+'/'+i+'/'+(assets.get(r.asset)?.key||'');
+      if(previous.has(origin))continue;
+      const item=await prepare(state,r.label,r.keep);
+      Object.assign(item.row,{time:r.time,origin,imported:true});
+      batch.push(item)
+    }
+    const count=batch.length;
+    await attach(p,bundle.asset);
+    if(autosave)batch.push(await prepare(p,'打开工程'));
+    // After this point the atomic write must finish before we swap editors.
+    progress('正在写入本机历史…',true);
+    const added=batch.length?await commit(batch):[];
+    return {count,id:autosave?added.at(-1):null}
+  }
+  return {list,load,prepare,commit,importBundle,keyOf:file=>mediaByFile.get(file)?.key||file}
 }
 
 const byId=id=>document.getElementById(id);
@@ -4120,14 +4358,17 @@ function installClip(project){
     ' · '+label('clipRepeat',o.playback)+' · 240 帧';
   byId('clipTools').hidden=false
 }
-async function restoreProject(p){
+async function restoreProject(p,beforeApply=null){
   // Prepare external resources first. Never install a partially loaded font.
   const set=(id,v)=>{byId(id).value=v};
+  let face,family=p.family;
+  if(p.kind==='text'&&p.source){
+    family='CustomFont_'+Date.now();
+    face=await new FontFace(family,await p.source.arrayBuffer()).load()
+  }
+  if(beforeApply)await beforeApply();
   if(p.kind==='text'){
-    let family=p.family;
     if(p.source){
-      family='CustomFont_'+Date.now();
-      const face=await new FontFace(family,await p.source.arrayBuffer()).load();
       document.fonts.add(face);localFaces.set(family,p.source);
       byId('fontFamily').add(new Option(p.source.name,family))
     }
@@ -4159,12 +4400,99 @@ async function restoreProject(p){
   const $=byId,box=$('projectDialog'),title=$('projectTitle'),action=$('projectAction'),cancel=$('projectCancel');
   const note=$('projectNote'),details=$('projectInfo'),status=$('projectStatus'),input=$('projectFile');
   let pending=null,reading=false,resume=false;
+  const picker=$('packPicker'),incoming=$('packImport'),search=$('packSearch'),include=$('packInclude');
+  let selected=[],bundle=null,token=0,review=false;
+  function line(row,input){
+    const el=document.createElement(input?'label':'div');
+    el.className='packItem';
+    if(input)el.append(input);
+    const name=document.createElement('span'),meta=document.createElement('small');
+    name.textContent=(row.keep?'★ ':'')+(row.id?'#'+row.id+' · ':'')+row.label+' · '+row.title;
+    const info=[new Date(row.time).toLocaleString('zh-CN',{hour12:false}),projectKinds[row.kind],
+      styles[row.style].name,row.waiting?'待跟踪':'第 '+(row.frame+1)+' 帧'];
+    if(row.sourceName)info.push(row.sourceName);
+    meta.textContent=info.join(' · ');
+    name.append(meta);el.append(name);
+    return el
+  }
+  function update(){
+    const q=search.value.trim().toLowerCase(),limit=projectCodec.maxVersions;
+    const n=selected.filter(r=>r.input.checked).length;
+    if(!n)review=false;
+    $('packReview').textContent=review?'显示全部':'只看已选';
+    $('packReview').setAttribute('aria-pressed',String(review));
+    $('packReview').disabled=!n;
+    search.disabled=review;
+    let named=false,hidden=0,visible=0;
+    for(const {input,el,row} of selected){
+      el.hidden=review?!input.checked:!el.textContent.toLowerCase().includes(q);
+      input.disabled=!input.checked&&n>=limit;
+      if(el.hidden){if(input.checked)hidden++;continue}
+      visible++;
+      if(row.keep&&!input.checked)named=true
+    }
+    $('packCount').textContent='已选 '+n+' / '+selected.length;
+    $('packClear').disabled=!n;
+    $('packNamed').disabled=!named||n>=limit;
+    $('packTip').textContent=!selected.length?'暂无本机历史，仍可保存当前作品。':
+      (review?'以下记录将随工程保存。':visible?'列表可能含其他作品。':'无匹配版本。')+(hidden?'已选中 '+hidden+' 条隐藏记录。':'')+
+      '最多选 '+limit+' 条，相同原件和轮廓只存一次。';
+    action.textContent=n?'下载工程包 · '+n+' 条历史':'下载工程'
+  }
+  search.oninput=update;
+  $('packReview').onclick=()=>{review=!review;search.value='';update();$('packList').scrollTop=0};
+  $('packClear').onclick=()=>{for(const r of selected)r.input.checked=false;update()};
+  $('packNamed').onclick=()=>{
+    let left=projectCodec.maxVersions-selected.filter(r=>r.input.checked).length;
+    for(const {input,el,row} of selected){
+      if(!el.hidden&&row.keep&&!input.checked&&left>0){input.checked=true;left--}
+    }
+    update()
+  };
+  async function chooseHistory(){
+    const ticket=++token;
+    picker.hidden=false;picker.open=false;
+    search.value='';selected=[];update();
+    $('packTip').textContent='正在读取本机历史…';
+    try{
+      const rows=await versions.portableRows();
+      if(ticket!==token)return;
+      selected=rows.map(row=>{
+        const input=document.createElement('input');input.type='checkbox';input.onchange=update;
+        return {input,row,el:line(row,input)}
+      });
+      $('packList').replaceChildren(...selected.map(r=>r.el));update()
+    }catch{
+      if(ticket===token)$('packTip').textContent='无法访问本机历史，仍可保存当前作品。'
+    }
+  }
+  function showHistory(history){
+    bundle=history;
+    if(!bundle)return;
+    incoming.hidden=false;include.checked=true;
+    $('packLabel').textContent='一并导入 '+bundle.rows.length+' 条历史版本';
+    $('packStats').textContent=bundle.originals+' 份原件 · '+bundle.planes+' 份图像数据，复用 '+bundle.reused+' 次。'+
+      '追加到本机历史，保留原日期，可对比和回退。取消勾选仅打开当前作品。';
+    $('packContents').replaceChildren(...bundle.rows.slice().reverse().map(r=>line(r)))
+  }
+
+  let job=null;
+  function progress(msg,committing=false){
+    job.signal.throwIfAborted();
+    if(committing)job=null;
+    busy(true,msg)
+  }
   function busy(v,msg=''){
-    action.disabled=cancel.disabled=title.disabled=v;
+    if(!v)job=null;
+    picker.inert=incoming.inert=v;
+    action.disabled=title.disabled=v;
+    cancel.disabled=v&&!job;
+    cancel.textContent=job?'取消操作':'取消';
     status.textContent=msg;status.hidden=!msg
   }
   function begin(opening){
     resume=playing;setPlaying(false);reading=opening;
+    picker.hidden=incoming.hidden=true;
     $('projectHeading').textContent=opening?'打开本地工程':'保存本地工程';
     $('projectField').hidden=opening;note.hidden=action.hidden=true;
     action.textContent=opening?'恢复工程':'下载工程';
@@ -4177,15 +4505,18 @@ async function restoreProject(p){
     title.value=p.title;
     const lines=[projectKinds[p.kind],styles[p.style].name,'第 '+(p.frame+1)+' 帧'];
     if(ai)lines.push((ai.picks.length||1)+' 个主体',ai.edits.length+' 个修正关键帧');
-    if(p.source)lines.push(p.source.name+' ('+(p.source.size/1048576).toFixed(2)+' MB)');
-    details.textContent=(reading?p.title+'\n':'')+lines.join(' · ');
+    const file=p.source?'\n'+p.source.name+' ('+(p.source.size/1048576).toFixed(2)+' MB)':'';
+    details.textContent=(reading?p.title+'\n':'')+lines.join(' · ')+file;
     note.textContent=reading?'恢复会替换当前「'+projectKinds[p.kind]+'」作品。若有未保存的修改，请先取消并保存。':
-      '只保存当前「'+projectKinds[p.kind]+'」作品。每次下载一个新的 .nglyph 文件，关闭页面前请再次保存修改。';
-    if(p.source)note.textContent+=p.kind==='text'?' 工程会包含字体文件，请留意字体授权。':
+      '始终包含当前作品。仅附带勾选的历史，留空则保存为兼容旧版的单工程。';
+    if(bundle)note.textContent+=' 历史可能含其他作品及完整原件。';
+    if(!reading)note.textContent+=' 工程未加密，请核对历史中的原片、原声和字体授权。';
+    if(reading&&p.source)note.textContent+=p.kind==='text'?' 工程会包含字体文件，请留意字体授权。':
       ' 工程未加密，包含完整原件'+(p.kind==='clip'?'（可能含原声及截取区间外的内容）':'')+'。分享效果请导出 MP4。';
     note.hidden=action.hidden=false;busy(false)
   }
   function fail(e){
+    if(job?.signal.aborted){busy(false);box.close();return}
     busy(false,e.message&&/[\u4e00-\u9fff]/.test(e.message)?e.message.slice(0,140):'工程文件或素材无法读取，请检查文件是否完整。')
   }
   function saveProject(clip){
@@ -4194,7 +4525,7 @@ async function restoreProject(p){
     let p;
     try{p=snapshotProject(clip)}catch(e){toast(e.message);return}
     p.title=projectTitles.get(kind)||p.source?.name.replace(/\.[^.]+$/,'').slice(0,80)||'隐字工坊-'+projectKinds[kind];
-    begin(false);describe(p);title.select()
+    begin(false);describe(p);chooseHistory();title.select()
   }
   $('projectSave').onclick=()=>saveProject();
   $('projectOpen').onclick=()=>{
@@ -4203,31 +4534,52 @@ async function restoreProject(p){
   input.onchange=async()=>{
     const file=input.files[0];input.value='';
     if(!file||exporting||fontPending||box.open)return;
-    begin(true);
-    try{describe(await projectCodec.decode(file));action.focus()}catch(e){fail(e);cancel.focus()}
+    job=new AbortController();begin(true);
+    try{
+      const result=await projectCodec.openProject(file,job.signal);
+      job.signal.throwIfAborted();
+      showHistory(result.bundle);describe(result.p);action.focus()
+    }catch(e){fail(e);cancel.focus()}
   };
-  box.oncancel=e=>{if(cancel.disabled)e.preventDefault()};
-  cancel.onclick=()=>box.close();
-  box.onclose=()=>{pending=null;if(resume)setPlaying(true)};
+  box.oncancel=e=>{e.preventDefault();cancel.click()};
+  cancel.onclick=()=>{
+    if(!job){box.close();return}
+    job.abort();cancel.disabled=true;status.textContent='正在取消…'
+  };
+  box.onclose=()=>{
+    token++;job=pending=bundle=null;selected=[];
+    $('packList').replaceChildren();$('packContents').replaceChildren();
+    if(resume)setPlaying(true)
+  };
   title.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)action.click()};
   action.onclick=async()=>{
     if(!pending||action.disabled)return;
     const p=pending;
     try{
       if(reading){
+        const history=bundle&&include.checked?bundle:null;
+        if(history)job=new AbortController();
         busy(true,'正在恢复工程…');
-        await restoreProject(p);resume=false;box.close();versions.note('打开工程',p,true);
-        toast(p.options?.ai?'已恢复跟踪和修正。点击「调整轮廓与选段」继续编辑。':'已恢复工程，预览已定位到上次保存的帧。')
+        let count=0;
+        await restoreProject(p,history?async()=>{
+          count=await versions.importHistory(p,history,progress)
+        }:null);
+        resume=false;box.close();
+        if(!history)versions.note('打开工程',p,true);
+        if(history)toast('已恢复工程 · 新增 '+count+' 条历史，跳过 '+(history.rows.length-count)+' 条重复记录。');
+        else toast(p.options?.ai?'已恢复跟踪和修正。点击「调整轮廓与选段」继续编辑。':'已恢复工程，预览已定位到上次保存的帧。')
       }else{
         const name=title.value.trim().replace(/\.nglyph$/i,'').replace(/[\x00-\x1f\\/:*?"<>|]/g,'_').replace(/[ .]+$/,'');
         if(!name){busy(false,'请填写工程名称。');title.focus();return}
-        busy(true,'正在打包原件和编辑数据…');
+        job=new AbortController();busy(true,'正在打包原件和编辑数据…');
         p.title=name;
-        const blob=await projectCodec.encode(p);
+        const rows=selected.filter(r=>r.input.checked).reverse().map(r=>r.row);
+        const blob=await projectCodec.pack(p,rows,progress,versions.keyOf,job.signal);
+        job.signal.throwIfAborted();
         const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name+'.nglyph';
         link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
         projectTitles.set(kind,name);projectLabel();box.close();versions.note('下载工程',p,true);
-        const message='已发起工程下载 · '+Math.max(1,Math.round(blob.size/1024)).toLocaleString()+' KB';
+        const message='已发起工程下载 · '+(rows.length?rows.length+' 条历史 · ':'')+Math.max(1,Math.round(blob.size/1024)).toLocaleString()+' KB';
         if($('clipDialog').open)$('clipMessage').textContent=message+'。请继续编辑或点击「使用动画」。';
         else toast(message)
       }
@@ -4428,7 +4780,7 @@ const versions=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
   window.addEventListener('pagehide',flush);
-  function badge(r){return (r.keep?'★ ':'')+'#'+r.id+' '+r.label}
+  function badge(r){return (r.keep?'★ ':'')+(r.imported?'导入 · ':'')+'#'+r.id+' '+r.label}
   async function offer(){
     idle();
     try{
@@ -4590,7 +4942,7 @@ const versions=(()=>{
     await refresh()
   });
   $('vClear').onclick=()=>guard(async()=>{
-    if(!await confirmAction('清空全部本机历史？','将删除该页面的所有自动和命名版本及其原件副本。此操作无法撤销。已下载的工程和当前画面保持不变。','清空历史',true))return;
+    if(!await confirmAction('清空全部本机历史？','将删除该页面的所有自动、命名和导入版本及其原件副本。此操作无法撤销。已下载的工程和当前画面保持不变。','清空历史',true))return;
     await flush();await vault().commit([],'all');banner.hidden=true;idle();await refresh()
   });
   $('vExport').onclick=()=>guard(async()=>{
@@ -4619,7 +4971,21 @@ const versions=(()=>{
     await apply(p,id);dialog.close()
   });
   offer();
-  return {note,flush,clip,paint,get enabled(){return enabled}}
+  async function portableRows(){
+    await flush();
+    const db=vault();
+    return (await db.list()).map(r=>({...r,load:()=>db.load(r.id)}))
+  }
+  async function importHistory(p,bundle,progress){
+    await flush();
+    try{
+      const {count,id}=await vault().importBundle(p,bundle,enabled,progress);
+      started=true;banner.hidden=true;
+      if(id)saved(id);
+      return count
+    }catch(e){throw Error(explain(e)+' 可取消勾选，仅打开当前作品。')}
+  }
+  return {note,flush,clip,paint,portableRows,importHistory,keyOf:f=>vault().keyOf(f),get enabled(){return enabled}}
 })();
 
 switchKind('horse',true);

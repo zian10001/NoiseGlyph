@@ -678,6 +678,93 @@ async function projectChecks(){
   const again=await round(opened)
   assert.deepEqual(again.options,opened.options)
   assert.deepEqual(again.result.masks,opened.result.masks)
+  // v1 remains the default. v2 must work even if two handles to one
+  // original have different names, and for different bytes under one name.
+  const item=(state,label='编辑')=>({label,time:123456,keep:true,load:async()=>state})
+  const pack=(state,older)=>projectCodec.pack(state,older.map(s=>item(s)))
+  assert.deepEqual(await (await pack(p,[])).arrayBuffer(),await packed.arrayBuffer())
+  assert.deepEqual((await projectCodec.openProject(packed)).p,p)
+  const renamed=new File([opened.source],'另一个名字.mp4',{lastModified:42})
+  const variant={...again,source:renamed,style:'counter'}
+  const archive=await pack(opened,[variant,again])
+  const {p:current,bundle}=await projectCodec.openProject(archive)
+  assert.deepEqual(current.options,opened.options)
+  assert.equal(bundle.originals,1)
+  assert.ok(bundle.reused>=2*(36*2+1))
+  assert.ok(archive.size<fixture.length*1.1)
+  assert.equal(bundle.rows[0].load().source.name,renamed.name)
+  assert.equal(bundle.rows[0].load().source.lastModified,42)
+  assert.deepEqual(bundle.rows[1].load().options,opened.options)
+  const copy=bundle.rows[0].load()
+  copy.options.ai.edits[0][1].delta.fill(0)
+  copy.result.masks[0].fill(1)
+  assert.deepEqual(current.options,opened.options)
+  assert.deepEqual(bundle.rows[0].load().result.masks,opened.result.masks)
+  const other=new File([new Uint8Array([1,2,3,4])],source.name,{type:source.type})
+  const draft={...opened,options:{...opened.options,ai:null,waiting:ai.picks}}
+  const mixed=await pack(drawing,[p,{...common,...text},custom,{...common,...image,source:other},draft])
+  const mix=await projectCodec.openProject(mixed)
+  assert.deepEqual(mix.p,drawing)
+  assert.equal(mix.bundle.originals,3)
+  assert.deepEqual(mix.bundle.rows[0].load(),p)
+  assert.equal(mix.bundle.rows[1].load().text,text.text)
+  assert.deepEqual(await mix.bundle.rows[2].load().source.arrayBuffer(),await source.arrayBuffer())
+  assert.deepEqual(await mix.bundle.rows[3].load().source.arrayBuffer(),await other.arrayBuffer())
+  assert.deepEqual(mix.bundle.rows[4].load().options.waiting,ai.picks)
+  const images=await pack({...common,...image},[{...common,...image,source:other}])
+  const pair=(await projectCodec.openProject(images)).bundle
+  assert.equal(pair.originals,2)
+  assert.equal(pair.planes,1)
+  assert.equal(pair.reused,1)
+  await assert.rejects(pack(draft,[opened]))
+  await assert.rejects(pack(p,Array(65).fill(p)))
+  assert.equal((await projectCodec.openProject(await pack(p,Array(64).fill(p)))).bundle.rows.length,64)
+  await assert.rejects(projectCodec.openProject(archive.slice(0,-1)))
+  const binary=Buffer.from(await archive.arrayBuffer())
+  for(const i of [0,4,5,6,8,12,16,20,24,binary.length-5,binary.length-1]){
+    const bad=Buffer.from(binary);bad[i]^=16
+    await assert.rejects(projectCodec.openProject(new Blob([bad])))
+  }
+  // Rebuild a raw v2 file with a valid checksum to test structural validation
+  // beyond the outer CRC, including a malformed *historical* entry.
+  function rebuild(change){
+    const header=Buffer.from(binary.subarray(0,24)),end=24+header.readUInt32LE(12)
+    const raw=gunzipSync(binary.subarray(24,end)),len=header.readUInt32LE(8)
+    const m=JSON.parse(raw.subarray(0,len))
+    change(m)
+    const json=Buffer.from(JSON.stringify(m)),total=json.length+raw.length-len
+    header[5]=0
+    header.writeUInt32LE(json.length,8);header.writeUInt32LE(total,12);header.writeUInt32LE(total,16)
+    const body=Buffer.concat([header,json,raw.subarray(len),binary.subarray(end,-4)])
+    let crc=-1
+    for(const b of body){
+      crc^=b
+      for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+    }
+    const tail=Buffer.alloc(4);tail.writeUInt32LE(~crc>>>0)
+    return new Blob([body,tail])
+  }
+  assert.deepEqual((await projectCodec.openProject(rebuild(()=>{}))).p.options,opened.options)
+  for(const change of [
+    m=>m.entries[1].refs.pop(), m=>m.entries[2].refs[0]=999999,
+    m=>m.entries[2].meta.file.name='../private', m=>m.entries[1].asset=4,
+    m=>m.entries[1].keep='yes', m=>m.media[0]++, m=>m.sizes[0]--,
+    m=>m.entries[1].meta.options.ai.edits[0][1].k=999
+  ])await assert.rejects(projectCodec.openProject(rebuild(change)))
+  const cancel=new AbortController()
+  await assert.rejects(projectCodec.pack(opened,[item(again)],()=>cancel.abort(),undefined,cancel.signal),{name:'AbortError'})
+  await assert.rejects(projectCodec.openProject(archive,cancel.signal),{name:'AbortError'})
+  const sample=readFileSync(new URL('./crossing-history.nglyph',import.meta.url))
+  const imported=await projectCodec.openProject(new File([sample],'history.nglyph'))
+  assert.deepEqual(imported.bundle.rows.map(r=>r.label),['双鱼原版','保存修正'])
+  assert.deepEqual(imported.p.options,opened.options)
+  assert.deepEqual(imported.bundle.rows[0].load().options,opened.options)
+  assert.equal(imported.bundle.rows[1].load().options.ai.edits.length,0)
+  assert.equal(imported.bundle.originals,1)
+  assert.equal(imported.bundle.reused,211)
+  assert.equal(imported.p.size,55)
+  assert.equal(imported.p.style,'counter')
+  console.log('PASS portable history, mixed projects, exact deduplication, isolated edits, invalid references and size limits')
   const badKey={...ai,edits:[['0@0',ai.edits[0][1]]]}
   await assert.rejects(round({...opened,options:{...opened.options,ai:badKey}}))
   console.log('PASS offline project modes, checksums, limits, incompatible versions and truncation')
